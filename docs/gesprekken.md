@@ -1,6 +1,6 @@
 # Gesprekken API op OpenEvents
 
-OpenEvents biedt de MijnGesprekken API uit het lab (`apis/rest/gesprekken/next.yaml`, lab PR #47) aan op `/gesprekken/api/v1`. Het is een dunne laag van ongeveer 500 regels, zonder eigen opslag:
+OpenEvents biedt de MijnGesprekken API uit het lab (`apis/rest/gesprekken/next.yaml`, lab PR #47) aan op `/gesprekken/api/v1`. Het is een dunne laag van ongeveer 700 regels, zonder eigen opslag:
 
 - elke lezing is een `/query` op het profiel `nl.vng.gesprekken`, met `include` en `sort`;
 - elke schrijfactie is één handeling van dat profiel (`gesprek.gestart`, `bijdrage.toegevoegd`, `deelname.toegevoegd`, `gesprek.afgesloten`);
