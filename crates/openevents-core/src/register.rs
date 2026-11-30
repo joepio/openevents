@@ -159,7 +159,32 @@ pub struct QueryRequest {
     pub page_size: Option<usize>,
     #[serde(default)]
     pub cursor: Option<String>,
+    /// Related resources to put in each result, under `_included` (see docs/query.md).
+    #[serde(default)]
+    pub include: Option<Vec<Include>>,
 }
+
+/// One relation to include. Forward: `ref` is a reference field of the queried type,
+/// the resources it points to come along. Backward: `type` and `via` name what points
+/// at the result (`via` is a reference field of `type`), newest first, at most `limit`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Include {
+    #[serde(rename = "ref", default)]
+    pub reference: Option<String>,
+    #[serde(rename = "type", default)]
+    pub type_name: Option<String>,
+    #[serde(default)]
+    pub via: Option<String>,
+    #[serde(default)]
+    pub fields: Option<Vec<String>>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// Key under `_included`; default the `ref`, or the `type`.
+    #[serde(rename = "as", default)]
+    pub name: Option<String>,
+}
+
+const MAX_INCLUDES: usize = 5;
 
 // ---------- keys ----------
 
@@ -494,20 +519,48 @@ impl Register {
                 Operand::Property(_) => None,
             }
         };
-        let lookup =
-            |field: &str, vals: Vec<Value>| -> Result<Option<BTreeSet<String>>, RegisterError> {
-                if !t.indexed.iter().any(|f| f == field) {
-                    return Ok(None);
-                }
+        let in_index =
+            |ty: &str, field: &str, vals: &[Value]| -> Result<BTreeSet<String>, RegisterError> {
                 let mut out = BTreeSet::new();
                 for v in vals {
-                    let Some(s) = idx_val(&v) else { continue };
-                    let prefix = k_idx_value(&t.name, field, &s);
+                    let Some(s) = idx_val(v) else { continue };
+                    let prefix = k_idx_value(ty, field, &s);
                     for (k, _) in self.kv.range(&prefix, &prefix_end(&prefix), usize::MAX)? {
                         out.insert(String::from_utf8_lossy(&k[prefix.len()..]).to_string());
                     }
                 }
-                Ok(Some(out))
+                Ok(out)
+            };
+        let lookup =
+            |field: &str, vals: Vec<Value>| -> Result<Option<BTreeSet<String>>, RegisterError> {
+                if t.indexed.iter().any(|f| f == field) {
+                    return Ok(Some(in_index(&t.name, field, &vals)?));
+                }
+                // A path through a reference (`gesprek.team`): first the resources of any
+                // type with that field in its index, then what refers to them.
+                let Some((r, rest)) = field.split_once('.') else {
+                    return Ok(None);
+                };
+                if !t.references.iter().any(|x| x == r) || !t.indexed.iter().any(|f| f == r) {
+                    return Ok(None);
+                }
+                let targets: Vec<String> = {
+                    let ps = self.profiles.read().unwrap();
+                    ps.by_id
+                        .values()
+                        .flat_map(|p| p.types.values())
+                        .filter(|x| x.indexed.iter().any(|f| f == rest))
+                        .map(|x| x.name.clone())
+                        .collect()
+                };
+                if targets.is_empty() {
+                    return Ok(None);
+                }
+                let mut ids = Vec::new();
+                for ty in targets {
+                    ids.extend(in_index(&ty, rest, &vals)?.into_iter().map(Value::String));
+                }
+                Ok(Some(in_index(&t.name, r, &ids)?))
             };
         match e {
             Expr::And(xs) => {
@@ -796,6 +849,7 @@ impl Register {
                 page_size: Some(MAX_PAGE),
                 cursor: None,
                 mine: false,
+                include: None,
             };
             if let Ok(v) = self.query(actor, &req) {
                 if let Some(list) = v["results"].as_array() {
@@ -987,6 +1041,16 @@ impl Register {
     /// `POST /query` with `mine` and no type: what is about the caller, over all types
     /// with a `mine` rule. The cursor is `{type} {subject}`.
     fn query_mine(&self, actor: &Actor, req: &QueryRequest) -> Result<Value, RegisterError> {
+        if req.include.as_ref().is_some_and(|l| !l.is_empty()) {
+            return invalid(
+                "include needs a type.",
+                vec![ip(
+                    "/include",
+                    "needs-type",
+                    "give a type, or leave include out",
+                )],
+            );
+        }
         let feed_cursor = self.head()?;
         let mut types: Vec<String> = {
             let ps = self.profiles.read().unwrap();
@@ -1019,6 +1083,7 @@ impl Register {
                 fields: req.fields.clone(),
                 page_size: Some(page - results.len()),
                 cursor: cursor.take(),
+                include: None,
             };
             let v = self.query_type(actor, &sub)?;
             if let Some(list) = v["results"].as_array() {
@@ -1118,6 +1183,7 @@ impl Register {
                 Some(e)
             }
         };
+        let includes = self.check_includes(t, req.include.as_deref().unwrap_or(&[]))?;
         let page = req.page_size.unwrap_or(20).clamp(1, MAX_PAGE);
         let prefix = k_type_prefix(&type_name);
         let mut start = prefix.clone();
@@ -1202,10 +1268,146 @@ impl Register {
                     rep = pick_fields(&rep, fields);
                     rep["_meta"] = meta;
                 }
+                if !includes.is_empty() {
+                    rep["_included"] = self.included(actor, &subject, &rep, &includes)?;
+                }
                 results.push(rep);
             }
         }
         Ok(json!({ "results": results, "next": next, "feedCursor": feed_cursor.to_string() }))
+    }
+
+    /// Check the includes of a query against the profiles.
+    fn check_includes<'a>(
+        &self,
+        t: &SubjectType,
+        list: &'a [Include],
+    ) -> Result<Vec<(String, &'a Include)>, RegisterError> {
+        if list.len() > MAX_INCLUDES {
+            return invalid(
+                "Too many includes.",
+                vec![ip(
+                    "/include",
+                    "too-many",
+                    format!("at most {MAX_INCLUDES}"),
+                )],
+            );
+        }
+        let ps = self.profiles.read().unwrap();
+        let mut out = Vec::new();
+        for (i, inc) in list.iter().enumerate() {
+            let at = format!("/include/{i}");
+            let name = match (&inc.reference, &inc.type_name, &inc.via) {
+                (Some(r), None, None) => {
+                    if !t.references.iter().any(|x| x == r) {
+                        return invalid(
+                            "Unknown reference.",
+                            vec![ip(
+                                at,
+                                "unknown-ref",
+                                format!("{r} is not a reference of {}", t.name),
+                            )],
+                        );
+                    }
+                    r.clone()
+                }
+                (None, Some(ty), Some(via)) => {
+                    let ok = ps
+                        .subject_type(ty)
+                        .is_some_and(|(p, n)| p.types[n].references.iter().any(|x| x == via));
+                    if !ok {
+                        return invalid(
+                            "Unknown reference.",
+                            vec![ip(
+                                at,
+                                "unknown-ref",
+                                format!("{via} is not a reference of {ty}"),
+                            )],
+                        );
+                    }
+                    ty.clone()
+                }
+                _ => {
+                    return invalid(
+                        "An include has either `ref`, or `type` and `via`.",
+                        vec![ip(at, "invalid", "use {ref} or {type, via}")],
+                    )
+                }
+            };
+            out.push((inc.name.clone().unwrap_or(name), inc));
+        }
+        Ok(out)
+    }
+
+    /// The included resources of one result, as this actor may see them.
+    fn included(
+        &self,
+        actor: &Actor,
+        subject: &str,
+        rep: &Value,
+        includes: &[(String, &Include)],
+    ) -> Result<Value, RegisterError> {
+        let show = |r: &SubjectRecord, fields: &Option<Vec<String>>| -> Option<Value> {
+            let ps = self.profiles.read().unwrap();
+            let (p, n) = ps.subject_type(&r.type_name)?;
+            let ty = &p.types[n];
+            let refs = self.rule_refs(None);
+            if r.deleted || !readable_by(ty, r, actor, &refs) {
+                return None;
+            }
+            let mut v = r.representation_with(visible_fields(ty, &r.state, actor, &refs));
+            if let Some(f) = fields {
+                let meta = v["_meta"].clone();
+                v = pick_fields(&v, f);
+                v["_meta"] = meta;
+            }
+            Some(v)
+        };
+        let mut out = json!({});
+        for (name, inc) in includes {
+            if let Some(r) = &inc.reference {
+                // What the actor sees of the result decides what it points at.
+                let mut found = Vec::new();
+                for target in cql2::lookup(rep, r).into_iter().filter_map(|v| v.as_str()) {
+                    if let Some(v) = self
+                        .load_record(target)?
+                        .and_then(|t| show(&t, &inc.fields))
+                    {
+                        found.push(v);
+                    }
+                }
+                if !found.is_empty() {
+                    // One reference field holding one id gives an object; a list gives a list.
+                    let single = rep
+                        .pointer(&format!("/{}", r.replace('.', "/")))
+                        .is_some_and(|v| v.is_string());
+                    out[name] = if single {
+                        found.remove(0)
+                    } else {
+                        Value::Array(found)
+                    };
+                }
+            } else if let (Some(ty), Some(via)) = (&inc.type_name, &inc.via) {
+                let prefix = k_idx_value(ty, via, &Value::from(subject).to_string());
+                let mut recs: Vec<SubjectRecord> = Vec::new();
+                for (k, _) in self.kv.range(&prefix, &prefix_end(&prefix), usize::MAX)? {
+                    if let Some(r) =
+                        self.load_record(&String::from_utf8_lossy(&k[prefix.len()..]))?
+                    {
+                        recs.push(r);
+                    }
+                }
+                recs.sort_by_key(|r| std::cmp::Reverse(r.sequence));
+                let limit = inc.limit.unwrap_or(20).clamp(1, MAX_PAGE);
+                let list: Vec<Value> = recs
+                    .iter()
+                    .filter_map(|r| show(r, &inc.fields))
+                    .take(limit)
+                    .collect();
+                out[name] = Value::Array(list);
+            }
+        }
+        Ok(out)
     }
 
     // ---------- writes ----------

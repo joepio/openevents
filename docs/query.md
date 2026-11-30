@@ -21,10 +21,10 @@ Content-Type: application/json
   },
   "filter-lang": "cql2-json",
   "fields": ["onderwerp", "status", "laatsteBijdrage"],
-  "include": {
-    "deelnames": { "fields": ["rol", "partij"] },
-    "aanleiding.zaak": { "fields": ["identificatie", "omschrijving"] }
-  },
+  "include": [
+    { "ref": "aanleidingZaak", "fields": ["identificatie", "omschrijving"] },
+    { "type": "nl.vng.gesprekken.bijdrage", "via": "gesprek", "limit": 1, "as": "laatsteBijdrage" }
+  ],
   "sort": [{ "field": "laatsteBijdrage.tijd", "order": "desc" }],
   "pageSize": 20,
   "cursor": null
@@ -35,7 +35,7 @@ Antwoord:
 
 ```json
 {
-  "results": [ { "id": "...", "type": "...", "onderwerp": "...", "deelnames": [ ... ], "aanleiding": { "zaak": { ... } } } ],
+  "results": [ { "gespreksonderwerp": "...", "_meta": { ... }, "_included": { "aanleidingZaak": { ... }, "laatsteBijdrage": [ { ... } ] } } ],
   "next": "opaque-cursor",
   "feedCursor": "1840221"
 }
@@ -90,7 +90,7 @@ Ruimtelijke filters zijn nodig voor modules zoals melden openbare ruimte: "meldi
 
 Dit is wat ZGW vandaag niet kan, en waar de G4 last van heeft: "zaken waar ik betrokkene ben" vraagt nu om een filter op een gerelateerde Rol, of om alles op te halen en in het portaal te filteren.
 
-De engine houdt bij elke verwijzing in een projectie twee indexen bij: vooruit (`idx_field` op het verwijzende veld) en achteruit (`idx_ref`). Een pad wordt van de meest selectieve kant uitgevoerd. "Gesprekken bij zaken van zaaktype X" wordt dus: zaken met zaaktype X uit `idx_field`, daarna via `idx_ref` de gesprekken die ernaar verwijzen.
+Een pad over een verwijzing werkt in filters en in regels. Een filter ziet daarbij alleen wat de vrager van de verwezen resource mag lezen, dus een pad reikt nooit verder dan een GET. Gebouwd: een pad van één stap (`gesprek.team = 'wmo'`) gaat via de indexen. Eerst komen de resources die `team = 'wmo'` hebben, daarna via de index op de verwijzing de bijdragen die ernaar wijzen. Langere paden werken ook, maar scannen het type.
 
 Paden zijn ook wat autorisatie simpel maakt: "gesprekken bij zaken waarvan het zaaktype bij een team hoort waar ik lid van ben" is `aanleiding.zaak.zaaktype.team.leden = actor()`. Zie [autorisatie](autorisatie.md).
 
@@ -101,7 +101,10 @@ Een pad kan alleen over onderwerpen die in hetzelfde register staan. Verwijzinge
 Een representatie is wat je terugkrijgt: welke velden, en welke gerelateerde resources erin zijn opgenomen.
 
 - `fields` kiest velden. Zonder `fields` krijg je de standaardvelden van het profiel.
-- `include` neemt gerelateerde resources mee, met hun eigen `fields` en een maximum aantal per relatie. Dit lost het N+1-probleem op dat Rutger aankaartte bij de weergavegegevens.
+- `include` neemt gerelateerde resources mee, met hun eigen `fields`. Dit lost het N+1-probleem op dat Rutger aankaartte bij de weergavegegevens. Ze staan per resultaat onder `_included`, met de naam uit `as`:
+  - **vooruit**, `{ "ref": "aanleidingZaak" }`: waar een verwijzingsveld naar wijst. Een veld met één id geeft één object, een lijst geeft een lijst.
+  - **terug**, `{ "type": "nl.vng.gesprekken.bijdrage", "via": "gesprek", "limit": 1 }`: wat naar het resultaat verwijst, nieuwste eerst, standaard 20 en maximaal 100. Met `limit: 1` is dat "de laatste bijdrage".
+  - Maximaal vijf per query, één niveau diep, en alleen met een `type` (niet bij `mine` over alle types).
 - De velden die je mag zien, komen uit dezelfde regel als de rijen die je mag zien. Wat je niet mag zien, staat er niet in, ook niet in een `include`, en ziet er hetzelfde uit als een veld zonder waarde.
 
 ### Benoemde representaties (views)

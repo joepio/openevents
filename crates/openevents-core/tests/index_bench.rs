@@ -56,6 +56,7 @@ async fn index_against_scan() {
         page_size: Some(100),
         cursor: None,
         mine,
+        include: None,
     };
     for (label, req) in [
         ("mine (index)", q(None, true)),

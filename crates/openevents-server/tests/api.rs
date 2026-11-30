@@ -1700,3 +1700,96 @@ async fn read_only_personas_may_look_not_write() {
     .await;
     assert_eq!(s, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn include_and_paths_through_references() {
+    let app = app();
+    install(&app).await;
+    start_gesprek(&app).await;
+    for (i, t) in ["Eerste vraag", "Tweede vraag"].iter().enumerate() {
+        let (s, b, _) = call(
+            &app,
+            "POST",
+            "/events",
+            Some(SUZANNE),
+            Some(bijdrage(
+                &format!("b{i}"),
+                &format!("urn:uuid:bijdrage-{i}"),
+                json!(t),
+            )),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{b}");
+    }
+    // Werkvoorraad: gesprekken van mijn team, met de laatste bijdrage erbij.
+    let (s, b, _) = call(&app, "POST", "/query", Some(MERVE), Some(json!({
+        "type": "nl.vng.gesprekken.gesprek",
+        "filter": "team = 'wmo'",
+        "include": [ { "type": "nl.vng.gesprekken.bijdrage", "via": "gesprek", "limit": 1, "as": "laatsteBijdrage", "fields": ["tekstGespreksBijdrage"] } ]
+    }))).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    let inc = &b["results"][0]["_included"]["laatsteBijdrage"];
+    assert_eq!(inc.as_array().unwrap().len(), 1, "{b}");
+    assert_eq!(
+        inc[0]["tekstGespreksBijdrage"],
+        json!("Tweede vraag"),
+        "newest first: {b}"
+    );
+    // Forward: bijdragen with their gesprek, and a filter over the reference (index path).
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(MERVE),
+        Some(json!({
+            "type": "nl.vng.gesprekken.bijdrage",
+            "filter": "gesprek.team = 'wmo'",
+            "include": [ { "ref": "gesprek", "fields": ["gespreksonderwerp"] } ]
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    let list = b["results"].as_array().unwrap();
+    assert_eq!(list.len(), 2, "{b}");
+    assert_eq!(
+        list[0]["_included"]["gesprek"]["gespreksonderwerp"],
+        json!("Vraag over mijn aanvraag"),
+        "{b}"
+    );
+    let (_, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(MERVE),
+        Some(json!({
+            "type": "nl.vng.gesprekken.bijdrage", "filter": "gesprek.team = 'vergunningen'"
+        })),
+    )
+    .await;
+    assert_eq!(b["results"].as_array().unwrap().len(), 0, "{b}");
+    // Read rules hold in includes: Karel may not see the gesprek.
+    let (_, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(KAREL),
+        Some(json!({
+            "type": "nl.vng.gesprekken.gesprek",
+            "include": [ { "type": "nl.vng.gesprekken.bijdrage", "via": "gesprek" } ]
+        })),
+    )
+    .await;
+    assert_eq!(b["results"].as_array().unwrap().len(), 0, "{b}");
+    // Bad includes are refused.
+    let (s, _, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(MERVE),
+        Some(json!({
+            "type": "nl.vng.gesprekken.gesprek", "include": [ { "ref": "team" } ]
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
