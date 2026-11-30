@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod backup;
+pub mod gesprekken;
 pub mod metrics;
 pub mod mijn;
 pub mod notificaties;
@@ -69,6 +70,7 @@ pub fn router(state: AppState) -> Router {
         .route("/ui", get(ui))
         .route("/ui/", get(ui))
         .route("/ui/config", get(ui_config))
+        .nest("/gesprekken/api/v1", gesprekken::routes())
         .with_state(state)
 }
 

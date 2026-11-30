@@ -1849,3 +1849,147 @@ async fn sort_and_page_by_offset() {
     .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn gesprekken_api_on_top_of_the_register() {
+    let app = app();
+    install(&app).await;
+    let api = "/gesprekken/api/v1";
+    let merve_id = "https://id.example.nl/merve";
+    let (s, g, _) = call(&app, "POST", &format!("{api}/gesprekken"), Some(SUZANNE), Some(json!({
+        "gespreksonderwerp": "Vraag over mijn Wmo-aanvraag",
+        "team": "wmo",
+        "ontvanger": [ { "type": "actor", "actor": merve_id, "naam": "Merve (Wmo)" } ],
+        "eersteBijdrage": { "tekstGespreksBijdrage": "Wanneer hoor ik iets?",
+            "verzender": { "nieuweDeelname": { "type": "partij", "partij": SUZANNE_ID, "naam": "Suzanne" } } }
+    }))).await;
+    assert_eq!(s, StatusCode::CREATED, "{g}");
+    let uuid = g["uuid"].as_str().unwrap().to_string();
+    assert!(
+        g["url"]
+            .as_str()
+            .unwrap()
+            .ends_with(&format!("{api}/gesprekken/{uuid}")),
+        "{g}"
+    );
+    assert!(g["aanvangsmomentGesprek"].is_string(), "{g}");
+
+    // The medewerker of the team sees it in the list, with the laatste bijdrage.
+    let (s, b, h) = call(&app, "GET", &format!("{api}/gesprekken"), Some(MERVE), None).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert!(h.get("feed-cursor").is_some());
+    assert_eq!(
+        b["results"][0]["laatsteBijdrage"]["tekstFragment"],
+        json!("Wanneer hoor ik iets?"),
+        "{b}"
+    );
+
+    // Merve answers as her own deelname.
+    let (_, d, _) = call(
+        &app,
+        "GET",
+        &format!("{api}/gesprekken/{uuid}"),
+        Some(MERVE),
+        None,
+    )
+    .await;
+    let merve_deelname = d["gespreksdeelnames"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["actor"] == json!(merve_id))
+        .unwrap()["url"]
+        .clone();
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        &format!("{api}/gespreksbijdragen"),
+        Some(MERVE),
+        Some(json!({
+            "gesprek": g["url"], "tekstGespreksBijdrage": "Binnen twee weken.",
+            "verzender": { "gespreksdeelname": merve_deelname }
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    assert_eq!(b["verzender"], merve_deelname, "{b}");
+
+    let (_, d, _) = call(
+        &app,
+        "GET",
+        &format!("{api}/gesprekken/{uuid}"),
+        Some(SUZANNE),
+        None,
+    )
+    .await;
+    let teksten: Vec<_> = d["gespreksbijdragen"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x["tekstGespreksBijdrage"].clone())
+        .collect();
+    assert_eq!(
+        teksten,
+        [json!("Wanneer hoor ik iets?"), json!("Binnen twee weken.")],
+        "oldest first: {d}"
+    );
+    let suzanne_deelname = d["gespreksdeelnames"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|x| x["partij"] == json!(SUZANNE_ID))
+        .unwrap()["url"]
+        .clone();
+    assert_eq!(
+        d["gespreksbijdragen"][0]["verzender"], suzanne_deelname,
+        "{d}"
+    );
+
+    // The team adds a colleague; earlier deelnames keep their url.
+    let (s, b, _) = call(&app, "POST", &format!("{api}/gespreksdeelnames"), Some(MERVE), Some(json!({
+        "gesprek": g["url"], "type": "actor", "actor": "https://id.example.nl/piet", "naam": "Piet (Wmo)"
+    }))).await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let (_, d, _) = call(
+        &app,
+        "GET",
+        &format!("{api}/gesprekken/{uuid}"),
+        Some(SUZANNE),
+        None,
+    )
+    .await;
+    assert_eq!(d["gespreksdeelnames"].as_array().unwrap().len(), 3, "{d}");
+    assert_eq!(
+        d["gespreksbijdragen"][0]["verzender"], suzanne_deelname,
+        "{d}"
+    );
+
+    // Someone else does not see it at all.
+    let (s, _, _) = call(
+        &app,
+        "GET",
+        &format!("{api}/gesprekken/{uuid}"),
+        Some(KAREL),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    let (_, b, _) = call(&app, "GET", &format!("{api}/gesprekken"), Some(KAREL), None).await;
+    assert_eq!(b["results"].as_array().unwrap().len(), 0, "{b}");
+
+    // The inwoner ends it; then no more bijdragen.
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        &format!("{api}/gesprekken/{uuid}/eindigen"),
+        Some(SUZANNE),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert!(b["momentEindeGesprek"].is_string(), "{b}");
+    let (s, _, _) = call(&app, "POST", &format!("{api}/gespreksbijdragen"), Some(MERVE), Some(json!({
+        "gesprek": g["url"], "tekstGespreksBijdrage": "Nog iets", "verzender": { "gespreksdeelname": merve_deelname }
+    }))).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+}

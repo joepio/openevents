@@ -8,5 +8,6 @@ pub mod profile;
 pub mod register;
 
 pub use register::{
-    Actor, EventFilter, QueryRequest, Register, RegisterError, StoredEvent, SubmitOk,
+    Actor, EventFilter, Include, QueryRequest, Register, RegisterError, SortKey, StoredEvent,
+    SubmitOk,
 };
