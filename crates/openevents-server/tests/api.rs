@@ -1793,3 +1793,59 @@ async fn include_and_paths_through_references() {
     .await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn sort_and_page_by_offset() {
+    let app = app();
+    install(&app).await;
+    let femke = "dev:https://id.example.nl/femke|rol=medewerker|team=vergunningen";
+    for (i, d) in ["2026-12-03", "2026-12-01", "2026-12-02"]
+        .iter()
+        .enumerate()
+    {
+        let (s, b, _) = call(&app, "POST", "/events", Some(femke), Some(ev(&format!("t{i}"), "nl.vng.taken.taak.aangemaakt", &format!("urn:taak:{i}"),
+            json!({ "resourceData": { "titel": format!("Taak {i}"), "voor": { "partij": "https://id.example.nl/jan" }, "team": "vergunningen", "deadline": d } })))).await;
+        assert_eq!(s, StatusCode::CREATED, "{b}");
+    }
+    let q = |order: &str, cursor: Option<&str>| {
+        json!({ "type": "nl.vng.taken.taak", "pageSize": 2, "cursor": cursor,
+        "sort": [ { "field": "deadline", "order": order } ], "fields": ["titel"] })
+    };
+    let titles = |b: &Value| {
+        b["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["titel"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    let (s, b, _) = call(&app, "POST", "/query", Some(femke), Some(q("asc", None))).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert_eq!(
+        titles(&b),
+        ["Taak 1", "Taak 2"],
+        "sorted on a field not in fields: {b}"
+    );
+    let next = b["next"].as_str().unwrap().to_string();
+    let (_, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(femke),
+        Some(q("asc", Some(&next))),
+    )
+    .await;
+    assert_eq!(titles(&b), ["Taak 0"]);
+    assert!(b["next"].is_null());
+    let (_, b, _) = call(&app, "POST", "/query", Some(femke), Some(q("desc", None))).await;
+    assert_eq!(titles(&b), ["Taak 0", "Taak 2"]);
+    let (s, _, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(femke),
+        Some(json!({ "type": "nl.vng.taken.taak", "sort": [ { "field": "geheim" } ] })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}

@@ -162,7 +162,21 @@ pub struct QueryRequest {
     /// Related resources to put in each result, under `_included` (see docs/query.md).
     #[serde(default)]
     pub include: Option<Vec<Include>>,
+    /// Order of the results; without it, the order of the subject ids.
+    #[serde(default)]
+    pub sort: Option<Vec<SortKey>>,
 }
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SortKey {
+    pub field: String,
+    /// `asc` (default) or `desc`.
+    #[serde(default)]
+    pub order: Option<String>,
+}
+
+/// At most this many matches are sorted; a query with more must filter further.
+const MAX_SORT: usize = 5000;
 
 /// One relation to include. Forward: `ref` is a reference field of the queried type,
 /// the resources it points to come along. Backward: `type` and `via` name what points
@@ -850,6 +864,7 @@ impl Register {
                 cursor: None,
                 mine: false,
                 include: None,
+                sort: None,
             };
             if let Ok(v) = self.query(actor, &req) {
                 if let Some(list) = v["results"].as_array() {
@@ -1041,9 +1056,11 @@ impl Register {
     /// `POST /query` with `mine` and no type: what is about the caller, over all types
     /// with a `mine` rule. The cursor is `{type} {subject}`.
     fn query_mine(&self, actor: &Actor, req: &QueryRequest) -> Result<Value, RegisterError> {
-        if req.include.as_ref().is_some_and(|l| !l.is_empty()) {
+        if req.include.as_ref().is_some_and(|l| !l.is_empty())
+            || req.sort.as_ref().is_some_and(|l| !l.is_empty())
+        {
             return invalid(
-                "include needs a type.",
+                "include and sort need a type.",
                 vec![ip(
                     "/include",
                     "needs-type",
@@ -1084,6 +1101,7 @@ impl Register {
                 page_size: Some(page - results.len()),
                 cursor: cursor.take(),
                 include: None,
+                sort: None,
             };
             let v = self.query_type(actor, &sub)?;
             if let Some(list) = v["results"].as_array() {
@@ -1184,10 +1202,29 @@ impl Register {
             }
         };
         let includes = self.check_includes(t, req.include.as_deref().unwrap_or(&[]))?;
+        let sort = self.check_sort(t, req.sort.as_deref().unwrap_or(&[]))?;
+        let sorted = !sort.is_empty();
+        // Sorted results page by offset (`o:40`); otherwise by subject id.
+        let (subj_cursor, offset) = match (&req.cursor, sorted) {
+            (Some(c), true) => match c.strip_prefix("o:").and_then(|n| n.parse::<usize>().ok()) {
+                Some(n) => (None, n),
+                None => {
+                    return invalid(
+                        "Invalid cursor.",
+                        vec![ip(
+                            "/cursor",
+                            "invalid",
+                            "use the next value of a sorted query",
+                        )],
+                    )
+                }
+            },
+            (c, _) => (c.clone(), 0),
+        };
         let page = req.page_size.unwrap_or(20).clamp(1, MAX_PAGE);
         let prefix = k_type_prefix(&type_name);
         let mut start = prefix.clone();
-        if let Some(c) = &req.cursor {
+        if let Some(c) = &subj_cursor {
             start.extend_from_slice(c.as_bytes());
             start.push(0);
         }
@@ -1209,11 +1246,12 @@ impl Register {
         }
         let candidates: Option<Vec<String>> = self.plan(t, &Expr::And(conds), &ctx)?.map(|s| {
             s.into_iter()
-                .filter(|x| req.cursor.as_ref().is_none_or(|c| x > c))
+                .filter(|x| subj_cursor.as_ref().is_none_or(|c| x > c))
                 .collect()
         });
         let mut taken = 0;
         let mut results = Vec::new();
+        let mut keys: Vec<Vec<Option<Value>>> = Vec::new();
         let mut next = None;
         'scan: loop {
             let batch: Vec<String> = match &candidates {
@@ -1258,23 +1296,111 @@ impl Register {
                         continue;
                     }
                 }
-                if results.len() == page {
+                if !sorted && results.len() == page {
                     next = Some(subject_cursor(&results));
                     break 'scan;
                 }
+                if sorted && keys.len() >= MAX_SORT {
+                    return invalid(
+                        "Too many results to sort.",
+                        vec![ip(
+                            "/sort",
+                            "too-many",
+                            format!("more than {MAX_SORT} matches; filter further"),
+                        )],
+                    );
+                }
                 let mut rep = record.representation_with(allowed);
+                if sorted {
+                    // Sort on what the actor sees, before `fields` narrows it.
+                    keys.push(
+                        sort.iter()
+                            .map(|(f, _)| cql2::lookup_refs(&rep, f, &reader).into_iter().next())
+                            .collect::<Vec<_>>(),
+                    );
+                }
                 if let Some(fields) = &req.fields {
                     let meta = rep["_meta"].clone();
                     rep = pick_fields(&rep, fields);
                     rep["_meta"] = meta;
                 }
-                if !includes.is_empty() {
-                    rep["_included"] = self.included(actor, &subject, &rep, &includes)?;
-                }
                 results.push(rep);
             }
         }
+        if sorted {
+            let mut rows: Vec<(Vec<Option<Value>>, Value)> =
+                keys.into_iter().zip(results).collect();
+            rows.sort_by(|a, b| {
+                for (i, (_, desc)) in sort.iter().enumerate() {
+                    let o = cmp_sort(&a.0[i], &b.0[i], *desc);
+                    if o != std::cmp::Ordering::Equal {
+                        return o;
+                    }
+                }
+                std::cmp::Ordering::Equal
+            });
+            let total = rows.len();
+            results = rows
+                .into_iter()
+                .skip(offset)
+                .take(page)
+                .map(|(_, r)| r)
+                .collect();
+            next = (offset + page < total).then(|| format!("o:{}", offset + page));
+        }
+        if !includes.is_empty() {
+            for rep in results.iter_mut() {
+                let subject = rep["_meta"]["subject"].as_str().unwrap_or("").to_string();
+                rep["_included"] = self.included(actor, &subject, rep, &includes)?;
+            }
+        }
         Ok(json!({ "results": results, "next": next, "feedCursor": feed_cursor.to_string() }))
+    }
+
+    /// Check the sort keys: queryable fields (paths through references too) or
+    /// `_meta.created` / `_meta.updated`. At most three.
+    fn check_sort(
+        &self,
+        t: &SubjectType,
+        keys: &[SortKey],
+    ) -> Result<Vec<(String, bool)>, RegisterError> {
+        if keys.len() > 3 {
+            return invalid(
+                "Too many sort keys.",
+                vec![ip("/sort", "too-many", "at most 3")],
+            );
+        }
+        let mut out = Vec::new();
+        for (i, k) in keys.iter().enumerate() {
+            let f = &k.field;
+            let meta = f == "_meta.created" || f == "_meta.updated";
+            let ok = meta
+                || t.queryable
+                    .as_ref()
+                    .is_none_or(|q| q.iter().any(|s| f == s || f.starts_with(&format!("{s}."))));
+            if !ok {
+                return invalid(
+                    "Field is not queryable.",
+                    vec![ip(format!("/sort/{i}/field"), "not-queryable", f.clone())],
+                );
+            }
+            let desc = match k.order.as_deref() {
+                None | Some("asc") => false,
+                Some("desc") => true,
+                Some(o) => {
+                    return invalid(
+                        "Unknown sort order.",
+                        vec![ip(
+                            format!("/sort/{i}/order"),
+                            "invalid",
+                            format!("{o}: use asc or desc"),
+                        )],
+                    )
+                }
+            };
+            out.push((f.clone(), desc));
+        }
+        Ok(out)
     }
 
     /// Check the includes of a query against the profiles.
@@ -2127,6 +2253,34 @@ enum CommitProblem {
 /// A commit's `type` or `schema` names a type exactly, or is a URL ending in its name.
 fn type_matches(type_name: &str, declared: &str) -> bool {
     declared == type_name || declared.ends_with(&format!("/{type_name}"))
+}
+
+/// Order of two sort values: numbers as numbers, the rest as text (ISO dates sort
+/// right that way); an empty value comes last, also when descending.
+fn cmp_sort(a: &Option<Value>, b: &Option<Value>, desc: bool) -> std::cmp::Ordering {
+    use std::cmp::Ordering::*;
+    let key = |v: &Value| match v {
+        Value::Null => None,
+        Value::Number(n) => Some((0, n.as_f64().unwrap_or(0.0), String::new())),
+        Value::String(s) => Some((1, 0.0, s.clone())),
+        other => Some((1, 0.0, other.to_string())),
+    };
+    match (a.as_ref().and_then(key), b.as_ref().and_then(key)) {
+        (None, None) => Equal,
+        (None, _) => Greater,
+        (_, None) => Less,
+        (Some(x), Some(y)) => {
+            let o =
+                x.0.cmp(&y.0)
+                    .then(x.1.partial_cmp(&y.1).unwrap_or(Equal))
+                    .then(x.2.cmp(&y.2));
+            if desc {
+                o.reverse()
+            } else {
+                o
+            }
+        }
+    }
 }
 
 fn subject_cursor(results: &[Value]) -> String {

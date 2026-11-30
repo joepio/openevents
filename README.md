@@ -117,7 +117,7 @@ curl -s localhost:8080/query -H "$T" -H 'content-type: application/json' \
 - OIDC: tokens van een IdP via JWKS (discovery, sleutelrotatie), naast HS256 en dev-tokens
 - batch-ontvangst (`application/cloudevents-batch+json`) en een OpenAPI per profiel (`/profiles/{id}/openapi.json`)
 - `POST /notificaties`: ZGW-notificaties worden events, met een zaakspiegel als voorbeeldprofiel
-- `POST /query` met filter, `fields`, paginering, `feedCursor` en `mine` (wat over de aanroeper gaat, volgens de `mine`-regel in het profiel; ook als attribuut op de eventstroom); met veldindexen voor `=` en `IN` op de queryable velden, de verwijzingen en de velden van de `mine`-regel (andere filters scannen het type), met `include` (vooruit en terug, onder `_included`) en paden van één stap over een verwijzing via de index
+- `POST /query` met filter, `fields`, paginering, `feedCursor` en `mine` (wat over de aanroeper gaat, volgens de `mine`-regel in het profiel; ook als attribuut op de eventstroom); met veldindexen voor `=` en `IN` op de queryable velden, de verwijzingen en de velden van de `mine`-regel (andere filters scannen het type), met `include` (vooruit en terug, onder `_included`) paden van één stap over een verwijzing via de index, en `sort`
 - privacy: `DELETE /subjects/{subject}` (met `cascade`), bewaartermijnen per type (`retention`), BSN als pseudoniem (`OPENEVENTS_PSEUDONYM_KEY`)
 
-Nog niet: sorteren, views, crypto-shredding voor backups, modules.
+Nog niet: views, crypto-shredding voor backups, modules.

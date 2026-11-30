@@ -368,7 +368,12 @@ pub async fn handle(
     let source = format!("urn:zgw:notificaties:{}", n.kanaal);
     let is_hoofd = n.resource_url == n.hoofd_object;
 
-    // A subresource of a zaak we have not seen: mirror the zaak first.
+    // A subresource of a zaak we have not seen: mirror the zaak first. Not for a
+    // destroy: when a zaak is deleted, its rollen and statussen follow, and the zaak
+    // is already gone at the source.
+    if !is_hoofd && actie == "destroy" && mirrored(register, &reader, &n.hoofd_object).is_none() {
+        return Ok(Outcome::Ignored("zaak already gone".into()));
+    }
     if !is_hoofd && mirrored(register, &reader, &n.hoofd_object).is_none() {
         let hoofd = hoofdresource(&n.kanaal).ok_or("unknown kanaal for the hoofdObject")?;
         let create = format!("nl.vng.zgw.{}.{hoofd}.create", n.kanaal);
@@ -432,8 +437,17 @@ pub async fn handle(
     // A subresource also changes the zaak (Open Zaak sets `status`, `resultaat`, ...).
     // An initiator's BSN is copied onto the zaak, so the zaak's read rule can use it.
     if !is_hoofd {
-        if let Some(old_zaak) = mirrored(register, &reader, &n.hoofd_object) {
-            let mut zaak = cfg.fetch(&n.hoofd_object).await?;
+        let old = mirrored(register, &reader, &n.hoofd_object);
+        let fetched = match &old {
+            None => None,
+            Some(_) => match cfg.fetch(&n.hoofd_object).await {
+                Ok(z) => Some(z),
+                // The zaak is being deleted at the source; its own destroy follows.
+                Err(e) if actie == "destroy" && e.contains("404") => None,
+                Err(e) => return Err(e),
+            },
+        };
+        if let (Some(old_zaak), Some(mut zaak)) = (old, fetched) {
             let bsn = new_resource["betrokkeneIdentificatie"]["inpBsn"].as_str();
             if n.resource == "rol"
                 && new_resource["omschrijvingGeneriek"] == "initiator"

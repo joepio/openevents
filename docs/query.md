@@ -96,6 +96,12 @@ Paden zijn ook wat autorisatie simpel maakt: "gesprekken bij zaken waarvan het z
 
 Een pad kan alleen over onderwerpen die in hetzelfde register staan. Verwijzingen naar buiten (een zaak in Open Zaak) kunnen meedoen als het register een **spiegel** van die bron bijhoudt: een profiel dat de events van die bron volgt en een kleine projectie bewaart (bijvoorbeeld zaak-URL, zaaktype en betrokkenen). Dat is precies het "per-domein register" uit lab ADR-0006 en de ingest uit lab ADR-0004.
 
+## Sorteren
+
+`sort` is een lijst van maximaal drie sleutels: `{ "field": "deadline", "order": "desc" }`. Een sleutel is een `queryable` veld (ook een pad over een verwijzing, zoals `gesprek.team`), of `_meta.created` of `_meta.updated`. Er wordt gesorteerd op wat de vrager mag zien, vóór `fields` het antwoord inperkt. Getallen sorteren als getal, de rest als tekst, dus ISO-datums sorteren goed. Een lege waarde komt achteraan, ook bij `desc`.
+
+Een gesorteerde query bladert met een offset-cursor (`o:20`) en sorteert hooguit 5000 treffers. Bij meer moet het filter scherper. Zonder `sort` is de volgorde die van de onderwerp-id's en bladert de cursor op id. Die is stabiel als er tussendoor geschreven wordt; de offset-cursor niet.
+
 ## Representaties
 
 Een representatie is wat je terugkrijgt: welke velden, en welke gerelateerde resources erin zijn opgenomen.
