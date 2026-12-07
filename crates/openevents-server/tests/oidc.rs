@@ -58,6 +58,7 @@ fn app(issuer: &str) -> Router {
             concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/schemas").into(),
         ))),
         notificaties: vec![],
+        klantinteracties: None,
     })
 }
 

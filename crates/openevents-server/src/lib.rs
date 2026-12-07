@@ -6,6 +6,7 @@
 pub mod auth;
 pub mod backup;
 pub mod gesprekken;
+pub mod klantinteracties;
 pub mod metrics;
 pub mod mijn;
 pub mod notificaties;
@@ -42,6 +43,8 @@ pub struct AppState {
     pub notificaties: Vec<Arc<NotificatiesConfig>>,
     /// Shared JSON Schemas that profiles refer to (`$ref` to the VNG API Lab).
     pub schemas: Arc<schemas::Schemas>,
+    /// Klantinteracties façade in mode ertussen: Open Klant behind it. `None` is zelf.
+    pub klantinteracties: Option<Arc<klantinteracties::Upstream>>,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -75,6 +78,7 @@ pub fn router(state: AppState) -> Router {
         .route("/ui/", get(ui))
         .route("/ui/config", get(ui_config))
         .nest("/gesprekken/api/v1", gesprekken::routes())
+        .nest("/klantinteracties", klantinteracties::routes())
         .with_state(state)
 }
 

@@ -139,6 +139,10 @@ async fn main() {
         tickets: Arc::new(Tickets::default()),
         notificaties,
         schemas,
+        klantinteracties: openevents_server::klantinteracties::Upstream::from_env().map(|u| {
+            tracing::info!("Klantinteracties: ertussen, Open Klant op {}", u.base);
+            Arc::new(u)
+        }),
     };
     let app = router(state).layer(CorsLayer::permissive());
 

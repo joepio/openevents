@@ -32,6 +32,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 - [Query-engine](docs/query.md): taal, paden, representaties, live
 - [Autorisatie](docs/autorisatie.md): autorisatie als query, regels in het profiel, velden per rol
 - [Gesprekken API](docs/gesprekken.md): het lab-contract als dunne laag op het register
+- [Klantinteracties-façade](docs/klantinteracties.md): Open Klant vervangen zonder KISS aan te passen, met de standen ertussen en zelf
 - [Beheer](docs/beheer.md): backup en herstel, `/health`, `/metrics`
 - [Wissen en bewaren](docs/wissen.md): definitief verwijderen, bewaartermijnen, BSN-pseudoniemen
 - [Profielen](docs/profielen.md): hoe een domein erop landt, met Gesprekken als eerste

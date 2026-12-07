@@ -34,6 +34,7 @@ fn app_with(kv: Arc<dyn KvStore>) -> Router {
             concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/schemas").into(),
         ))),
         notificaties: vec![],
+        klantinteracties: None,
     })
 }
 
@@ -1629,6 +1630,7 @@ async fn read_only_personas_may_look_not_write() {
             concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/schemas").into(),
         ))),
         notificaties: vec![],
+        klantinteracties: None,
     });
     let jwt = |sub: &str| {
         jsonwebtoken::encode(

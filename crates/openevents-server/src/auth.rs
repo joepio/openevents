@@ -18,6 +18,8 @@ use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
 use axum::http::HeaderMap;
+use std::collections::HashMap;
+
 use dashmap::DashMap;
 use jsonwebtoken::jwk::JwkSet;
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
@@ -38,6 +40,9 @@ pub struct AuthConfig {
     pub actor_prefix: String,
     /// Identifying claims (the BSN) become pseudonyms before any rule sees them.
     pub pseudonym: Option<Arc<crate::pseudonym::Pseudonym>>,
+    /// Fixed tokens for systems that send `Authorization: Token <t>` (as for Open
+    /// Klant): `OPENEVENTS_API_TOKENS="<t>=<actor id>|rol=kcc;<t2>=..."`.
+    pub api_tokens: Arc<HashMap<String, Actor>>,
 }
 
 /// Tokens from an OpenID Connect provider, checked against its JWKS.
@@ -167,6 +172,11 @@ impl AuthConfig {
                 .map(|v| v == "true" || v == "1" || v == "read")
                 .unwrap_or(false),
             dev_read_only: std::env::var("OPENEVENTS_DEV_AUTH").is_ok_and(|v| v == "read"),
+            api_tokens: Arc::new(
+                std::env::var("OPENEVENTS_API_TOKENS")
+                    .map(|v| parse_api_tokens(&v))
+                    .unwrap_or_default(),
+            ),
             admins: std::env::var("OPENEVENTS_ADMINS")
                 .map(|v| {
                     v.split(',')
@@ -199,28 +209,8 @@ impl AuthConfig {
     pub fn from_token(&self, token: &str) -> Option<Actor> {
         if self.dev_auth {
             if let Some(rest) = token.strip_prefix("dev:") {
-                let mut parts = rest.split('|');
-                let id = parts.next()?.to_string();
-                if id.is_empty() {
-                    return None;
-                }
-                let mut claims = Map::new();
-                claims.insert("sub".into(), Value::String(id.clone()));
-                for p in parts {
-                    if let Some((k, v)) = p.split_once('=') {
-                        let vals: Vec<Value> =
-                            v.split(',').map(|s| Value::String(s.to_string())).collect();
-                        claims.insert(
-                            k.to_string(),
-                            if vals.len() == 1 {
-                                vals[0].clone()
-                            } else {
-                                Value::Array(vals)
-                            },
-                        );
-                    }
-                }
-                return Some(self.actor(id, Value::Object(claims)));
+                let (id, claims) = parse_actor(rest)?;
+                return Some(self.actor(id, claims));
             }
         }
         let header = jsonwebtoken::decode_header(token).ok()?;
@@ -251,6 +241,10 @@ impl AuthConfig {
 
     pub async fn from_headers(&self, headers: &HeaderMap) -> Option<Actor> {
         let value = headers.get("authorization")?.to_str().ok()?;
+        if let Some(t) = value.strip_prefix("Token ") {
+            let a = self.api_tokens.get(t.trim())?;
+            return Some(self.actor(a.id.clone(), a.claims.clone()));
+        }
         let token = value
             .strip_prefix("Bearer ")
             .or_else(|| value.strip_prefix("bearer "))?
@@ -272,6 +266,49 @@ impl AuthConfig {
         }
         None
     }
+}
+
+/// `<id>|claim=v|claim=a,b`: an actor id with claims (dev tokens, API tokens).
+fn parse_actor(s: &str) -> Option<(String, Value)> {
+    let mut parts = s.split('|');
+    let id = parts.next()?.trim().to_string();
+    if id.is_empty() {
+        return None;
+    }
+    let mut claims = Map::new();
+    claims.insert("sub".into(), Value::String(id.clone()));
+    for p in parts {
+        if let Some((k, v)) = p.split_once('=') {
+            let vals: Vec<Value> = v.split(',').map(|s| Value::String(s.to_string())).collect();
+            claims.insert(
+                k.to_string(),
+                if vals.len() == 1 {
+                    vals[0].clone()
+                } else {
+                    Value::Array(vals)
+                },
+            );
+        }
+    }
+    Some((id, Value::Object(claims)))
+}
+
+/// `<token>=<actor>;<token>=<actor>`, see `AuthConfig::api_tokens`.
+pub fn parse_api_tokens(s: &str) -> HashMap<String, Actor> {
+    s.split(';')
+        .filter_map(|e| {
+            let (t, rest) = e.trim().split_once('=')?;
+            let (id, claims) = parse_actor(rest)?;
+            Some((
+                t.to_string(),
+                Actor {
+                    id,
+                    claims,
+                    admin: false,
+                },
+            ))
+        })
+        .collect()
 }
 
 pub const TICKET_TTL: Duration = Duration::from_secs(60);

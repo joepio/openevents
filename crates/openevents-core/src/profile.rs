@@ -189,6 +189,9 @@ pub struct CommitSpec {
     pub fields: Option<Vec<String>>,
     /// Fields the server sets: constants, `$actor` and `$time`.
     pub set: Map<String, Value>,
+    /// Like `set`, but only when the client left the field out, null or empty: a
+    /// generated nummer unless the client brings its own.
+    pub default: Map<String, Value>,
     /// Who may do this. Without one, the type's create / write rule applies.
     pub rule: Option<Expr>,
 }
@@ -460,6 +463,14 @@ impl Profile {
                         }
                         Some(_) => return perr(format!("{cat}.set must be an object")),
                     };
+                    let default = match c.get("default") {
+                        None => Map::new(),
+                        Some(Value::Object(m)) => {
+                            check_set(&Value::Object(m.clone()), &format!("{cat}.default"))?;
+                            m.clone()
+                        }
+                        Some(_) => return perr(format!("{cat}.default must be an object")),
+                    };
                     let rule = match c.get("rule") {
                         None => None,
                         Some(v) => Some(
@@ -472,6 +483,7 @@ impl Profile {
                         op,
                         fields,
                         set,
+                        default,
                         rule,
                     });
                 }

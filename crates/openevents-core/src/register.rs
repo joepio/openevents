@@ -2195,6 +2195,17 @@ impl Register {
                         let v = render_counters(v, ctx, self.kv.as_ref())?;
                         body.insert(k.clone(), profile::render_set(&v, &actor.id, ctx.time));
                     }
+                    for (k, v) in &spec.default {
+                        let empty = match body.get(k) {
+                            None | Some(Value::Null) => true,
+                            Some(Value::String(s)) => s.is_empty(),
+                            _ => false,
+                        };
+                        if empty {
+                            let v = render_counters(v, ctx, self.kv.as_ref())?;
+                            body.insert(k.clone(), profile::render_set(&v, &actor.id, ctx.time));
+                        }
+                    }
                 }
                 Some(spec)
             }

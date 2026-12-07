@@ -1,0 +1,1253 @@
+{
+ "base": "http://127.0.0.1:8100/klantinteracties/api/v1",
+ "bsn": "814027878",
+ "stappen": [
+  {
+   "stap": "klant zoeken op bsn (leeg)",
+   "method": "GET",
+   "path": "partijen",
+   "params": {
+    "expand": "digitaleAdressen",
+    "soortPartij": "persoon",
+    "partijIdentificator__codeSoortObjectId": "bsn",
+    "partijIdentificator__objectId": "814027878"
+   },
+   "status": 200,
+   "body": {
+    "count": 0,
+    "next": null,
+    "previous": null,
+    "results": []
+   }
+  },
+  {
+   "stap": "partij aanmaken",
+   "method": "POST",
+   "path": "partijen",
+   "params": {},
+   "status": 201,
+   "body": {
+    "betrokkenen": [],
+    "bezoekadres": {
+     "adresregel1": "",
+     "adresregel2": "",
+     "adresregel3": "",
+     "huisnummer": null,
+     "huisnummertoevoeging": "",
+     "land": "",
+     "nummeraanduidingId": "",
+     "postcode": "",
+     "stad": "",
+     "straatnaam": ""
+    },
+    "categorieRelaties": [],
+    "correspondentieadres": {
+     "adresregel1": "",
+     "adresregel2": "",
+     "adresregel3": "",
+     "huisnummer": null,
+     "huisnummertoevoeging": "",
+     "land": "",
+     "nummeraanduidingId": "",
+     "postcode": "",
+     "stad": "",
+     "straatnaam": ""
+    },
+    "digitaleAdressen": [],
+    "indicatieActief": true,
+    "indicatieGeheimhouding": false,
+    "interneNotitie": "",
+    "nummer": null,
+    "partijIdentificatie": {
+     "contactnaam": {
+      "achternaam": "",
+      "voorletters": "",
+      "voornaam": "",
+      "voorvoegselAchternaam": ""
+     },
+     "volledigeNaam": ""
+    },
+    "partijIdentificatoren": [],
+    "rekeningnummers": [],
+    "soortPartij": "persoon",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+    "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622",
+    "vertegenwoordigden": [],
+    "voorkeursDigitaalAdres": null,
+    "voorkeursRekeningnummer": null,
+    "voorkeurstaal": ""
+   }
+  },
+  {
+   "stap": "partij-identificator aanmaken",
+   "method": "POST",
+   "path": "partij-identificatoren",
+   "params": {},
+   "status": 201,
+   "body": {
+    "anderePartijIdentificator": "",
+    "identificeerdePartij": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+     "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+    },
+    "partijIdentificator": {
+     "codeObjecttype": "natuurlijk_persoon",
+     "codeRegister": "brp",
+     "codeSoortObjectId": "bsn",
+     "objectId": "814027878"
+    },
+    "subIdentificatorVan": null,
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partij-identificatoren/01a24fe3-bca2-76d8-adba-11f883ba129d",
+    "uuid": "01a24fe3-bca2-76d8-adba-11f883ba129d"
+   }
+  },
+  {
+   "stap": "klant zoeken op bsn (gevonden)",
+   "method": "GET",
+   "path": "partijen",
+   "params": {
+    "expand": "digitaleAdressen",
+    "soortPartij": "persoon",
+    "partijIdentificator__codeSoortObjectId": "bsn",
+    "partijIdentificator__objectId": "814027878"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {
+       "digitaleAdressen": []
+      },
+      "betrokkenen": [],
+      "bezoekadres": {
+       "adresregel1": "",
+       "adresregel2": "",
+       "adresregel3": "",
+       "huisnummer": null,
+       "huisnummertoevoeging": "",
+       "land": "",
+       "nummeraanduidingId": "",
+       "postcode": "",
+       "stad": "",
+       "straatnaam": ""
+      },
+      "categorieRelaties": [],
+      "correspondentieadres": {
+       "adresregel1": "",
+       "adresregel2": "",
+       "adresregel3": "",
+       "huisnummer": null,
+       "huisnummertoevoeging": "",
+       "land": "",
+       "nummeraanduidingId": "",
+       "postcode": "",
+       "stad": "",
+       "straatnaam": ""
+      },
+      "digitaleAdressen": [],
+      "indicatieActief": true,
+      "indicatieGeheimhouding": false,
+      "interneNotitie": "",
+      "nummer": null,
+      "partijIdentificatie": {
+       "contactnaam": {
+        "achternaam": "",
+        "voorletters": "",
+        "voornaam": "",
+        "voorvoegselAchternaam": ""
+       },
+       "volledigeNaam": ""
+      },
+      "partijIdentificatoren": [
+       {
+        "anderePartijIdentificator": "",
+        "identificeerdePartij": {
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+         "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+        },
+        "partijIdentificator": {
+         "codeObjecttype": "natuurlijk_persoon",
+         "codeRegister": "brp",
+         "codeSoortObjectId": "bsn",
+         "objectId": "814027878"
+        },
+        "subIdentificatorVan": null,
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partij-identificatoren/01a24fe3-bca2-76d8-adba-11f883ba129d",
+        "uuid": "01a24fe3-bca2-76d8-adba-11f883ba129d"
+       }
+      ],
+      "rekeningnummers": [],
+      "soortPartij": "persoon",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+      "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622",
+      "vertegenwoordigden": [],
+      "voorkeursDigitaalAdres": null,
+      "voorkeursRekeningnummer": null,
+      "voorkeurstaal": ""
+     }
+    ]
+   }
+  },
+  {
+   "stap": "klant ophalen",
+   "method": "GET",
+   "path": "partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+   "params": {
+    "expand": "digitaleAdressen"
+   },
+   "status": 200,
+   "body": {
+    "_expand": {
+     "digitaleAdressen": []
+    },
+    "betrokkenen": [],
+    "bezoekadres": {
+     "adresregel1": "",
+     "adresregel2": "",
+     "adresregel3": "",
+     "huisnummer": null,
+     "huisnummertoevoeging": "",
+     "land": "",
+     "nummeraanduidingId": "",
+     "postcode": "",
+     "stad": "",
+     "straatnaam": ""
+    },
+    "categorieRelaties": [],
+    "correspondentieadres": {
+     "adresregel1": "",
+     "adresregel2": "",
+     "adresregel3": "",
+     "huisnummer": null,
+     "huisnummertoevoeging": "",
+     "land": "",
+     "nummeraanduidingId": "",
+     "postcode": "",
+     "stad": "",
+     "straatnaam": ""
+    },
+    "digitaleAdressen": [],
+    "indicatieActief": true,
+    "indicatieGeheimhouding": false,
+    "interneNotitie": "",
+    "nummer": null,
+    "partijIdentificatie": {
+     "contactnaam": {
+      "achternaam": "",
+      "voorletters": "",
+      "voornaam": "",
+      "voorvoegselAchternaam": ""
+     },
+     "volledigeNaam": ""
+    },
+    "partijIdentificatoren": [
+     {
+      "anderePartijIdentificator": "",
+      "identificeerdePartij": {
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+       "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+      },
+      "partijIdentificator": {
+       "codeObjecttype": "natuurlijk_persoon",
+       "codeRegister": "brp",
+       "codeSoortObjectId": "bsn",
+       "objectId": "814027878"
+      },
+      "subIdentificatorVan": null,
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partij-identificatoren/01a24fe3-bca2-76d8-adba-11f883ba129d",
+      "uuid": "01a24fe3-bca2-76d8-adba-11f883ba129d"
+     }
+    ],
+    "rekeningnummers": [],
+    "soortPartij": "persoon",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+    "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622",
+    "vertegenwoordigden": [],
+    "voorkeursDigitaalAdres": null,
+    "voorkeursRekeningnummer": null,
+    "voorkeurstaal": ""
+   }
+  },
+  {
+   "stap": "medewerker-actor zoeken",
+   "method": "GET",
+   "path": "actoren",
+   "params": {
+    "actoridentificatorObjectId": "kcc-test@demogemeente.local",
+    "actoridentificatorCodeRegister": "msei",
+    "actoridentificatorCodeSoortObjectId": "email",
+    "actoridentificatorCodeObjecttype": "mdw"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {},
+      "actorIdentificatie": null,
+      "actoridentificator": {
+       "codeObjecttype": "mdw",
+       "codeRegister": "msei",
+       "codeSoortObjectId": "email",
+       "objectId": "kcc-test@demogemeente.local"
+      },
+      "indicatieActief": true,
+      "naam": "Kim KCC",
+      "soortActor": "medewerker",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aed9-72af-946e-493a85cb7853",
+      "uuid": "01a24fe3-aed9-72af-946e-493a85cb7853"
+     }
+    ]
+   }
+  },
+  {
+   "stap": "klantcontact aanmaken",
+   "method": "POST",
+   "path": "klantcontacten",
+   "params": {},
+   "status": 201,
+   "body": {
+    "gingOverOnderwerpobjecten": [],
+    "hadBetrokkenActoren": [],
+    "hadBetrokkenen": [],
+    "indicatieContactGelukt": true,
+    "inhoud": "Inwoner belt over de status.",
+    "kanaal": "telefoon",
+    "leiddeTotInterneTaken": [],
+    "metadata": {},
+    "nummer": null,
+    "omvatteBijlagen": [],
+    "onderwerp": "Vraag over de aanvraag (wanneer besluit)",
+    "plaatsgevondenOp": "2026-12-07T09:44:14.000Z",
+    "reactie": "",
+    "referentienummer": null,
+    "taal": "nld",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+    "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+    "vertrouwelijk": false
+   }
+  },
+  {
+   "stap": "actor aan klantcontact koppelen",
+   "method": "POST",
+   "path": "actorklantcontacten",
+   "params": {},
+   "status": 201,
+   "body": {
+    "actor": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aed9-72af-946e-493a85cb7853",
+     "uuid": "01a24fe3-aed9-72af-946e-493a85cb7853"
+    },
+    "klantcontact": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+     "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+    },
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actorklantcontacten/01a24fe3-bca8-71b0-8baa-ac6d51e181da",
+    "uuid": "01a24fe3-bca8-71b0-8baa-ac6d51e181da"
+   }
+  },
+  {
+   "stap": "betrokkene aanmaken",
+   "method": "POST",
+   "path": "betrokkenen",
+   "params": {},
+   "status": 201,
+   "body": {
+    "bezoekadres": {
+     "adresregel1": "",
+     "adresregel2": "",
+     "adresregel3": "",
+     "huisnummer": null,
+     "huisnummertoevoeging": "",
+     "land": "",
+     "nummeraanduidingId": "",
+     "postcode": "",
+     "stad": "",
+     "straatnaam": ""
+    },
+    "contactnaam": {
+     "achternaam": "Test",
+     "voorletters": "J",
+     "voornaam": "Jan",
+     "voorvoegselAchternaam": ""
+    },
+    "correspondentieadres": {
+     "adresregel1": "",
+     "adresregel2": "",
+     "adresregel3": "",
+     "huisnummer": null,
+     "huisnummertoevoeging": "",
+     "land": "",
+     "nummeraanduidingId": "",
+     "postcode": "",
+     "stad": "",
+     "straatnaam": ""
+    },
+    "digitaleAdressen": [],
+    "hadKlantcontact": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+     "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+    },
+    "initiator": true,
+    "organisatienaam": "",
+    "rol": "klant",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+    "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+    "volledigeNaam": "Jan Test",
+    "wasPartij": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+     "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+    }
+   }
+  },
+  {
+   "stap": "zaak aan klantcontact koppelen",
+   "method": "POST",
+   "path": "onderwerpobjecten",
+   "params": {},
+   "status": 201,
+   "body": {
+    "klantcontact": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+     "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+    },
+    "onderwerpobjectidentificator": {
+     "codeObjecttype": "zgw-Zaak",
+     "codeRegister": "openzaak",
+     "codeSoortObjectId": "uuid",
+     "objectId": "269d262d-823d-424b-b746-12eb1d7b7139"
+    },
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+    "uuid": "01a24fe3-bcab-7622-8358-7859a9285060",
+    "wasKlantcontact": null
+   }
+  },
+  {
+   "stap": "digitaal adres van betrokkene",
+   "method": "POST",
+   "path": "digitaleadressen",
+   "params": {},
+   "status": 201,
+   "body": {
+    "adres": "test-814027878@example.org",
+    "isStandaardAdres": false,
+    "omschrijving": "onbekend",
+    "referentie": "",
+    "soortDigitaalAdres": "email",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+    "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+    "verificatieDatum": null,
+    "verstrektDoorBetrokkene": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+     "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+    },
+    "verstrektDoorPartij": null
+   }
+  },
+  {
+   "stap": "afdeling-actor zoeken",
+   "method": "GET",
+   "path": "actoren",
+   "params": {
+    "actoridentificatorObjectId": "vergunningen",
+    "actoridentificatorCodeRegister": "obj",
+    "actoridentificatorCodeSoortObjectId": "idf",
+    "actoridentificatorCodeObjecttype": "afd"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {},
+      "actorIdentificatie": null,
+      "actoridentificator": {
+       "codeObjecttype": "afd",
+       "codeRegister": "obj",
+       "codeSoortObjectId": "idf",
+       "objectId": "vergunningen"
+      },
+      "indicatieActief": true,
+      "naam": "Vergunningen",
+      "soortActor": "organisatorische_eenheid",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+      "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+     }
+    ]
+   }
+  },
+  {
+   "stap": "interne taak (contactverzoek)",
+   "method": "POST",
+   "path": "internetaken",
+   "params": {},
+   "status": 201,
+   "body": {
+    "aanleidinggevendKlantcontact": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+     "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+    },
+    "afgehandeldOp": null,
+    "gevraagdeHandeling": "Contact opnemen met betrokkene",
+    "nummer": "0000000002",
+    "referentienummer": null,
+    "status": "te_verwerken",
+    "toegewezenAanActor": {
+     "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+     "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+    },
+    "toegewezenAanActoren": [
+     {
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+      "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+     }
+    ],
+    "toegewezenOp": "2026-12-07T09:44:14.767Z",
+    "toelichting": "Graag terugbellen over de aanvraag",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+    "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+   }
+  },
+  {
+   "stap": "betrokkenen van de klant",
+   "method": "GET",
+   "path": "betrokkenen",
+   "params": {
+    "wasPartij__url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+    "pageSize": "100"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {},
+      "bezoekadres": {
+       "adresregel1": "",
+       "adresregel2": "",
+       "adresregel3": "",
+       "huisnummer": null,
+       "huisnummertoevoeging": "",
+       "land": "",
+       "nummeraanduidingId": "",
+       "postcode": "",
+       "stad": "",
+       "straatnaam": ""
+      },
+      "contactnaam": {
+       "achternaam": "Test",
+       "voorletters": "J",
+       "voornaam": "Jan",
+       "voorvoegselAchternaam": ""
+      },
+      "correspondentieadres": {
+       "adresregel1": "",
+       "adresregel2": "",
+       "adresregel3": "",
+       "huisnummer": null,
+       "huisnummertoevoeging": "",
+       "land": "",
+       "nummeraanduidingId": "",
+       "postcode": "",
+       "stad": "",
+       "straatnaam": ""
+      },
+      "digitaleAdressen": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+        "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0"
+       }
+      ],
+      "hadKlantcontact": {
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+       "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+      },
+      "initiator": true,
+      "organisatienaam": "",
+      "rol": "klant",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+      "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+      "volledigeNaam": "Jan Test",
+      "wasPartij": {
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+       "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "stap": "klantcontact met alles erbij",
+   "method": "GET",
+   "path": "klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+   "params": {
+    "expand": "leiddeTotInterneTaken,gingOverOnderwerpobjecten,hadBetrokkenen,hadBetrokkenen.digitaleAdressen"
+   },
+   "status": 200,
+   "body": {
+    "_expand": {
+     "gingOverOnderwerpobjecten": [
+      {
+       "_expand": {},
+       "klantcontact": {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+        "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+       },
+       "onderwerpobjectidentificator": {
+        "codeObjecttype": "zgw-Zaak",
+        "codeRegister": "openzaak",
+        "codeSoortObjectId": "uuid",
+        "objectId": "269d262d-823d-424b-b746-12eb1d7b7139"
+       },
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+       "uuid": "01a24fe3-bcab-7622-8358-7859a9285060",
+       "wasKlantcontact": null
+      }
+     ],
+     "hadBetrokkenen": [
+      {
+       "_expand": {
+        "digitaleAdressen": [
+         {
+          "_expand": {},
+          "adres": "test-814027878@example.org",
+          "isStandaardAdres": false,
+          "omschrijving": "onbekend",
+          "referentie": "",
+          "soortDigitaalAdres": "email",
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+          "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+          "verificatieDatum": null,
+          "verstrektDoorBetrokkene": {
+           "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+           "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+          },
+          "verstrektDoorPartij": null
+         }
+        ]
+       },
+       "bezoekadres": {
+        "adresregel1": "",
+        "adresregel2": "",
+        "adresregel3": "",
+        "huisnummer": null,
+        "huisnummertoevoeging": "",
+        "land": "",
+        "nummeraanduidingId": "",
+        "postcode": "",
+        "stad": "",
+        "straatnaam": ""
+       },
+       "contactnaam": {
+        "achternaam": "Test",
+        "voorletters": "J",
+        "voornaam": "Jan",
+        "voorvoegselAchternaam": ""
+       },
+       "correspondentieadres": {
+        "adresregel1": "",
+        "adresregel2": "",
+        "adresregel3": "",
+        "huisnummer": null,
+        "huisnummertoevoeging": "",
+        "land": "",
+        "nummeraanduidingId": "",
+        "postcode": "",
+        "stad": "",
+        "straatnaam": ""
+       },
+       "digitaleAdressen": [
+        {
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+         "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0"
+        }
+       ],
+       "hadKlantcontact": {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+        "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+       },
+       "initiator": true,
+       "organisatienaam": "",
+       "rol": "klant",
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+       "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+       "volledigeNaam": "Jan Test",
+       "wasPartij": {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+        "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+       }
+      }
+     ],
+     "leiddeTotInterneTaken": [
+      {
+       "_expand": {},
+       "aanleidinggevendKlantcontact": {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+        "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+       },
+       "afgehandeldOp": null,
+       "gevraagdeHandeling": "Contact opnemen met betrokkene",
+       "nummer": "0000000002",
+       "referentienummer": null,
+       "status": "te_verwerken",
+       "toegewezenAanActor": {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+        "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+       },
+       "toegewezenAanActoren": [
+        {
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+         "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+        }
+       ],
+       "toegewezenOp": "2026-12-07T09:44:14.767Z",
+       "toelichting": "Graag terugbellen over de aanvraag",
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+       "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+      }
+     ]
+    },
+    "gingOverOnderwerpobjecten": [
+     {
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+      "uuid": "01a24fe3-bcab-7622-8358-7859a9285060"
+     }
+    ],
+    "hadBetrokkenActoren": [
+     {
+      "actorIdentificatie": null,
+      "actoridentificator": {
+       "codeObjecttype": "mdw",
+       "codeRegister": "msei",
+       "codeSoortObjectId": "email",
+       "objectId": "kcc-test@demogemeente.local"
+      },
+      "indicatieActief": true,
+      "naam": "Kim KCC",
+      "soortActor": "medewerker",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aed9-72af-946e-493a85cb7853",
+      "uuid": "01a24fe3-aed9-72af-946e-493a85cb7853"
+     }
+    ],
+    "hadBetrokkenen": [
+     {
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+      "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+     }
+    ],
+    "indicatieContactGelukt": true,
+    "inhoud": "Inwoner belt over de status.",
+    "kanaal": "telefoon",
+    "leiddeTotInterneTaken": [
+     {
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+      "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+     }
+    ],
+    "metadata": {},
+    "nummer": null,
+    "omvatteBijlagen": [],
+    "onderwerp": "Vraag over de aanvraag (wanneer besluit)",
+    "plaatsgevondenOp": "2026-12-07T09:44:14.000Z",
+    "reactie": "",
+    "referentienummer": null,
+    "taal": "nld",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+    "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+    "vertrouwelijk": false
+   }
+  },
+  {
+   "stap": "actor van de interne taak",
+   "method": "GET",
+   "path": "actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+   "params": {},
+   "status": 200,
+   "body": {
+    "_expand": {},
+    "actorIdentificatie": null,
+    "actoridentificator": {
+     "codeObjecttype": "afd",
+     "codeRegister": "obj",
+     "codeSoortObjectId": "idf",
+     "objectId": "vergunningen"
+    },
+    "indicatieActief": true,
+    "naam": "Vergunningen",
+    "soortActor": "organisatorische_eenheid",
+    "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+    "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+   }
+  },
+  {
+   "stap": "klantcontacten van de klant",
+   "method": "GET",
+   "path": "klantcontacten",
+   "params": {
+    "hadBetrokkene__wasPartij__url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+    "expand": "leiddeTotInterneTaken,gingOverOnderwerpobjecten,hadBetrokkenen,hadBetrokkenen.digitaleAdressen"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {
+       "gingOverOnderwerpobjecten": [
+        {
+         "_expand": {},
+         "klantcontact": {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+          "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+         },
+         "onderwerpobjectidentificator": {
+          "codeObjecttype": "zgw-Zaak",
+          "codeRegister": "openzaak",
+          "codeSoortObjectId": "uuid",
+          "objectId": "269d262d-823d-424b-b746-12eb1d7b7139"
+         },
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+         "uuid": "01a24fe3-bcab-7622-8358-7859a9285060",
+         "wasKlantcontact": null
+        }
+       ],
+       "hadBetrokkenen": [
+        {
+         "_expand": {
+          "digitaleAdressen": [
+           {
+            "_expand": {},
+            "adres": "test-814027878@example.org",
+            "isStandaardAdres": false,
+            "omschrijving": "onbekend",
+            "referentie": "",
+            "soortDigitaalAdres": "email",
+            "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+            "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+            "verificatieDatum": null,
+            "verstrektDoorBetrokkene": {
+             "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+             "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+            },
+            "verstrektDoorPartij": null
+           }
+          ]
+         },
+         "bezoekadres": {
+          "adresregel1": "",
+          "adresregel2": "",
+          "adresregel3": "",
+          "huisnummer": null,
+          "huisnummertoevoeging": "",
+          "land": "",
+          "nummeraanduidingId": "",
+          "postcode": "",
+          "stad": "",
+          "straatnaam": ""
+         },
+         "contactnaam": {
+          "achternaam": "Test",
+          "voorletters": "J",
+          "voornaam": "Jan",
+          "voorvoegselAchternaam": ""
+         },
+         "correspondentieadres": {
+          "adresregel1": "",
+          "adresregel2": "",
+          "adresregel3": "",
+          "huisnummer": null,
+          "huisnummertoevoeging": "",
+          "land": "",
+          "nummeraanduidingId": "",
+          "postcode": "",
+          "stad": "",
+          "straatnaam": ""
+         },
+         "digitaleAdressen": [
+          {
+           "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+           "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0"
+          }
+         ],
+         "hadKlantcontact": {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+          "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+         },
+         "initiator": true,
+         "organisatienaam": "",
+         "rol": "klant",
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+         "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+         "volledigeNaam": "Jan Test",
+         "wasPartij": {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+          "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+         }
+        }
+       ],
+       "leiddeTotInterneTaken": [
+        {
+         "_expand": {},
+         "aanleidinggevendKlantcontact": {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+          "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+         },
+         "afgehandeldOp": null,
+         "gevraagdeHandeling": "Contact opnemen met betrokkene",
+         "nummer": "0000000002",
+         "referentienummer": null,
+         "status": "te_verwerken",
+         "toegewezenAanActor": {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+          "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+         },
+         "toegewezenAanActoren": [
+          {
+           "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+           "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+          }
+         ],
+         "toegewezenOp": "2026-12-07T09:44:14.767Z",
+         "toelichting": "Graag terugbellen over de aanvraag",
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+         "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+        }
+       ]
+      },
+      "gingOverOnderwerpobjecten": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+        "uuid": "01a24fe3-bcab-7622-8358-7859a9285060"
+       }
+      ],
+      "hadBetrokkenActoren": [
+       {
+        "actorIdentificatie": null,
+        "actoridentificator": {
+         "codeObjecttype": "mdw",
+         "codeRegister": "msei",
+         "codeSoortObjectId": "email",
+         "objectId": "kcc-test@demogemeente.local"
+        },
+        "indicatieActief": true,
+        "naam": "Kim KCC",
+        "soortActor": "medewerker",
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aed9-72af-946e-493a85cb7853",
+        "uuid": "01a24fe3-aed9-72af-946e-493a85cb7853"
+       }
+      ],
+      "hadBetrokkenen": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+        "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+       }
+      ],
+      "indicatieContactGelukt": true,
+      "inhoud": "Inwoner belt over de status.",
+      "kanaal": "telefoon",
+      "leiddeTotInterneTaken": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+        "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+       }
+      ],
+      "metadata": {},
+      "nummer": null,
+      "omvatteBijlagen": [],
+      "onderwerp": "Vraag over de aanvraag (wanneer besluit)",
+      "plaatsgevondenOp": "2026-12-07T09:44:14.000Z",
+      "reactie": "",
+      "referentienummer": null,
+      "taal": "nld",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+      "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+      "vertrouwelijk": false
+     }
+    ]
+   }
+  },
+  {
+   "stap": "klantcontacten bij de zaak",
+   "method": "GET",
+   "path": "klantcontacten",
+   "params": {
+    "onderwerpobject__onderwerpobjectidentificatorObjectId": "269d262d-823d-424b-b746-12eb1d7b7139",
+    "expand": "gingOverOnderwerpobjecten"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {
+       "gingOverOnderwerpobjecten": [
+        {
+         "_expand": {},
+         "klantcontact": {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+          "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+         },
+         "onderwerpobjectidentificator": {
+          "codeObjecttype": "zgw-Zaak",
+          "codeRegister": "openzaak",
+          "codeSoortObjectId": "uuid",
+          "objectId": "269d262d-823d-424b-b746-12eb1d7b7139"
+         },
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+         "uuid": "01a24fe3-bcab-7622-8358-7859a9285060",
+         "wasKlantcontact": null
+        }
+       ]
+      },
+      "gingOverOnderwerpobjecten": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+        "uuid": "01a24fe3-bcab-7622-8358-7859a9285060"
+       }
+      ],
+      "hadBetrokkenActoren": [
+       {
+        "actorIdentificatie": null,
+        "actoridentificator": {
+         "codeObjecttype": "mdw",
+         "codeRegister": "msei",
+         "codeSoortObjectId": "email",
+         "objectId": "kcc-test@demogemeente.local"
+        },
+        "indicatieActief": true,
+        "naam": "Kim KCC",
+        "soortActor": "medewerker",
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aed9-72af-946e-493a85cb7853",
+        "uuid": "01a24fe3-aed9-72af-946e-493a85cb7853"
+       }
+      ],
+      "hadBetrokkenen": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+        "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+       }
+      ],
+      "indicatieContactGelukt": true,
+      "inhoud": "Inwoner belt over de status.",
+      "kanaal": "telefoon",
+      "leiddeTotInterneTaken": [
+       {
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+        "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+       }
+      ],
+      "metadata": {},
+      "nummer": null,
+      "omvatteBijlagen": [],
+      "onderwerp": "Vraag over de aanvraag (wanneer besluit)",
+      "plaatsgevondenOp": "2026-12-07T09:44:14.000Z",
+      "reactie": "",
+      "referentienummer": null,
+      "taal": "nld",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+      "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+      "vertrouwelijk": false
+     }
+    ]
+   }
+  },
+  {
+   "stap": "contactverzoeken zoeken op e-mail",
+   "method": "GET",
+   "path": "digitaleadressen",
+   "params": {
+    "adres": "test-814027878@example.org",
+    "page": "1",
+    "expand": "verstrektDoorBetrokkene,verstrektDoorBetrokkene.hadKlantcontact,verstrektDoorBetrokkene.hadKlantcontact.leiddeTotInterneTaken"
+   },
+   "status": 200,
+   "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+     {
+      "_expand": {
+       "verstrektDoorBetrokkene": {
+        "_expand": {
+         "hadKlantcontact": {
+          "_expand": {
+           "leiddeTotInterneTaken": [
+            {
+             "_expand": {},
+             "aanleidinggevendKlantcontact": {
+              "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+              "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+             },
+             "afgehandeldOp": null,
+             "gevraagdeHandeling": "Contact opnemen met betrokkene",
+             "nummer": "0000000002",
+             "referentienummer": null,
+             "status": "te_verwerken",
+             "toegewezenAanActor": {
+              "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+              "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+             },
+             "toegewezenAanActoren": [
+              {
+               "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aee2-763f-a461-c1ba09c9e2eb",
+               "uuid": "01a24fe3-aee2-763f-a461-c1ba09c9e2eb"
+              }
+             ],
+             "toegewezenOp": "2026-12-07T09:44:14.767Z",
+             "toelichting": "Graag terugbellen over de aanvraag",
+             "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+             "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+            }
+           ]
+          },
+          "gingOverOnderwerpobjecten": [
+           {
+            "url": "http://127.0.0.1:8100/klantinteracties/api/v1/onderwerpobjecten/01a24fe3-bcab-7622-8358-7859a9285060",
+            "uuid": "01a24fe3-bcab-7622-8358-7859a9285060"
+           }
+          ],
+          "hadBetrokkenActoren": [
+           {
+            "actorIdentificatie": null,
+            "actoridentificator": {
+             "codeObjecttype": "mdw",
+             "codeRegister": "msei",
+             "codeSoortObjectId": "email",
+             "objectId": "kcc-test@demogemeente.local"
+            },
+            "indicatieActief": true,
+            "naam": "Kim KCC",
+            "soortActor": "medewerker",
+            "url": "http://127.0.0.1:8100/klantinteracties/api/v1/actoren/01a24fe3-aed9-72af-946e-493a85cb7853",
+            "uuid": "01a24fe3-aed9-72af-946e-493a85cb7853"
+           }
+          ],
+          "hadBetrokkenen": [
+           {
+            "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+            "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+           }
+          ],
+          "indicatieContactGelukt": true,
+          "inhoud": "Inwoner belt over de status.",
+          "kanaal": "telefoon",
+          "leiddeTotInterneTaken": [
+           {
+            "url": "http://127.0.0.1:8100/klantinteracties/api/v1/internetaken/01a24fe3-bcaf-7561-ba64-d8f7743b158b",
+            "uuid": "01a24fe3-bcaf-7561-ba64-d8f7743b158b"
+           }
+          ],
+          "metadata": {},
+          "nummer": null,
+          "omvatteBijlagen": [],
+          "onderwerp": "Vraag over de aanvraag (wanneer besluit)",
+          "plaatsgevondenOp": "2026-12-07T09:44:14.000Z",
+          "reactie": "",
+          "referentienummer": null,
+          "taal": "nld",
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+          "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+          "vertrouwelijk": false
+         }
+        },
+        "bezoekadres": {
+         "adresregel1": "",
+         "adresregel2": "",
+         "adresregel3": "",
+         "huisnummer": null,
+         "huisnummertoevoeging": "",
+         "land": "",
+         "nummeraanduidingId": "",
+         "postcode": "",
+         "stad": "",
+         "straatnaam": ""
+        },
+        "contactnaam": {
+         "achternaam": "Test",
+         "voorletters": "J",
+         "voornaam": "Jan",
+         "voorvoegselAchternaam": ""
+        },
+        "correspondentieadres": {
+         "adresregel1": "",
+         "adresregel2": "",
+         "adresregel3": "",
+         "huisnummer": null,
+         "huisnummertoevoeging": "",
+         "land": "",
+         "nummeraanduidingId": "",
+         "postcode": "",
+         "stad": "",
+         "straatnaam": ""
+        },
+        "digitaleAdressen": [
+         {
+          "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+          "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0"
+         }
+        ],
+        "hadKlantcontact": {
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/klantcontacten/01a24fe3-bca7-7468-b9ec-686fa39ae0b9",
+         "uuid": "01a24fe3-bca7-7468-b9ec-686fa39ae0b9"
+        },
+        "initiator": true,
+        "organisatienaam": "",
+        "rol": "klant",
+        "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+        "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+        "volledigeNaam": "Jan Test",
+        "wasPartij": {
+         "url": "http://127.0.0.1:8100/klantinteracties/api/v1/partijen/01a24fe3-bca0-715b-b2ad-697b3fabb622",
+         "uuid": "01a24fe3-bca0-715b-b2ad-697b3fabb622"
+        }
+       }
+      },
+      "adres": "test-814027878@example.org",
+      "isStandaardAdres": false,
+      "omschrijving": "onbekend",
+      "referentie": "",
+      "soortDigitaalAdres": "email",
+      "url": "http://127.0.0.1:8100/klantinteracties/api/v1/digitaleadressen/01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+      "uuid": "01a24fe3-bcac-774b-9a55-ab6c3345c7f0",
+      "verificatieDatum": null,
+      "verstrektDoorBetrokkene": {
+       "url": "http://127.0.0.1:8100/klantinteracties/api/v1/betrokkenen/01a24fe3-bca9-76db-bf62-18b8b7d6c180",
+       "uuid": "01a24fe3-bca9-76db-bf62-18b8b7d6c180"
+      },
+      "verstrektDoorPartij": null
+     }
+    ]
+   }
+  },
+  {
+   "stap": "identificator zoeken (kvk, leeg)",
+   "method": "GET",
+   "path": "partij-identificatoren",
+   "params": {
+    "partijIdentificatorCodeSoortObjectId": "kvk_nummer",
+    "partijIdentificatorObjectId": "98140278"
+   },
+   "status": 200,
+   "body": {
+    "count": 0,
+    "next": null,
+    "previous": null,
+    "results": []
+   }
+  }
+ ]
+}

@@ -1,0 +1,390 @@
+{
+  "id": "nl.vng.klantinteracties",
+  "version": "0.1.0",
+  "title": "Klantinteracties (Open Klant 2) als profiel op OpenEvents",
+  "description": "De resources van de Klantinteracties-API, bijna letterlijk. Verwijzingen zijn urn:uuid-subjects; lijsten in de andere richting (partij.digitaleAdressen, klantcontact.hadBetrokkenen) zijn queries. De façade op /klantinteracties/api/v1 gebruikt dit profiel (docs/klantinteracties.md).",
+  "types": {
+    "nl.vng.klantinteracties.partij": {
+      "title": "Partij",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "soortPartij",
+        "nummer",
+        "indicatieActief",
+        "voorkeursDigitaalAdres",
+        "voorkeursRekeningnummer"
+      ],
+      "references": [
+        "voorkeursDigitaalAdres",
+        "voorkeursRekeningnummer"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.partij-identificator": {
+      "title": "Partij-identificator",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "partijIdentificator",
+        "identificeerdePartij",
+        "subIdentificatorVan"
+      ],
+      "references": [
+        "identificeerdePartij",
+        "subIdentificatorVan"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.digitaaladres": {
+      "title": "Digitaal adres",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "adres",
+        "soortDigitaalAdres",
+        "verstrektDoorBetrokkene",
+        "verstrektDoorPartij"
+      ],
+      "references": [
+        "verstrektDoorBetrokkene",
+        "verstrektDoorPartij"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.betrokkene": {
+      "title": "Betrokkene",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "rol",
+        "wasPartij",
+        "hadKlantcontact"
+      ],
+      "references": [
+        "wasPartij",
+        "hadKlantcontact"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.klantcontact": {
+      "title": "Klantcontact",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "nummer",
+        "kanaal",
+        "plaatsgevondenOp"
+      ],
+      "references": [],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.actor": {
+      "title": "Actor",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "actoridentificator",
+        "soortActor",
+        "naam"
+      ],
+      "references": [],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.actorklantcontact": {
+      "title": "Actor bij klantcontact",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "actor",
+        "klantcontact"
+      ],
+      "references": [
+        "actor",
+        "klantcontact"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.internetaak": {
+      "title": "Interne taak",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "nummer",
+        "status",
+        "toegewezenAanActoren",
+        "aanleidinggevendKlantcontact"
+      ],
+      "references": [
+        "aanleidinggevendKlantcontact"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.onderwerpobject": {
+      "title": "Onderwerpobject",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "onderwerpobjectidentificator",
+        "klantcontact",
+        "wasKlantcontact"
+      ],
+      "references": [
+        "klantcontact",
+        "wasKlantcontact"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantinteracties.bijlage": {
+      "title": "Bijlage",
+      "schema": {
+        "type": "object"
+      },
+      "queryable": [
+        "wasBijlageVanKlantcontact"
+      ],
+      "references": [
+        "wasBijlageVanKlantcontact"
+      ],
+      "rules": {
+        "read": "actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.klantinteracties.partij.aangemaakt": {
+      "title": "Partij aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.partij",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.partij.gewijzigd": {
+      "title": "Partij wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.partij",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.partij-identificator.aangemaakt": {
+      "title": "Partij-identificator aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.partij-identificator",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.partij-identificator.gewijzigd": {
+      "title": "Partij-identificator wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.partij-identificator",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.digitaaladres.aangemaakt": {
+      "title": "Digitaal adres aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.digitaaladres",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.digitaaladres.gewijzigd": {
+      "title": "Digitaal adres wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.digitaaladres",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.betrokkene.aangemaakt": {
+      "title": "Betrokkene aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.betrokkene",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.betrokkene.gewijzigd": {
+      "title": "Betrokkene wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.betrokkene",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.klantcontact.aangemaakt": {
+      "title": "Klantcontact aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.klantcontact",
+          "op": "create",
+          "default": {
+            "plaatsgevondenOp": "$time"
+          }
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.klantcontact.gewijzigd": {
+      "title": "Klantcontact wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.klantcontact",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.actor.aangemaakt": {
+      "title": "Actor aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.actor",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.actor.gewijzigd": {
+      "title": "Actor wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.actor",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.actorklantcontact.aangemaakt": {
+      "title": "Actor bij klantcontact aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.actorklantcontact",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.actorklantcontact.gewijzigd": {
+      "title": "Actor bij klantcontact wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.actorklantcontact",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.internetaak.aangemaakt": {
+      "title": "Interne taak aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.internetaak",
+          "op": "create",
+          "default": {
+            "nummer": "$counter:{n:10}",
+            "toegewezenOp": "$time"
+          }
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.internetaak.gewijzigd": {
+      "title": "Interne taak wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.internetaak",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.onderwerpobject.aangemaakt": {
+      "title": "Onderwerpobject aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.onderwerpobject",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.onderwerpobject.gewijzigd": {
+      "title": "Onderwerpobject wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.onderwerpobject",
+          "op": "update"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.bijlage.aangemaakt": {
+      "title": "Bijlage aanmaken",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.bijlage",
+          "op": "create"
+        }
+      ]
+    },
+    "nl.vng.klantinteracties.bijlage.gewijzigd": {
+      "title": "Bijlage wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantinteracties.bijlage",
+          "op": "update"
+        }
+      ]
+    }
+  }
+}
