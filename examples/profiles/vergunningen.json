@@ -242,6 +242,9 @@
           },
           "ingetrokken": {
             "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
           }
         }
       },
@@ -277,7 +280,12 @@
             ]
           }
         ],
-        "mine": "aanvrager.partij = actor() OR gemachtigde = actor()"
+        "mine": "aanvrager.partij = actor() OR gemachtigde = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P20Y"
       }
     },
     "nl.vng.vergunningen.advies": {
@@ -336,7 +344,6 @@
           "type": "nl.vng.vergunningen.aanvraag",
           "op": "create",
           "fields": [
-            "zaaknummer",
             "verzoeknummer",
             "activiteiten",
             "omschrijving",
@@ -353,7 +360,8 @@
           "set": {
             "team": "vergunningen",
             "status": "ingediend",
-            "ingediend": "$time"
+            "ingediend": "$time",
+            "zaaknummer": "$counter:VG-{jaar}-{n:6}"
           }
         }
       ]
@@ -468,7 +476,8 @@
           ],
           "set": {
             "status": "besloten",
-            "besloten": "$time"
+            "besloten": "$time",
+            "afgesloten": "$time"
           }
         }
       ]
@@ -499,7 +508,8 @@
           ],
           "set": {
             "status": "ingetrokken",
-            "ingetrokken": "$time"
+            "ingetrokken": "$time",
+            "afgesloten": "$time"
           }
         }
       ]

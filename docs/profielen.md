@@ -78,7 +78,8 @@ Het volledige voorbeeld staat in `examples/profiles/gesprekken.json`.
 
 - `schema`: JSON Schema van de stand. Elke commit wordt daartegen gecontroleerd, na het toepassen. Liefst een verwijzing naar een gedeeld schema, zie hieronder.
 - `queryable`: velden waarop een client mag filteren. Een veld dat naar een andere resource verwijst (zoals `gesprek`), maakt ook paden erdoorheen mogelijk (`gesprek.status`).
-- `rules`: wie mag lezen (`read`), aanmaken (`create`) en wijzigen (`write`), en welke velden je ziet (`fields`). Zie [autorisatie](autorisatie.md).
+- `rules`: wie mag lezen (`read`), aanmaken (`create`) en wijzigen (`write`), en welke velden je ziet (`fields`). Zie [autorisatie](autorisatie.md). `mine` zegt wat over de aanroeper gaat; `about` zegt wie mag vragen wat over iemand anders gaat (zie [query](query.md#over-iemand-anders)).
+- `retention`: hoe lang een resource blijft, zie [wissen](wissen.md).
 - `allowCommits: true`: dit type accepteert ook een kale `json.commit` zonder handeling, met alleen de regels van het type. Standaard staat dat uit: een domein met betekenis werkt met handelingen.
 
 ### Gedeelde schema's
@@ -93,7 +94,7 @@ Een handeling (`actions`) noemt welke commits erin mogen. Per commit:
 
 - `type` en `op` (`create`, `update` of `delete`);
 - `fields`: de velden die de client mag zetten. Een ander veld geeft 422 `field-not-allowed`;
-- `set`: velden die het register zelf zet, alleen vaste waarden, `$actor` en `$time`. Zo hoeft een client de status niet te sturen, en kan hij `door` niet vervalsen;
+- `set`: velden die het register zelf zet, alleen vaste waarden, `$actor`, `$time` en `$counter:<formaat>`. Zo hoeft een client de status niet te sturen, en kan hij `door` niet vervalsen. Een teller geeft een uniek nummer: `"zaaknummer": "$counter:VG-{jaar}-{n:6}"` wordt `VG-2026-000001`, dan `VG-2026-000002`; per jaar opnieuw vanaf 1, want het register telt per formaat met het jaar ingevuld. De teller wordt in dezelfde transactie opgehoogd als de commit, dus twee aanvragen tegelijk krijgen nooit hetzelfde nummer. Staat het veld niet in `fields`, dan kan de client geen eigen nummer meesturen;
 - `rule`: wie dit mag. Een `create` wordt beoordeeld op de nieuwe resource, een `update` of `delete` op de stand ervoor. Zonder `rule` gelden de `create`- en `write`-regel van het type.
 
 Een handeling met meerdere commits is één transactie: "gesprek starten" maakt het gesprek en de eerste bijdrage in één keer. De regel van de bijdrage ziet dan het gesprek uit dezelfde transactie.
@@ -121,9 +122,9 @@ Regels die iets laten gebeuren, zijn geen onderdeel van het profiel maar kleine 
 
 - het automatische antwoord "binnen 2 werkdagen" op een bijdrage van een inwoner, met `automatisch: true`
 - een gesprek sluiten na 3 dagen zonder bijdrage van de gemeente
-- een klantcontact in Open Klant aanmaken bij afsluiten
+- een klantcontact registreren bij afsluiten
 
-Een consumer is een gewone `actor()` die door de regels van de handeling moet. Zo blijft de geschiedenis compleet, en is elk automatisch event te herleiden tot wie het schreef.
+Een consumer is een gewone `actor()` die door de regels van de handeling moet. Zo blijft de geschiedenis compleet, en is elk automatisch event te herleiden tot wie het schreef. Twee consumers staan al in `crates/openevents-consumers`, zie [consumers](consumers.md).
 
 ## Versies
 

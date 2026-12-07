@@ -257,6 +257,7 @@ async fn list(
     let req = QueryRequest {
         type_name: GESPREK.into(),
         mine: false,
+        about: None,
         filter: (!conds.is_empty()).then(|| json!({ "op": "and", "args": conds })),
         fields: None,
         page_size: Some(p.page_size.unwrap_or(20)),
@@ -339,6 +340,7 @@ fn detail(
             &QueryRequest {
                 type_name: BIJDRAGE.into(),
                 mine: false,
+                about: None,
                 filter: Some(json!({ "op": "=", "args": [ { "property": "gesprek" }, s ] })),
                 fields: None,
                 page_size: Some(500),

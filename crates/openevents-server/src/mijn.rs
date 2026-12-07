@@ -63,6 +63,7 @@ fn query_all(reg: &Register, actor: &Actor, type_name: &str, mine: bool) -> Vec<
             page_size: Some(100),
             cursor: cursor.take(),
             mine,
+            about: None,
             include: None,
             sort: None,
         };

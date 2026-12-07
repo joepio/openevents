@@ -15,6 +15,8 @@ from urllib.parse import quote
 
 import requests
 
+MAILPIT = "http://localhost:8025"  # Mailpit-API (de consumer mailt via SMTP naar Mailpit)
+
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"
 ID = "https://id.example.nl/"
 RUN = uuid.uuid4().hex[:6]
@@ -23,6 +25,8 @@ A = (ID + "jan", {"rol": "inwoner"})
 B = (ID + "priya", {"rol": "inwoner"})
 BEH = (ID + "femke", {"rol": "medewerker", "team": "vergunningen"})
 KCC = (ID + "kim", {"rol": "kcc"})
+KC = "nl.vng.klantcontacten"
+MAIL_A = f"jan-{RUN}@example.nl"
 SYS = ("urn:omgevingsloket", {"rol": "systeem"})
 ADMIN = ("urn:admin", {})
 
@@ -107,12 +111,15 @@ stappen = []
 def _():
     z = f"urn:uuid:zaak-{RUN}"
     r = event(A, f"{ZAAK}.ingediend", z, {"type": ZAAK, "resourceData": {
-        "zaaknummer": f"OLO-{RUN}", "omschrijving": "Dakkapel aan de achterzijde",
+        "omschrijving": "Dakkapel aan de achterzijde",
         "activiteiten": ["bouwen"], "procedure": "regulier", "wijk": "Centrum",
         "aanvrager": {"partij": A[0], "rol": "aanvrager"}}})
     if r.status_code >= 300:
         return ("ontbreekt", f"POST /events gaf {r.status_code}: {r.text[:200]}")
     ctx["zaak"] = z
+    # Het e-mailadres van A, voor S3.3 (in een portaal legt de inwoner dit zelf vast).
+    event(A, f"{KC}.digitaaladres.vastgelegd", f"urn:uuid:adres-{RUN}",
+          {"type": f"{KC}.digitaaladres", "resourceData": {"partij": A[0], "soort": "email", "adres": MAIL_A}})
     s = subject(A, z).json()
     st = s.get("state", s).get("status")
     return ("werkt", f"zaak {z} met status '{st}' (handeling aanvraag.ingediend, door de inwoner zelf)")
@@ -120,7 +127,14 @@ def _():
 
 @stap("S1.2")
 def _():
-    return ("ontbreekt", "zaaknummer komt van de client; uniek nummer of teller over resources heen bestaat niet (geen uniciteitsindex). Een module of het register moet dit doen.")
+    nr = subject(A, ctx["zaak"]).json()
+    nr = nr.get("state", nr).get("zaaknummer", "")
+    ctx["zaaknummer"] = nr
+    r = event(A, f"{ZAAK}.ingediend", f"urn:uuid:zaak-{RUN}-b", {"type": ZAAK, "resourceData": {
+        "zaaknummer": "ZELF-1", "activiteiten": ["bouwen"], "aanvrager": {"partij": A[0], "rol": "aanvrager"}}})
+    if nr.startswith("VG-") and r.status_code == 422:
+        return ("werkt", f"register kent {nr} toe met een teller in dezelfde transactie ($counter in het profiel); een eigen nummer meesturen geeft 422")
+    return ("ontbreekt", f"nummer '{nr}', eigen nummer gaf {r.status_code}")
 
 
 @stap("S2.1")
@@ -137,7 +151,7 @@ def _():
 
 @stap("S2.2")
 def _():
-    code, res = query(B, {"type": ZAAK, "filter": f"zaaknummer = 'OLO-{RUN}'"})
+    code, res = query(B, {"type": ZAAK, "filter": f"zaaknummer = '{ctx['zaaknummer']}'"})
     gevonden = code == 200 and len(res.get("results", [])) > 0
     r = subject(B, ctx["zaak"])
     if not gevonden and r.status_code in (403, 404):
@@ -167,7 +181,17 @@ def _():
 
 @stap("S3.3")
 def _():
-    return ("ontbreekt", "geen mail-consumer; een consumer die de stroom volgt en mailt (via Mailpit op DemoStack) is nog niet gebouwd")
+    start = time.time()
+    while time.time() - start < 10:
+        try:
+            msgs = requests.get(f"{MAILPIT}/api/v1/search", params={"query": f"to:{MAIL_A}"}, timeout=5).json().get("messages", [])
+        except requests.RequestException:
+            return ("ontbreekt", "Mailpit niet bereikbaar")
+        if msgs:
+            m = msgs[0]
+            return ("werkt", f"{len(msgs)} mail(s) aan A binnen {time.time() - ctx['t_status']:.1f}s na de wijziging, onderwerp '{m['Subject']}' (consumer, adres uit digitaaladres, zonder inhoud van de zaak)")
+        time.sleep(0.3)
+    return ("ontbreekt", "geen mail binnen 10 s; draait openevents-consumers met MAIL_RULES?")
 
 
 @stap("S3.4")
@@ -177,14 +201,16 @@ def _():
 
 @stap("S4.1")
 def _():
-    soorten = {}
-    for typ, veld in [(ZAAK, "aanvrager.partij"), (TAAK, "voor.partij"), (GESPREK, "gespreksdeelnames.partij")]:
-        code, res = query(KCC, {"type": typ, "filter": f"{veld} = '{A[0]}'"})
-        soorten[typ.split(".")[-1]] = len(res.get("results", [])) if code == 200 else f"{code} {res.get('title', '') if isinstance(res, dict) else ''}"
-    geweigerd = [k for k, v in soorten.items() if not isinstance(v, int)]
-    if geweigerd:
-        return ("ontbreekt", f"KCC mag niet zoeken op de persoon in {geweigerd}: het veld is voor KCC afgeschermd (veldregel), en wat je niet mag zien kun je niet filteren. Ook een 'over persoon X'-query over alle soorten ontbreekt. {soorten}")
-    return ("deels", f"per soort een query nodig, met kennis van het veld ({soorten}); een 'over persoon X'-query over alle soorten ontbreekt")
+    # Een veld dat het KCC niet ziet, kan het niet filteren; daarom vraagt het KCC
+    # "wat gaat over A" met about. Het register past de mine-regel toe voor A.
+    code, res = query(KCC, {"about": A[0]})
+    if code != 200:
+        return ("ontbreekt", f"about gaf {code}: {str(res)[:200]}")
+    soorten = sorted({x["_meta"]["type"].split(".")[-1] for x in res["results"]})
+    ok = any(x["_meta"]["subject"] == ctx["zaak"] for x in res["results"])
+    code_b, _ = query(B, {"about": A[0]})
+    return ("werkt" if ok and code_b == 403 else "deels",
+            f"POST /query {{about: A}} geeft {len(res['results'])} resultaten over {soorten}; inwoner B mag dit niet ({code_b})")
 
 
 @stap("S4.2")
@@ -198,7 +224,13 @@ def _():
 
 @stap("S4.3")
 def _():
-    return ("ontbreekt", "geen profiel voor klantcontacten; Open Klant blijft de bron, of er komt een profiel klantinteracties")
+    r = event(KCC, f"{KC}.klantcontact.geregistreerd", f"urn:uuid:kc-{RUN}", {"type": f"{KC}.klantcontact", "resourceData": {
+        "kanaal": "telefoon", "onderwerp": "Vraag over de dakkapel", "partij": A[0], "zaak": ctx["zaak"]}})
+    if r.status_code >= 300:
+        return ("ontbreekt", f"registreren {r.status_code}: {r.text[:200]}")
+    code, res = query(KCC, {"type": f"{KC}.klantcontact", "about": A[0]})
+    n = len(res.get("results", [])) if code == 200 else 0
+    return ("werkt" if n else "ontbreekt", f"{n} klantcontact(en) van A (profiel nl.vng.klantcontacten)")
 
 
 @stap("S5.1")
@@ -255,27 +287,36 @@ def _():
 
 @stap("S5.6")
 def _():
-    return ("ontbreekt", "klantcontact bij afsluiten is een reactie: vraagt de modulehost (of een losse consumer) en een plek voor klantcontacten")
+    start = time.time()
+    while time.time() - start < 10:
+        code, res = query(KCC, {"type": f"{KC}.klantcontact", "filter": f"gesprek = '{ctx['gesprek']}'"})
+        if code == 200 and res.get("results"):
+            kc = res["results"][0]
+            return ("werkt", f"klantcontact '{kc.get('onderwerp')}' (kanaal {kc.get('kanaal')}) na {time.time() - start:.1f}s, door de consumer")
+        time.sleep(0.3)
+    return ("ontbreekt", "geen klantcontact binnen 10 s; draait openevents-consumers?")
 
 
 @stap("S6.1")
 def _():
-    t = f"urn:uuid:contactverzoek-{RUN}"
-    ctx["cv"] = t
-    r = event(KCC, f"{TAAK}.aangemaakt", t, {"type": TAAK, "resourceData": {
-        "titel": "Terugbelverzoek: vraag over dakkapel", "zaak": ctx["zaak"], "team": "vergunningen"}})
-    if r.status_code < 300:
-        return ("werkt", "contactverzoek als taak voor het team")
-    return ("ontbreekt", f"KCC mag geen taak aanmaken voor een ander team ({r.status_code}); profiel taken kent geen contactverzoek en geen kcc-regel")
+    kc, cv = f"urn:uuid:kc-{RUN}-cv", f"urn:uuid:cv-{RUN}"
+    ctx["cv"] = cv
+    r = event(KCC, f"{KC}.contactverzoek.uitgezet", cv, {"commits": [
+        {"resourceId": kc, "type": f"{KC}.klantcontact", "resourceData": {"kanaal": "telefoon", "onderwerp": "Terugbelverzoek dakkapel", "partij": A[0], "zaak": ctx["zaak"]}},
+        {"resourceId": cv, "type": f"{KC}.contactverzoek", "resourceData": {"klantcontact": kc, "partij": A[0], "team": "vergunningen", "vraag": "Wil teruggebeld worden over de termijn", "zaak": ctx["zaak"]}}]})
+    if r.status_code >= 300:
+        return ("ontbreekt", f"{r.status_code}: {r.text[:200]}")
+    return ("werkt", "klantcontact en contactverzoek voor het team in één transactie (1 aanroep)")
 
 
 @stap("S6.2")
 def _():
-    if "cv" not in ctx or uitkomst.get("S6.1", ("",))[0] != "werkt":
-        return ("ontbreekt", "volgt uit S6.1")
-    code, res = query(BEH, {"type": TAAK, "filter": "team = 'vergunningen' AND status = 'open'"})
-    ok = any(x["_meta"]["subject"] == ctx["cv"] for x in res.get("results", []))
-    return ("werkt" if ok else "ontbreekt", f"{len(res.get('results', []))} open taken voor het team")
+    code, res = query(BEH, {"type": f"{KC}.contactverzoek", "filter": "team = 'vergunningen' AND status = 'open'"})
+    ok = code == 200 and any(x["_meta"]["subject"] == ctx["cv"] for x in res.get("results", []))
+    if not ok:
+        return ("ontbreekt", f"{code} {str(res)[:200]}")
+    r = event(BEH, f"{KC}.contactverzoek.afgehandeld", ctx["cv"], {"patch": {"terugkoppeling": "Teruggebeld, termijn uitgelegd"}})
+    return ("werkt" if r.status_code < 300 else "deels", f"in de werkvoorraad van het team; afhandelen gaf {r.status_code}")
 
 
 @stap("S7.1")
@@ -313,14 +354,22 @@ def _():
 
 @stap("S8.1")
 def _():
-    prof = requests.get(f"{BASE}/profiles", headers=hdr(ADMIN), timeout=10).json()
-    met = []
-    for p in prof.get("profiles", []):
-        full = requests.get(f"{BASE}/profiles/{p['id']}", headers=hdr(ADMIN), timeout=10).json()
-        for t, v in full.get("types", {}).items():
-            if v.get("retention"):
-                met.append(t.split(".")[-1])
-    return ("deels", f"bewaartermijn per soort op een eigen veld ({', '.join(met) or 'geen'}); termijn die de zaak volgt kan nog niet")
+    def verloopt(jaren):
+        at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + jaren * 366 * 86400))
+        r = requests.get(f"{BASE}/retention", params={"at": at}, headers=hdr(ADMIN), timeout=10)
+        return set(r.json().get("expired", [])) if r.status_code == 200 else None
+    mijn = {"zaak": ctx["zaak"], "gesprek": ctx["gesprek"], "taak": ctx["taak"]}
+    open_5j = verloopt(5)
+    if open_5j is None:
+        return ("ontbreekt", "GET /retention niet beschikbaar")
+    r = event(BEH, f"{ZAAK}.besloten", ctx["zaak"], {"patch": {"besluit": {"uitkomst": "verleend"}}})
+    na_2j, na_21j = verloopt(2), verloopt(21)
+    blijft_open = [k for k, v in mijn.items() if v not in open_5j]
+    weg_2j = sorted(k for k, v in mijn.items() if v in na_2j)
+    weg_21j = sorted(k for k, v in mijn.items() if v in na_21j)
+    ok = len(blijft_open) == 3 and weg_2j == ["gesprek", "taak"] and "zaak" in weg_21j
+    return ("werkt" if ok else "deels",
+            f"zaak open: na 5 jaar nog alles ({blijft_open}); zaak besloten ({r.status_code}): na 2 jaar weg {weg_2j}, na 21 jaar {weg_21j}. Gesprek en taak volgen de zaak (retention from zaak.afgesloten).")
 
 
 @stap("S8.2")

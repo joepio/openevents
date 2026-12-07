@@ -20,7 +20,30 @@ docker run --rm --network demogemeente-kern_default --env-file .env -v $PWD:/dem
   --entrypoint python openzaak/open-zaak:1.29.0 ketentests/klassiek.py
 ```
 
-## Eerste meting (7 december 2026)
+## Tweede meting: gaten gedicht (7 december 2026)
+
+OpenEvents haalt nu **25 van 25** stappen. Wat erbij kwam:
+
+| Gat | Oplossing | Stappen |
+|---|---|---|
+| uniek zaaknummer | teller in het profiel: `"zaaknummer": "$counter:VG-{jaar}-{n:6}"`, opgehoogd in dezelfde transactie; de client kan geen eigen nummer meer sturen | S1.2 |
+| mail bij een wijziging | consumer `mail` (`crates/openevents-consumers`): adres uit `digitaaladres`, melding zonder inhoud, via SMTP naar Mailpit; mail binnen ongeveer 0,6 s | S3.3 |
+| KCC zoekt op persoon | `POST /query {"about": "<persoon>"}`: het register past de `mine`-regel toe voor die persoon, met de lees- en veldregels van de KCC-medewerker; wie het mag, staat per type in een `about`-regel | S4.1 |
+| klantcontacten | profiel `nl.vng.klantcontacten` (klantcontact, contactverzoek, digitaal adres) | S4.3 |
+| klantcontact bij afsluiten gesprek | consumer `klantcontact`, idempotent; ongeveer 0,3 s na sluiten | S5.6 |
+| contactverzoek van KCC naar team | handeling `contactverzoek.uitgezet`: klantcontact en contactverzoek in één transactie; het team handelt af met `contactverzoek.afgehandeld` | S6.1, S6.2 |
+| bewaartermijn die de zaak volgt | `retention.from` als lijst met paden door een verwijzing (`zaak.afgesloten`, dan het eigen veld); `GET /retention?at=` laat zien wat er op een moment verloopt | S8.1 |
+
+Om te draaien zijn nu ook Mailpit en de consumers nodig:
+
+```sh
+docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit
+OPENEVENTS_URL=http://localhost:8080 MAIL_RULES=examples/consumers/mail.json SMTP_HOST=localhost cargo run -p openevents-consumers
+```
+
+Wat nog openstaat en niet in de scenario's zit: crypto-shredding voor backups (S8.2 noemt het), SMTP met TLS voor echte mail, en de modulehost voor zaaktype-logica (welke status na welke). De klassieke kant is nog maar voor een deel gemeten: Open VTB, Open Inwoner en KISS (stacks maykin en dimpact) ontbreken.
+
+## Eerste meting (7 december 2026, ochtend)
 
 | Stap | Klassiek | OpenEvents |
 |---|---|---|

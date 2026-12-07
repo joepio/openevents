@@ -1,15 +1,15 @@
 {
  "S1.1": [
   "werkt",
-  "zaak urn:uuid:zaak-98a45d met status 'ingediend' (handeling aanvraag.ingediend, door de inwoner zelf)"
+  "zaak urn:uuid:zaak-6edb00 met status 'ingediend' (handeling aanvraag.ingediend, door de inwoner zelf)"
  ],
  "S1.2": [
-  "ontbreekt",
-  "zaaknummer komt van de client; uniek nummer of teller over resources heen bestaat niet (geen uniciteitsindex). Een module of het register moet dit doen."
+  "werkt",
+  "register kent VG-2026-000001 toe met een teller in dezelfde transactie ($counter in het profiel); een eigen nummer meesturen geeft 422"
  ],
  "S2.1": [
   "werkt",
-  "POST /query {mine: true} geeft 1 resultaten over alle soorten, met de zaak erbij"
+  "POST /query {mine: true} geeft 2 resultaten over alle soorten, met de zaak erbij"
  ],
  "S2.2": [
   "werkt",
@@ -24,24 +24,24 @@
   "SSE-event bij inwoner na 0.00s"
  ],
  "S3.3": [
-  "ontbreekt",
-  "geen mail-consumer; een consumer die de stroom volgt en mailt (via Mailpit op DemoStack) is nog niet gebouwd"
+  "werkt",
+  "2 mail(s) aan A binnen 0.6s na de wijziging, onderwerp 'Nieuws over uw aanvraag VG-2026-000001' (consumer, adres uit digitaaladres, zonder inhoud van de zaak)"
  ],
  "S3.4": [
   "werkt",
   "elke afnemer volgt GET /events (SSE, Last-Event-ID); webhook-pattern (lab #57) nog niet in OpenEvents zelf"
  ],
  "S4.1": [
-  "ontbreekt",
-  "KCC mag niet zoeken op de persoon in ['aanvraag', 'taak', 'gesprek']: het veld is voor KCC afgeschermd (veldregel), en wat je niet mag zien kun je niet filteren. Ook een 'over persoon X'-query over alle soorten ontbreekt. {'aanvraag': '422 ', 'taak': '422 ', 'gesprek': '422 '}"
+  "werkt",
+  "POST /query {about: A} geeft 2 resultaten over ['aanvraag', 'digitaaladres']; inwoner B mag dit niet (403)"
  ],
  "S4.2": [
   "werkt",
   "KCC ziet ['activiteiten', 'ingediend', 'procedure', 'status', 'uiterlijkeBeslisdatum', 'wijk', 'zaaknummer']"
  ],
  "S4.3": [
-  "ontbreekt",
-  "geen profiel voor klantcontacten; Open Klant blijft de bron, of er komt een profiel klantinteracties"
+  "werkt",
+  "1 klantcontact(en) van A (profiel nl.vng.klantcontacten)"
  ],
  "S5.1": [
   "werkt",
@@ -64,16 +64,16 @@
   "gesloten; nieuwe bijdrage daarna geeft 403"
  ],
  "S5.6": [
-  "ontbreekt",
-  "klantcontact bij afsluiten is een reactie: vraagt de modulehost (of een losse consumer) en een plek voor klantcontacten"
+  "werkt",
+  "klantcontact 'Wanneer hoor ik iets?' (kanaal gesprek) na 0.3s, door de consumer"
  ],
  "S6.1": [
-  "ontbreekt",
-  "KCC mag geen taak aanmaken voor een ander team (422); profiel taken kent geen contactverzoek en geen kcc-regel"
+  "werkt",
+  "klantcontact en contactverzoek voor het team in één transactie (1 aanroep)"
  ],
  "S6.2": [
-  "ontbreekt",
-  "volgt uit S6.1"
+  "werkt",
+  "in de werkvoorraad van het team; afhandelen gaf 201"
  ],
  "S7.1": [
   "werkt",
@@ -92,8 +92,8 @@
   "status 'afgerond', afgerond door https://id.example.nl/jan"
  ],
  "S8.1": [
-  "deels",
-  "bewaartermijn per soort op een eigen veld (gesprek, taak); termijn die de zaak volgt kan nog niet"
+  "werkt",
+  "zaak open: na 5 jaar nog alles (['zaak', 'gesprek', 'taak']); zaak besloten (201): na 2 jaar weg ['gesprek', 'taak'], na 21 jaar ['gesprek', 'taak', 'zaak']. Gesprek en taak volgen de zaak (retention from zaak.afgesloten)."
  ],
  "S8.2": [
   "werkt",

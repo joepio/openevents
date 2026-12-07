@@ -151,6 +151,10 @@ pub struct QueryRequest {
     /// Only what is about the caller, by the `mine` rule of the type.
     #[serde(default)]
     pub mine: bool,
+    /// What is about this person (an actor id), by the `mine` rule of the type. Only
+    /// for actors that the type's `about` rule allows; reading still needs `read`.
+    #[serde(default)]
+    pub about: Option<String>,
     #[serde(default)]
     pub filter: Option<Value>,
     #[serde(default)]
@@ -267,6 +271,9 @@ fn k_profile(id: &str) -> Vec<u8> {
     format!("profile/{id}").into_bytes()
 }
 const K_SEQ: &[u8] = b"meta/seq";
+fn k_counter(key: &str) -> Vec<u8> {
+    format!("counter/{key}").into_bytes()
+}
 
 #[derive(Default)]
 struct Profiles {
@@ -308,6 +315,20 @@ fn rule_allows(rule: &Option<Expr>, state: &Value, actor: &Actor, refs: &dyn Ref
     rule.as_ref()
         .map(|r| r.eval_with(state, &actor.ctx(), refs))
         .unwrap_or(false)
+}
+
+/// May this actor ask what is about someone else in this type (`about` rule)?
+fn about_allowed(t: &SubjectType, actor: &Actor) -> bool {
+    actor.admin || rule_allows(&t.rules.about, &json!({}), actor, &cql2::NoRefs)
+}
+
+/// The person a query with `about` is about, as an actor without claims.
+fn about_actor(id: &str) -> Actor {
+    Actor {
+        id: id.to_string(),
+        claims: json!({}),
+        admin: false,
+    }
 }
 
 fn readable_by(t: &SubjectType, record: &SubjectRecord, actor: &Actor, refs: &dyn Refs) -> bool {
@@ -863,6 +884,7 @@ impl Register {
                 page_size: Some(MAX_PAGE),
                 cursor: None,
                 mine: false,
+                about: None,
                 include: None,
                 sort: None,
             };
@@ -1038,7 +1060,7 @@ impl Register {
     /// First version: scans the type index; no field indexes yet.
     pub fn query(&self, actor: &Actor, req: &QueryRequest) -> Result<Value, RegisterError> {
         if req.type_name.is_empty() {
-            if !req.mine {
+            if !req.mine && req.about.is_none() {
                 return invalid(
                     "Missing type.",
                     vec![ip(
@@ -1077,12 +1099,16 @@ impl Register {
                     p.types
                         .iter()
                         .filter(|(_, t)| t.rules.mine.is_some())
+                        .filter(|(_, t)| req.about.is_none() || about_allowed(t, actor))
                         .map(|(n, _)| n.clone())
                         .collect::<Vec<_>>()
                 })
                 .collect()
         };
         types.sort();
+        if req.about.is_some() && types.is_empty() {
+            return Err(RegisterError::Forbidden);
+        }
         let page = req.page_size.unwrap_or(20).clamp(1, MAX_PAGE);
         let (from_type, mut cursor) = match req.cursor.as_deref().and_then(|c| c.split_once(' ')) {
             Some((t, s)) => (t.to_string(), Some(s.to_string())),
@@ -1095,7 +1121,8 @@ impl Register {
             }
             let sub = QueryRequest {
                 type_name: t.clone(),
-                mine: true,
+                mine: req.about.is_none(),
+                about: req.about.clone(),
                 filter: req.filter.clone(),
                 fields: req.fields.clone(),
                 page_size: Some(page - results.len()),
@@ -1244,7 +1271,22 @@ impl Register {
                 None => conds.push(Expr::Bool(false)),
             }
         }
-        let candidates: Option<Vec<String>> = self.plan(t, &Expr::And(conds), &ctx)?.map(|s| {
+        let about = match &req.about {
+            Some(id) if !about_allowed(t, actor) => {
+                let _ = id;
+                return Err(RegisterError::Forbidden);
+            }
+            Some(id) => Some(about_actor(id)),
+            None => None,
+        };
+        // With `about`, plan on the mine rule for that person; the client filter is
+        // still checked per resource below.
+        let planned = match (&about, &t.rules.mine) {
+            (Some(_), None) => Some(BTreeSet::new()),
+            (Some(a), Some(m)) => self.plan(t, m, &a.ctx())?,
+            (None, _) => self.plan(t, &Expr::And(conds), &ctx)?,
+        };
+        let candidates: Option<Vec<String>> = planned.map(|s| {
             s.into_iter()
                 .filter(|x| subj_cursor.as_ref().is_none_or(|c| x > c))
                 .collect()
@@ -1283,6 +1325,11 @@ impl Register {
                 }
                 if req.mine && !rule_allows(&t.rules.mine, &record.state, actor, &rules) {
                     continue;
+                }
+                if let Some(a) = &about {
+                    if !rule_allows(&t.rules.mine, &record.state, a, &rules) {
+                        continue;
+                    }
                 }
                 let allowed = visible_fields(t, &record.state, actor, &rules);
                 if let Some(f) = &filter {
@@ -1599,6 +1646,7 @@ impl Register {
             .map(String::from)
             .unwrap_or_else(now);
         let mut overlay: HashMap<String, Option<SubjectRecord>> = HashMap::new();
+        let counters: RefCell<HashMap<String, u64>> = RefCell::default();
         let mut changes: Vec<Change> = Vec::new();
         let mut stale = Vec::new();
         let mut errors = Vec::new();
@@ -1685,6 +1733,7 @@ impl Register {
                 commit_id: &commit_id,
                 time: &time,
                 action: profile.as_deref().zip(action),
+                counters: &counters,
             };
             match self.apply_commit(actor, &ctx, &commit, event, &mut overlay)? {
                 Ok(c) => changes.push(c),
@@ -1754,6 +1803,9 @@ impl Register {
             ));
         }
         ops.push(Op::Put(K_SEQ.to_vec(), seq.to_string().into_bytes()));
+        for (key, n) in counters.borrow().iter() {
+            ops.push(Op::Put(k_counter(key), n.to_string().into_bytes()));
+        }
         let response =
             json!({ "transactionId": id, "sequence": seq.to_string(), "events": summary });
         let idem = IdempotencyRecord {
@@ -1917,13 +1969,14 @@ impl Register {
                 .collect()
         };
         let mut out = Vec::new();
+        let refs = self.rule_refs(None);
         for (name, p) in types {
             let ret = p.types[&name].retention.as_ref().unwrap();
             let tp = k_type_prefix(&name);
             for (k, _) in self.kv.range(&tp, &prefix_end(&tp), usize::MAX)? {
                 let subject = String::from_utf8_lossy(&k[tp.len()..]).to_string();
                 if let Some(r) = self.load_record(&subject)? {
-                    if ret.expires(&r.state).is_some_and(|t| t <= at) {
+                    if ret.expires_with(&r.state, &refs).is_some_and(|t| t <= at) {
                         out.push(subject);
                     }
                 }
@@ -2139,7 +2192,8 @@ impl Register {
                         }
                     }
                     for (k, v) in &spec.set {
-                        body.insert(k.clone(), profile::render_set(v, &actor.id, ctx.time));
+                        let v = render_counters(v, ctx, self.kv.as_ref())?;
+                        body.insert(k.clone(), profile::render_set(&v, &actor.id, ctx.time));
                     }
                 }
                 Some(spec)
@@ -2235,6 +2289,49 @@ struct CommitCtx<'a> {
     commit_id: &'a str,
     time: &'a str,
     action: Option<(&'a Profile, &'a Action)>,
+    /// Counters used in this transaction: key (format with the year) to last number.
+    counters: &'a RefCell<HashMap<String, u64>>,
+}
+
+/// Fill in `$counter:<format>` placeholders with the next number of that counter.
+fn render_counters(v: &Value, ctx: &CommitCtx, kv: &dyn KvStore) -> Result<Value, RegisterError> {
+    Ok(match v {
+        Value::String(s) if s.starts_with("$counter:") => {
+            let format = &s["$counter:".len()..];
+            let jaar = ctx.time.get(..4).unwrap_or("0000");
+            let key = format.replace("{jaar}", jaar);
+            let mut counters = ctx.counters.borrow_mut();
+            let last = match counters.get(&key) {
+                Some(n) => *n,
+                None => match kv.get(&k_counter(&key))? {
+                    Some(b) => String::from_utf8_lossy(&b).parse().unwrap_or(0),
+                    None => 0,
+                },
+            };
+            let n = last + 1;
+            counters.insert(key.clone(), n);
+            let mut out = key.replace("{n}", &n.to_string());
+            if let Some(i) = out.find("{n:") {
+                if let Some(j) = out[i..].find('}') {
+                    let width: usize = out[i + 3..i + j].parse().unwrap_or(0);
+                    out.replace_range(i..i + j + 1, &format!("{n:0width$}"));
+                }
+            }
+            Value::String(out)
+        }
+        Value::Object(m) => Value::Object(
+            m.iter()
+                .map(|(k, v)| Ok((k.clone(), render_counters(v, ctx, kv)?)))
+                .collect::<Result<_, RegisterError>>()?,
+        ),
+        Value::Array(items) => Value::Array(
+            items
+                .iter()
+                .map(|v| render_counters(v, ctx, kv))
+                .collect::<Result<_, _>>()?,
+        ),
+        other => other.clone(),
+    })
 }
 
 #[derive(Debug, Clone, Copy)]

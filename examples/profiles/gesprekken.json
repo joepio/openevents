@@ -72,9 +72,15 @@
       "references": [
         "aanleidingZaak"
       ],
-      "retention": { "from": "momentEindeGesprek", "keep": "P1Y" },
+      "retention": {
+        "from": [
+          "aanleidingZaak.afgesloten",
+          "momentEindeGesprek"
+        ],
+        "keep": "P1Y"
+      },
       "rules": {
-        "read": "(gespreksdeelnames.partij = actor() OR gespreksdeelnames.actor = actor()) OR team = actor('team') OR actor('rol') = 'kcc'",
+        "read": "(gespreksdeelnames.partij = actor() OR gespreksdeelnames.actor = actor()) OR team = actor('team') OR actor('rol') IN ('kcc', 'systeem')",
         "create": "(gespreksdeelnames.partij = actor() OR gespreksdeelnames.actor = actor()) OR team = actor('team')",
         "write": "team = actor('team')",
         "fields": [
@@ -89,7 +95,8 @@
             ]
           }
         ],
-        "mine": "gespreksdeelnames.partij = actor()"
+        "mine": "gespreksdeelnames.partij = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
       }
     },
     "nl.vng.gesprekken.bijdrage": {
@@ -107,7 +114,8 @@
       ],
       "rules": {
         "read": "(gesprek.gespreksdeelnames.partij = actor() OR gesprek.gespreksdeelnames.actor = actor()) OR gesprek.team = actor('team')",
-        "mine": "gesprek.gespreksdeelnames.partij = actor()"
+        "mine": "gesprek.gespreksdeelnames.partij = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
       }
     }
   },

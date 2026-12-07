@@ -58,6 +58,7 @@ pub fn router(state: AppState) -> Router {
         .route("/subjects/{subject}/related", get(get_related))
         .route("/subjects/{subject}/audit", get(get_audit))
         .route("/query", post(post_query))
+        .route("/retention", get(get_retention))
         .route("/profiles", get(list_profiles))
         .route("/profiles/{id}", get(get_profile).put(put_profile))
         .route("/profiles/{id}/openapi.json", get(get_profile_openapi))
@@ -497,6 +498,43 @@ async fn get_subject(
 struct PurgeParams {
     #[serde(default)]
     cascade: bool,
+}
+
+#[derive(Deserialize)]
+struct RetentionParams {
+    at: Option<String>,
+}
+
+/// What the bewaartermijnen remove at a moment (admin, dry run): `GET /retention?at=2030-01-01T00:00:00Z`.
+/// Without `at`: now. The hourly sweep removes the same list with cascade.
+async fn get_retention(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(p): Query<RetentionParams>,
+) -> Response {
+    let Some(actor) = state.auth.from_headers(&headers).await else {
+        return unauthorized();
+    };
+    if !actor.admin {
+        return error_response(openevents_core::RegisterError::Forbidden);
+    }
+    let at = match p.at.as_deref() {
+        None => chrono::Utc::now(),
+        Some(t) => match chrono::DateTime::parse_from_rfc3339(t) {
+            Ok(d) => d.with_timezone(&chrono::Utc),
+            Err(_) => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({ "title": "at must be RFC 3339" })),
+                )
+                    .into_response()
+            }
+        },
+    };
+    match state.register.expired(at) {
+        Ok(list) => Json(json!({ "at": at.to_rfc3339(), "expired": list })).into_response(),
+        Err(e) => error_response(e),
+    }
 }
 
 /// Remove a resource for good (admin): state, indexes and the data in its events.

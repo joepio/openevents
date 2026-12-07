@@ -35,6 +35,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 - [Beheer](docs/beheer.md): backup en herstel, `/health`, `/metrics`
 - [Wissen en bewaren](docs/wissen.md): definitief verwijderen, bewaartermijnen, BSN-pseudoniemen
 - [Profielen](docs/profielen.md): hoe een domein erop landt, met Gesprekken als eerste
+- [Consumers](docs/consumers.md): mail bij een wijziging, klantcontact bij het sluiten van een gesprek
 - [Modules](docs/modules.md): domeinlogica als kleine open modules, met bezwaar als voorbeeld
 - [MijnOverheid-demo op OpenEvents](docs/mijnoverheid.md): MijnZaken en MijnTaken als leesweergave, live, en een portaal op `/mijnoverheid` dat alleen events kent
 - [Aansluiting op het VNG API Lab](docs/lab-aansluiting.md): welke patterns, en wat daar in `next` moet veranderen
@@ -120,5 +121,10 @@ curl -s localhost:8080/query -H "$T" -H 'content-type: application/json' \
 - `POST /notificaties`: ZGW-notificaties worden events, met een zaakspiegel als voorbeeldprofiel
 - `POST /query` met filter, `fields`, paginering, `feedCursor` en `mine` (wat over de aanroeper gaat, volgens de `mine`-regel in het profiel; ook als attribuut op de eventstroom); met veldindexen voor `=` en `IN` op de queryable velden, de verwijzingen en de velden van de `mine`-regel (andere filters scannen het type), met `include` (vooruit en terug, onder `_included`) paden van één stap over een verwijzing via de index, en `sort`
 - privacy: `DELETE /subjects/{subject}` (met `cascade`), bewaartermijnen per type (`retention`), BSN als pseudoniem (`OPENEVENTS_PSEUDONYM_KEY`)
+
+- `POST /query` met `about`: wat over iemand anders gaat, voor wie de `about`-regel van het type toelaat (een KCC dat een inwoner opzoekt zonder het afgeschermde veld te zien)
+- tellers in `set` (`$counter:VG-{jaar}-{n:6}`) voor unieke zaaknummers; bewaartermijnen die de zaak volgen (`from` als lijst met paden door een verwijzing) en `GET /retention?at=` om te zien wat verloopt
+- profiel klantcontacten (klantcontact, contactverzoek, digitaal adres) en consumers in `crates/openevents-consumers`: mail bij een wijziging en een klantcontact bij het sluiten van een gesprek (zie [docs/consumers.md](docs/consumers.md))
+- [ketenscenario's](ketentests/): dezelfde flows op OpenEvents en op de klassieke stack
 
 Nog niet: views, crypto-shredding voor backups, modules.

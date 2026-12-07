@@ -27,6 +27,10 @@ pub struct Rules {
     /// zaken, taken and gesprekken. Queries with `mine` and the `mine` attribute on
     /// streamed events use it. Not a permission: reading still needs `read`.
     pub mine: Option<Expr>,
+    /// Who may ask what is about someone else (`POST /query` with `about`): the `mine`
+    /// rule evaluated for that person. For a KCC that looks up an inwoner without
+    /// seeing the field that links the inwoner. Without it, nobody may.
+    pub about: Option<Expr>,
 }
 
 /// Which fields an actor sees: the first rule whose `when` holds applies.
@@ -59,7 +63,10 @@ pub struct SubjectType {
 
 #[derive(Debug, Clone)]
 pub struct Retention {
-    pub from: String,
+    /// Fields with the start moment, in order; the first whose first step is filled
+    /// counts. A field may be a path through a reference (`zaak.afgesloten`), so a
+    /// resource can be kept as long as its zaak.
+    pub from: Vec<String>,
     pub months: u32,
     pub days: i64,
     pub seconds: i64,
@@ -106,7 +113,7 @@ impl Retention {
             return None;
         }
         Some(Retention {
-            from: from.to_string(),
+            from: vec![from.to_string()],
             months,
             days,
             seconds,
@@ -115,9 +122,32 @@ impl Retention {
 
     /// When a resource with this state expires, if its `from` field holds a moment.
     pub fn expires(&self, state: &Value) -> Option<chrono::DateTime<chrono::Utc>> {
-        let v = state
-            .pointer(&format!("/{}", self.from.replace('.', "/")))?
-            .as_str()?;
+        self.expires_with(state, &cql2::NoRefs)
+    }
+
+    /// Like `expires`, following references for paths such as `zaak.afgesloten`.
+    pub fn expires_with(
+        &self,
+        state: &Value,
+        refs: &dyn cql2::Refs,
+    ) -> Option<chrono::DateTime<chrono::Utc>> {
+        // The first field whose first step is filled decides: a taak with a zaak waits
+        // for `zaak.afgesloten`, also while the zaak is open; one without a zaak counts
+        // from its own field.
+        // A path through a reference that the register does not know (a zaak in Open
+        // Zaak) is skipped, so the next field counts.
+        let f = self.from.iter().find(|f| {
+            let first = f.split('.').next().unwrap_or("");
+            match state.get(first) {
+                None | Some(Value::Null) => false,
+                Some(Value::String(r)) if f.contains('.') => refs.get(r).is_some(),
+                Some(_) => true,
+            }
+        })?;
+        let v = cql2::lookup_refs(state, f, refs)
+            .into_iter()
+            .find_map(|v| v.as_str().map(String::from))?;
+        let v = v.as_str();
         let start = chrono::DateTime::parse_from_rfc3339(v)
             .map(|d| d.with_timezone(&chrono::Utc))
             .ok()
@@ -243,6 +273,7 @@ impl Profile {
                             create: rule(r, "create", &at)?,
                             write: rule(r, "write", &at)?,
                             mine: rule(r, "mine", &at)?,
+                            about: rule(r, "about", &at)?,
                         }
                     }
                 };
@@ -312,11 +343,24 @@ impl Profile {
                 let retention = match def.get("retention") {
                     None => None,
                     Some(r) => {
-                        let from = r.get("from").and_then(|v| v.as_str());
+                        let from: Vec<String> = match r.get("from") {
+                            Some(Value::String(f)) => vec![f.clone()],
+                            Some(Value::Array(l)) => l
+                                .iter()
+                                .filter_map(|v| v.as_str().map(String::from))
+                                .collect(),
+                            _ => vec![],
+                        };
                         let keep = r.get("keep").and_then(|v| v.as_str());
                         Some(
-                            from.zip(keep)
-                                .and_then(|(f, k)| Retention::parse(f, k))
+                            from.first()
+                                .cloned()
+                                .zip(keep)
+                                .and_then(|(f, k)| Retention::parse(&f, k))
+                                .map(|mut ret| {
+                                    ret.from = from.clone();
+                                    ret
+                                })
                                 .ok_or_else(|| {
                                     ProfileError(format!(
                                         "{at}.retention: needs from (a field) and keep (an ISO 8601 duration such as P1Y)"
@@ -460,12 +504,22 @@ pub fn schema_errors(v: &jsonschema::Validator, instance: &Value) -> Vec<(String
         .collect()
 }
 
-/// `set` holds constants and the placeholders `$actor` and `$time`, nothing else:
-/// no expressions, so a profile stays data.
+/// `set` holds constants and the placeholders `$actor`, `$time` and
+/// `$counter:<format>`, nothing else: no expressions, so a profile stays data.
+/// A counter format has `{n}` (or `{n:6}` for six digits, zero padded) and may have
+/// `{jaar}`; the register counts per format with the year filled in, so numbers
+/// restart each year and are unique (see `Register::submit`).
 fn check_set(v: &Value, at: &str) -> Result<(), ProfileError> {
     match v {
+        Value::String(s) if s.starts_with("$counter:") => {
+            if s.contains("{n}") || s.contains("{n:") {
+                Ok(())
+            } else {
+                perr(format!("{at}: {s} needs {{n}} or {{n:6}} for the number"))
+            }
+        }
         Value::String(s) if s.starts_with('$') && s != "$actor" && s != "$time" => perr(format!(
-            "{at}: {s} is not allowed; set takes constants, $actor and $time"
+            "{at}: {s} is not allowed; set takes constants, $actor, $time and $counter:<format>"
         )),
         Value::Object(m) => m
             .iter()

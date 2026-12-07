@@ -147,6 +147,23 @@ Voor filters met paden is "dezelfde selectie volgen" lastiger: een gesprek kan i
 
 Met `"mine": true` geeft een query alleen wat over de aanroeper gaat, volgens de `mine`-regel van het type in het profiel. Zonder `type` gaat de query over alle types met een `mine`-regel; de cursor is dan `{type} {subject}`. Zo haalt een portaal in één verzoek alles op wat van de inwoner is en opent daarna de stroom vanaf de `feedCursor`. Op die stroom draagt een event `"mine": true` als het over de aanroeper gaat, zodat het portaal ook nieuwe zaken en taken herkent.
 
+## Over iemand anders
+
+Een KCC-medewerker die een inwoner opzoekt, wil alles zien wat over die inwoner gaat. Filteren op `aanvrager.partij` kan niet: dat veld is voor het KCC afgeschermd (veldregel), en wat je niet mag zien kun je ook niet filteren, anders kun je het raden. Daarom is er `about`:
+
+```json
+POST /query
+{ "about": "https://id.example.nl/jan" }
+```
+
+Het register past dan per type de `mine`-regel toe alsof Jan de aanroeper is, en geeft het resultaat met de lees- en veldregels van de echte aanroeper. Mag een type niet, dan valt het weg; mag geen enkel type, dan volgt 403. Wie het mag, staat per type in het profiel:
+
+```json
+"rules": { "mine": "aanvrager.partij = actor()", "about": "actor('rol') IN ('kcc', 'systeem')" }
+```
+
+Zonder `type` gaat het over alle types met een `about`-regel die de aanroeper toelaat, net als bij `mine`. Met `type` alleen over dat type, en 403 als de regel het niet toestaat. Het KCC ziet zo welke aanvraag van Jan is, zonder het veld `aanvrager` te zien. Dat is precies het recht dat het KCC nodig heeft, en niet meer.
+
 ## HTTP-methode
 
 - `POST /query` met een JSON-body is de standaard. Persoonsgegevens staan dan niet in URL's en logs (eis A8).

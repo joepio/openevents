@@ -1,0 +1,20 @@
+[
+  {
+    "type": "nl.vng.vergunningen.aanvraag.",
+    "partij": "aanvrager.partij",
+    "onderwerp": "Nieuws over uw aanvraag {zaaknummer}",
+    "tekst": "Beste inwoner,\n\nEr is iets veranderd in uw aanvraag {zaaknummer}. De status is nu: {status}.\n\nBekijk het in uw omgeving: {link}\n\nMet vriendelijke groet,\nGemeente Demodam"
+  },
+  {
+    "type": "nl.vng.taken.taak.aangemaakt",
+    "partij": "voor.partij",
+    "onderwerp": "Er staat een taak voor u klaar",
+    "tekst": "Beste inwoner,\n\nEr staat een nieuwe taak voor u klaar: {titel}. Rond die af voor {deadline}.\n\nBekijk het in uw omgeving: {link}\n\nMet vriendelijke groet,\nGemeente Demodam"
+  },
+  {
+    "type": "nl.vng.meldingen.melding.",
+    "partij": "melder.partij",
+    "onderwerp": "Nieuws over uw melding {zaaknummer}",
+    "tekst": "Beste inwoner,\n\nEr is iets veranderd in uw melding {zaaknummer}. De status is nu: {status}.\n\nBekijk het in uw omgeving: {link}\n\nMet vriendelijke groet,\nGemeente Demodam"
+  }
+]

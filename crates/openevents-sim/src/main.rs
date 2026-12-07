@@ -847,7 +847,6 @@ impl World {
         let (adres, wijk, locatie) = self.plek();
         let mut s = Seq::new(start);
         let mut data = json!({
-            "zaaknummer": nr,
             "verzoeknummer": self.rng.gen_range(9_000_000..9_999_999).to_string(),
             "activiteiten": v.activiteiten, "omschrijving": v.omschrijving,
             "procedure": if v.uitgebreid { "uitgebreid" } else { "regulier" },

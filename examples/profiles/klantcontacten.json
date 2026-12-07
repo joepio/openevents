@@ -1,0 +1,323 @@
+{
+  "id": "nl.vng.klantcontacten",
+  "version": "0.1.0",
+  "title": "Klantcontacten, contactverzoeken en digitale adressen (naar Klantinteracties)",
+  "personas": [
+    {
+      "id": "https://id.example.nl/jan",
+      "label": "Jan (inwoner)",
+      "claims": {
+        "rol": "inwoner"
+      }
+    },
+    {
+      "id": "https://id.example.nl/kim",
+      "label": "Kim (KCC)",
+      "claims": {
+        "rol": "kcc"
+      }
+    },
+    {
+      "id": "https://id.example.nl/femke",
+      "label": "Femke (vergunningverlener)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "vergunningen"
+      }
+    }
+  ],
+  "types": {
+    "nl.vng.klantcontacten.klantcontact": {
+      "schema": {
+        "type": "object",
+        "required": [
+          "kanaal",
+          "onderwerp",
+          "partij"
+        ],
+        "properties": {
+          "kanaal": {
+            "enum": [
+              "telefoon",
+              "balie",
+              "e-mail",
+              "chat",
+              "brief",
+              "gesprek"
+            ]
+          },
+          "onderwerp": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inhoud": {
+            "type": "string"
+          },
+          "partij": {
+            "type": "string"
+          },
+          "zaak": {
+            "type": "string"
+          },
+          "gesprek": {
+            "type": "string"
+          },
+          "plaatsgevondenOp": {
+            "type": "string"
+          },
+          "geregistreerdDoor": {
+            "type": "string"
+          }
+        }
+      },
+      "queryable": [
+        "partij",
+        "kanaal",
+        "zaak",
+        "gesprek",
+        "plaatsgevondenOp"
+      ],
+      "references": [
+        "zaak",
+        "gesprek"
+      ],
+      "retention": {
+        "from": [
+          "zaak.afgesloten",
+          "plaatsgevondenOp"
+        ],
+        "keep": "P2Y"
+      },
+      "rules": {
+        "read": "partij = actor() OR actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "actor('rol') IN ('kcc', 'systeem')",
+        "mine": "partij = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.klantcontacten.contactverzoek": {
+      "schema": {
+        "type": "object",
+        "required": [
+          "partij",
+          "team",
+          "vraag",
+          "status"
+        ],
+        "properties": {
+          "klantcontact": {
+            "type": "string"
+          },
+          "partij": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "vraag": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zaak": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "afgehandeld"
+            ]
+          },
+          "uitgezet": {
+            "type": "string"
+          },
+          "afgehandeld": {
+            "type": "object"
+          },
+          "terugkoppeling": {
+            "type": "string"
+          }
+        }
+      },
+      "queryable": [
+        "partij",
+        "team",
+        "status",
+        "zaak",
+        "klantcontact"
+      ],
+      "references": [
+        "klantcontact",
+        "zaak"
+      ],
+      "retention": {
+        "from": "afgehandeld.tijd",
+        "keep": "P2Y"
+      },
+      "rules": {
+        "read": "partij = actor() OR team = actor('team') OR actor('rol') IN ('kcc', 'systeem')",
+        "create": "actor('rol') IN ('kcc', 'systeem')",
+        "write": "team = actor('team') OR actor('rol') = 'systeem'",
+        "mine": "partij = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'inwoner'",
+            "show": [
+              "vraag",
+              "status",
+              "uitgezet",
+              "afgehandeld",
+              "terugkoppeling"
+            ]
+          }
+        ]
+      }
+    },
+    "nl.vng.klantcontacten.digitaaladres": {
+      "schema": {
+        "type": "object",
+        "required": [
+          "partij",
+          "soort",
+          "adres"
+        ],
+        "properties": {
+          "partij": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "email",
+              "telefoon"
+            ]
+          },
+          "adres": {
+            "type": "string",
+            "minLength": 3
+          },
+          "voorkeur": {
+            "type": "boolean"
+          }
+        }
+      },
+      "queryable": [
+        "partij",
+        "soort"
+      ],
+      "rules": {
+        "read": "partij = actor() OR actor('rol') IN ('kcc', 'systeem')",
+        "create": "partij = actor() OR actor('rol') IN ('kcc', 'systeem')",
+        "write": "partij = actor() OR actor('rol') IN ('kcc', 'systeem')",
+        "mine": "partij = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.klantcontacten.klantcontact.geregistreerd": {
+      "title": "Klantcontact registreren",
+      "commits": [
+        {
+          "type": "nl.vng.klantcontacten.klantcontact",
+          "op": "create",
+          "fields": [
+            "kanaal",
+            "onderwerp",
+            "inhoud",
+            "partij",
+            "zaak",
+            "gesprek",
+            "plaatsgevondenOp"
+          ],
+          "set": {
+            "geregistreerdDoor": "$actor"
+          }
+        }
+      ]
+    },
+    "nl.vng.klantcontacten.contactverzoek.uitgezet": {
+      "title": "Contactverzoek uitzetten",
+      "commits": [
+        {
+          "type": "nl.vng.klantcontacten.klantcontact",
+          "op": "create",
+          "fields": [
+            "kanaal",
+            "onderwerp",
+            "inhoud",
+            "partij",
+            "zaak",
+            "plaatsgevondenOp"
+          ],
+          "set": {
+            "geregistreerdDoor": "$actor"
+          }
+        },
+        {
+          "type": "nl.vng.klantcontacten.contactverzoek",
+          "op": "create",
+          "fields": [
+            "klantcontact",
+            "partij",
+            "team",
+            "vraag",
+            "zaak"
+          ],
+          "set": {
+            "status": "open",
+            "uitgezet": "$time"
+          }
+        }
+      ]
+    },
+    "nl.vng.klantcontacten.contactverzoek.afgehandeld": {
+      "title": "Contactverzoek afhandelen",
+      "commits": [
+        {
+          "type": "nl.vng.klantcontacten.contactverzoek",
+          "op": "update",
+          "fields": [
+            "terugkoppeling"
+          ],
+          "set": {
+            "status": "afgehandeld",
+            "afgehandeld": {
+              "door": "$actor",
+              "tijd": "$time"
+            }
+          },
+          "rule": "(team = actor('team') OR actor('rol') = 'systeem') AND status = 'open'"
+        }
+      ]
+    },
+    "nl.vng.klantcontacten.digitaaladres.vastgelegd": {
+      "title": "Digitaal adres vastleggen",
+      "commits": [
+        {
+          "type": "nl.vng.klantcontacten.digitaaladres",
+          "op": "create",
+          "fields": [
+            "partij",
+            "soort",
+            "adres",
+            "voorkeur"
+          ]
+        }
+      ]
+    },
+    "nl.vng.klantcontacten.digitaaladres.gewijzigd": {
+      "title": "Digitaal adres wijzigen",
+      "commits": [
+        {
+          "type": "nl.vng.klantcontacten.digitaaladres",
+          "op": "update",
+          "fields": [
+            "adres",
+            "voorkeur"
+          ]
+        }
+      ]
+    }
+  }
+}

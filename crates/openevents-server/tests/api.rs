@@ -83,6 +83,7 @@ async fn install(app: &Router) {
         ("nl.vng.meldingen", "meldingen"),
         ("nl.vng.vergunningen", "vergunningen"),
         ("nl.vng.taken", "taken"),
+        ("nl.vng.klantcontacten", "klantcontacten"),
     ] {
         let (s, _, _) = call(
             app,
@@ -163,7 +164,7 @@ async fn profiles_need_an_admin() {
     assert_eq!(s, StatusCode::UNAUTHORIZED);
     install(&app).await;
     let (_, b, _) = call(&app, "GET", "/profiles", None, None).await;
-    assert_eq!(b["profiles"].as_array().unwrap().len(), 5);
+    assert_eq!(b["profiles"].as_array().unwrap().len(), 6);
 }
 
 #[tokio::test]
@@ -1102,7 +1103,7 @@ async fn related_and_audit_follow_references() {
                 "nl.vng.vergunningen.aanvraag.ingediend",
                 zaak,
                 json!({ "resourceData": {
-            "zaaknummer": "OV-1", "activiteiten": ["bouwen"], "omschrijving": "Dakkapel",
+            "activiteiten": ["bouwen"], "omschrijving": "Dakkapel",
             "aanvrager": { "partij": jan_id, "rol": "aanvrager" } } }),
             ),
         ),
@@ -1228,7 +1229,7 @@ async fn mijnzaken_and_mijntaken_for_the_burger_from_the_token() {
                 "nl.vng.vergunningen.aanvraag.ingediend",
                 zaak,
                 json!({ "resourceData": {
-            "zaaknummer": "OV-7", "activiteiten": ["bouwen"], "omschrijving": "Dakkapel",
+            "activiteiten": ["bouwen"], "omschrijving": "Dakkapel",
             "bijlagen": ["tekening.pdf"], "aanvrager": { "partij": jan_id, "rol": "aanvrager" } } }),
             ),
         ),
@@ -1265,8 +1266,9 @@ async fn mijnzaken_and_mijntaken_for_the_burger_from_the_token() {
     assert_eq!(h["api-version"], "next");
     assert_eq!(list["count"], 1);
     let z = &list["results"][0];
-    assert_eq!(z["zaaknummer"], "OV-7");
-    assert_eq!(z["urn"], "urn:nl:gemeenten:zaak:OV-7");
+    let nr = z["zaaknummer"].as_str().unwrap().to_string();
+    assert!(nr.starts_with("VG-") && nr.ends_with("-000001"), "{z}");
+    assert_eq!(z["urn"], format!("urn:nl:gemeenten:zaak:{nr}"));
     assert_eq!(z["status"], "open");
     assert_eq!(z["huidigeStatus"], "In behandeling");
     let uuid = z["uuid"].as_str().unwrap();
@@ -1312,7 +1314,7 @@ async fn mijnzaken_and_mijntaken_for_the_burger_from_the_token() {
     let (_, list, _) = call(&app, "GET", "/mijn/zaken/zaken", Some(femke), None).await;
     assert_eq!(list["count"], 0);
 
-    let ctx = "urn%3Anl%3Agemeenten%3Azaak%3AOV-7";
+    let ctx = format!("urn%3Anl%3Agemeenten%3Azaak%3A{nr}");
     let (s, taken, _) = call(
         &app,
         "GET",
@@ -1327,7 +1329,7 @@ async fn mijnzaken_and_mijntaken_for_the_burger_from_the_token() {
     assert_eq!(t["uuid"], "0193a0c4-0000-7000-8000-000000000001");
     assert_eq!(t["titel"]["nl"], "Lever de constructietekening aan");
     assert_eq!(t["deadline"], "2026-12-08T23:59:59+01:00");
-    assert_eq!(t["context"]["urn"], "urn:nl:gemeenten:zaak:OV-7");
+    assert_eq!(t["context"]["urn"], format!("urn:nl:gemeenten:zaak:{nr}"));
     let (s, _, _) = call(
         &app,
         "GET",
@@ -1992,4 +1994,194 @@ async fn gesprekken_api_on_top_of_the_register() {
         "gesprek": g["url"], "tekstGespreksBijdrage": "Nog iets", "verzender": { "gespreksdeelname": merve_deelname }
     }))).await;
     assert_eq!(s, StatusCode::FORBIDDEN);
+}
+
+const JAN: &str = "dev:https://id.example.nl/jan|rol=inwoner";
+const JAN_ID: &str = "https://id.example.nl/jan";
+const FEMKE: &str = "dev:https://id.example.nl/femke|rol=medewerker|team=vergunningen";
+
+async fn aanvraag(app: &Router, id: &str, subject: &str, extra: Value) -> (StatusCode, Value) {
+    let mut data = json!({ "activiteiten": ["bouwen"], "aanvrager": { "partij": JAN_ID, "rol": "aanvrager" } });
+    data.as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
+    let (s, b, _) = call(
+        app,
+        "POST",
+        "/events",
+        Some(JAN),
+        Some(ev(
+            id,
+            "nl.vng.vergunningen.aanvraag.ingediend",
+            subject,
+            json!({ "type": "nl.vng.vergunningen.aanvraag", "resourceData": data }),
+        )),
+    )
+    .await;
+    (s, b)
+}
+
+#[tokio::test]
+async fn counter_gives_unique_zaaknummers() {
+    let app = app();
+    install(&app).await;
+    for (i, z) in ["urn:z:1", "urn:z:2"].iter().enumerate() {
+        let (s, b) = aanvraag(&app, &format!("a{i}"), z, json!({})).await;
+        assert_eq!(s, StatusCode::CREATED, "{b}");
+    }
+    let nr = |z: &'static str| {
+        let app = app.clone();
+        async move {
+            let (_, b, _) = call(
+                &app,
+                "GET",
+                &format!("/subjects/{}", enc(z)),
+                Some(JAN),
+                None,
+            )
+            .await;
+            b["zaaknummer"].as_str().unwrap_or_default().to_string()
+        }
+    };
+    let (n1, n2) = (nr("urn:z:1").await, nr("urn:z:2").await);
+    assert!(n1.starts_with("VG-") && n1.ends_with("-000001"), "{n1}");
+    assert!(n2.ends_with("-000002"), "{n2}");
+    // The client may not choose the number.
+    let (s, _) = aanvraag(&app, "a3", "urn:z:3", json!({ "zaaknummer": "ZELF-1" })).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn kcc_asks_what_is_about_someone() {
+    let app = app();
+    install(&app).await;
+    let (s, b) = aanvraag(&app, "a1", "urn:z:1", json!({})).await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    // Filtering on the aanvrager is not possible for the KCC: the field is hidden.
+    let (s, _, _) = call(&app, "POST", "/query", Some(KIM),
+        Some(json!({ "type": "nl.vng.vergunningen.aanvraag", "filter": format!("aanvrager.partij = '{JAN_ID}'") }))).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    // With about, the register applies the mine rule for Jan.
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(KIM),
+        Some(json!({ "about": JAN_ID })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    let r = &b["results"][0];
+    assert_eq!(r["_meta"]["subject"], "urn:z:1");
+    assert!(
+        r.get("aanvrager").is_none(),
+        "the KCC still sees only its fields: {r}"
+    );
+    // Per type too, and not for other actors.
+    let (s, _, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(KIM),
+        Some(json!({ "type": "nl.vng.vergunningen.aanvraag", "about": JAN_ID })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    for who in [KAREL, FEMKE] {
+        let (s, _, _) = call(
+            &app,
+            "POST",
+            "/query",
+            Some(who),
+            Some(json!({ "about": JAN_ID })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::FORBIDDEN);
+    }
+}
+
+#[tokio::test]
+async fn retention_follows_the_zaak() {
+    let kv: Arc<dyn KvStore> = Arc::new(MemoryStore::new());
+    let app = app_with(kv.clone());
+    install(&app).await;
+    let (s, b) = aanvraag(&app, "a1", "urn:z:1", json!({})).await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let taak = |id: &str, subject: &str, zaak: Option<&str>| {
+        let mut d = json!({ "titel": "Stukken aanleveren", "team": "vergunningen", "voor": { "partij": JAN_ID } });
+        if let Some(z) = zaak {
+            d["zaak"] = json!(z);
+        }
+        ev(
+            id,
+            "nl.vng.taken.taak.aangemaakt",
+            subject,
+            json!({ "type": "nl.vng.taken.taak", "resourceData": d }),
+        )
+    };
+    for (id, subject, zaak) in [
+        ("t1", "urn:t:1", Some("urn:z:1")),
+        ("t2", "urn:t:2", None),
+        ("t3", "urn:t:3", Some("https://elders.example.nl/zaken/9")),
+    ] {
+        let (s, b, _) = call(
+            &app,
+            "POST",
+            "/events",
+            Some(FEMKE),
+            Some(taak(id, subject, zaak)),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{b}");
+        let (s, b, _) = call(
+            &app,
+            "POST",
+            "/events",
+            Some(JAN),
+            Some(ev(
+                &format!("{id}-af"),
+                "nl.vng.taken.taak.afgerond",
+                subject,
+                json!({ "patch": {} }),
+            )),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{b}");
+    }
+    let reg = Register::open(kv).unwrap();
+    let in_years = |y: i64| chrono::Utc::now() + chrono::Duration::days(366 * y);
+    // The zaak is open: the taak bij de zaak stays; the others count from afgerond.
+    let mut e = reg.expired(in_years(5)).unwrap();
+    e.sort();
+    assert_eq!(
+        e,
+        vec!["urn:t:2", "urn:t:3"],
+        "a zaak elsewhere does not hold the taak"
+    );
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/events",
+        Some(FEMKE),
+        Some(ev(
+            "b1",
+            "nl.vng.vergunningen.aanvraag.besloten",
+            "urn:z:1",
+            json!({ "patch": { "besluit": { "uitkomst": "verleend" } } }),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    assert!(reg
+        .expired(in_years(2))
+        .unwrap()
+        .contains(&"urn:t:1".to_string()));
+    assert!(!reg
+        .expired(in_years(2))
+        .unwrap()
+        .contains(&"urn:z:1".to_string()));
+    assert!(reg
+        .expired(in_years(21))
+        .unwrap()
+        .contains(&"urn:z:1".to_string()));
 }
