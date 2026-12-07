@@ -1,0 +1,54 @@
+# Ketenscenario's: dezelfde functionaliteit, getest op verschillende stacks.
+# Los van techniek: elke stack heeft een driver die per stap zegt of het werkt.
+# Uitkomst per stap: werkt | deels | ontbreekt (met een toelichting).
+# Rollen: inwoner A, inwoner B, behandelaar (team), kcc-medewerker, beheerder.
+scenarios:
+  - id: S1
+    naam: Aanvraag wordt een zaak
+    stappen:
+      - {id: S1.1, als: inwoner A, doet: dient een aanvraag in, dan: er bestaat een zaak met inwoner A als aanvrager en status "ingediend"}
+      - {id: S1.2, als: systeem, doet: kent een zaaknummer toe, dan: het zaaknummer is uniek en komt niet van de client}
+  - id: S2
+    naam: Inwoner ziet de eigen zaak
+    stappen:
+      - {id: S2.1, als: inwoner A, doet: opent het overzicht, dan: de zaak staat erin met status}
+      - {id: S2.2, als: inwoner B, doet: zoekt en opent de zaak van A, dan: niet gevonden en geen toegang}
+  - id: S3
+    naam: Statuswijziging en melding
+    stappen:
+      - {id: S3.1, als: behandelaar, doet: zet de status op "in behandeling", dan: de zaak heeft de nieuwe status}
+      - {id: S3.2, als: inwoner A, doet: volgt live, dan: krijgt de statuswijziging binnen een seconde}
+      - {id: S3.3, als: systeem, doet: stuurt een melding per mail, dan: inwoner A krijgt een mail met een link}
+      - {id: S3.4, als: andere afnemer, doet: volgt wijzigingen (webhook of stroom), dan: krijgt de wijziging zonder te pollen}
+  - id: S4
+    naam: KCC-medewerker ziet het klantbeeld
+    stappen:
+      - {id: S4.1, als: kcc-medewerker, doet: zoekt inwoner A op, dan: ziet in één overzicht zaken, taken en gesprekken van A}
+      - {id: S4.2, als: kcc-medewerker, doet: opent een zaak, dan: ziet alleen de velden die het KCC nodig heeft}
+      - {id: S4.3, als: kcc-medewerker, doet: bekijkt eerdere contacten, dan: ziet de klantcontacten van A}
+  - id: S5
+    naam: Gesprek bij de zaak
+    stappen:
+      - {id: S5.1, als: inwoner A, doet: stelt een vraag bij de zaak, dan: er is een gesprek met de zaak als aanleiding}
+      - {id: S5.2, als: behandelaar, doet: ziet de vraag in de werkvoorraad en antwoordt, dan: de bijdrage staat in het gesprek}
+      - {id: S5.3, als: inwoner A, doet: volgt live, dan: krijgt het antwoord binnen een seconde}
+      - {id: S5.4, als: inwoner B, doet: probeert mee te lezen, dan: geen toegang}
+      - {id: S5.5, als: inwoner A, doet: sluit het gesprek, dan: het gesprek is gesloten en er kan niets meer bij}
+      - {id: S5.6, als: systeem, doet: registreert het klantcontact bij afsluiten, dan: er is een klantcontact bij A}
+  - id: S6
+    naam: Contactverzoek van het KCC
+    stappen:
+      - {id: S6.1, als: kcc-medewerker, doet: zet een contactverzoek uit naar het team, dan: er is een taak voor het team}
+      - {id: S6.2, als: behandelaar, doet: opent de werkvoorraad, dan: ziet het contactverzoek}
+  - id: S7
+    naam: Taak voor de inwoner
+    stappen:
+      - {id: S7.1, als: behandelaar, doet: vraagt inwoner A om aanvulling, dan: er is een open taak voor A bij de zaak}
+      - {id: S7.2, als: inwoner A, doet: opent het overzicht, dan: ziet de taak}
+      - {id: S7.3, als: inwoner A, doet: rondt de taak af, dan: de taak is afgerond}
+      - {id: S7.4, als: inwoner B, doet: probeert de taak af te ronden, dan: geweigerd}
+  - id: S8
+    naam: Verwijderen en bewaren
+    stappen:
+      - {id: S8.1, als: beheerder, doet: zet een bewaartermijn per soort, dan: verlopen gegevens verdwijnen vanzelf}
+      - {id: S8.2, als: beheerder, doet: verwijdert de zaak met alles eromheen, dan: zaak, gesprek en taken zijn weg, ook uit de geschiedenis}

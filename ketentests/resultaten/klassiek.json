@@ -1,0 +1,102 @@
+{
+ "S1.1": [
+  "werkt",
+  "zaak ZAAK-2026-0000000001 met rol initiator; 2 aanroepen door een systeemclient (Open Formulieren), niet door de inwoner zelf"
+ ],
+ "S1.2": [
+  "werkt",
+  "Open Zaak genereert het nummer: ZAAK-2026-0000000001"
+ ],
+ "S2.1": [
+  "werkt",
+  "applicatie burgerportaal vindt 3 zaken van A, inclusief de nieuwe"
+ ],
+ "S2.2": [
+  "deels",
+  "de API geeft de zaak van A aan elke client met de portaal-applicatie (autorisatie per applicatie, niet per burger); het portaal moet zelf filteren op het BSN uit de DigiD-sessie"
+ ],
+ "S3.1": [
+  "werkt",
+  "status 'Ingepland'"
+ ],
+ "S3.2": [
+  "deels",
+  "geen stroom naar de browser; een portaal moet een eigen backend hebben die de notificatie ontvangt (hier na 3.5s) en zelf naar de inwoner duwt, of pollen"
+ ],
+ "S3.3": [
+  "niet gemeten",
+  "mail doet Open Inwoner of Open Formulieren op de notificatie; zit niet in stack kern"
+ ],
+ "S3.4": [
+  "werkt",
+  "Open Notificaties levert 'zaken/status/create' af na 3.5s (webhook, zonder inhoud: de afnemer haalt de status zelf op)"
+ ],
+ "S4.1": [
+  "deels",
+  "KISS-achtig: 2 API's met het BSN, 3 zaken en 4 klantcontacten; taken (Open VTB) en gesprekken zitten in andere registers of ontbreken; geen JOIN, de app voegt samen"
+ ],
+ "S4.2": [
+  "deels",
+  "ZGW autoriseert per zaaktype en vertrouwelijkheid, niet per veld: de KCC-applicatie ziet de hele zaak inclusief rollen met BSN; afschermen doet de app"
+ ],
+ "S4.3": [
+  "werkt",
+  "4 klantcontacten van A in Open Klant"
+ ],
+ "S5.1": [
+  "ontbreekt",
+  "geen Gesprekken API in de standaardstack; bestaat alleen als fork (OneGround/Open Inwoner) in de MijnGesprekken-PoC"
+ ],
+ "S5.2": [
+  "ontbreekt",
+  "geen Gesprekken API in de standaardstack; bestaat alleen als fork (OneGround/Open Inwoner) in de MijnGesprekken-PoC"
+ ],
+ "S5.3": [
+  "ontbreekt",
+  "geen Gesprekken API in de standaardstack; bestaat alleen als fork (OneGround/Open Inwoner) in de MijnGesprekken-PoC"
+ ],
+ "S5.4": [
+  "ontbreekt",
+  "geen Gesprekken API in de standaardstack; bestaat alleen als fork (OneGround/Open Inwoner) in de MijnGesprekken-PoC"
+ ],
+ "S5.5": [
+  "ontbreekt",
+  "geen Gesprekken API in de standaardstack; bestaat alleen als fork (OneGround/Open Inwoner) in de MijnGesprekken-PoC"
+ ],
+ "S5.6": [
+  "ontbreekt",
+  "geen Gesprekken API in de standaardstack; bestaat alleen als fork (OneGround/Open Inwoner) in de MijnGesprekken-PoC"
+ ],
+ "S6.1": [
+  "werkt",
+  "klantcontact + betrokkene + interne taak voor het team in Open Klant (4 aanroepen, zoals KISS doet)"
+ ],
+ "S6.2": [
+  "werkt",
+  "1 interne taken voor het team; de behandelapp moet Open Klant hiervoor apart bevragen (KISS, niet ZAC/GZAC standaard)"
+ ],
+ "S7.1": [
+  "niet gemeten",
+  "taken voor de inwoner zitten in Open VTB (stack maykin), niet in kern"
+ ],
+ "S7.2": [
+  "niet gemeten",
+  "taken voor de inwoner zitten in Open VTB (stack maykin), niet in kern"
+ ],
+ "S7.3": [
+  "niet gemeten",
+  "taken voor de inwoner zitten in Open VTB (stack maykin), niet in kern"
+ ],
+ "S7.4": [
+  "niet gemeten",
+  "taken voor de inwoner zitten in Open VTB (stack maykin), niet in kern"
+ ],
+ "S8.1": [
+  "deels",
+  "archiefnominatie en archiefactiedatum per zaak vanuit zaaktype en resultaat (nu: None, None); vernietigen loopt via Open Archiefbeheer; klantcontacten in Open Klant hebben geen termijn"
+ ],
+ "S8.2": [
+  "deels",
+  "zaak in Open Zaak weg: DELETE 204, daarna GET 404 (met rollen en statussen); klantcontact en interne taak in Open Klant blijven (nog aanwezig); per register apart wissen"
+ ]
+}
