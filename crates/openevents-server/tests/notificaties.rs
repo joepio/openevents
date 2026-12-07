@@ -287,7 +287,7 @@ async fn notificaties_become_a_zaakspiegel() {
         "/query",
         &behandelaar,
         Some(json!({
-        "type": "nl.vng.zgw.status", "filter": format!("zaak.identificatie = 'ZAAK-2026-0001'") })),
+        "type": "nl.vng.zgw.status", "filter": "zaak.identificatie = 'ZAAK-2026-0001'" })),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{q}");
