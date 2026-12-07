@@ -9,6 +9,7 @@ pub mod gesprekken;
 pub mod klantinteracties;
 pub mod metrics;
 pub mod mijn;
+pub mod modules;
 pub mod notificaties;
 pub mod openapi;
 pub mod pseudonym;
@@ -45,6 +46,8 @@ pub struct AppState {
     pub schemas: Arc<schemas::Schemas>,
     /// Klantinteracties façade in mode ertussen: Open Klant behind it. `None` is zelf.
     pub klantinteracties: Option<Arc<klantinteracties::Upstream>>,
+    /// Domain logic per zaaktype (docs/modules.md); `None` without modules.
+    pub modules: Option<Arc<openevents_modules::ModuleHost>>,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -79,6 +82,8 @@ pub fn router(state: AppState) -> Router {
         .route("/ui/config", get(ui_config))
         .nest("/gesprekken/api/v1", gesprekken::routes())
         .nest("/klantinteracties", klantinteracties::routes())
+        .route("/modules", get(modules::list))
+        .route("/modules/wekkers", post(modules::wekkers))
         .with_state(state)
 }
 
@@ -198,7 +203,7 @@ async fn post_events(
     if let Value::Array(events) = body {
         return post_batch(&state, &actor, events).await;
     }
-    match state.register.submit(&actor, body).await {
+    match modules::submit(&state, &actor, body, chrono::Utc::now()).await {
         Ok(ok) => {
             let mut res = (StatusCode::CREATED, Json(ok.body)).into_response();
             if ok.replayed {
@@ -207,7 +212,7 @@ async fn post_events(
             }
             res
         }
-        Err(e) => error_response(e),
+        Err(e) => e.into_response(),
     }
 }
 
@@ -230,7 +235,7 @@ async fn post_batch(state: &AppState, actor: &Actor, events: Vec<Value>) -> Resp
     let (mut ok, mut failed) = (0, 0);
     for ev in events {
         let id = ev.get("id").cloned().unwrap_or(Value::Null);
-        match state.register.submit(actor, ev).await {
+        match modules::submit(state, actor, ev, chrono::Utc::now()).await {
             Ok(r) => {
                 ok += 1;
                 results.push(
@@ -239,7 +244,7 @@ async fn post_batch(state: &AppState, actor: &Actor, events: Vec<Value>) -> Resp
             }
             Err(e) => {
                 failed += 1;
-                let res = error_response(e);
+                let res = e.into_response();
                 let status = res.status().as_u16();
                 let bytes = axum::body::to_bytes(res.into_body(), 64 * 1024)
                     .await

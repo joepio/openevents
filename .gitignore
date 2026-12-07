@@ -1,2 +1,4 @@
 target/
 data/
+modules/js-runner/target
+modules/js-runner.wasm

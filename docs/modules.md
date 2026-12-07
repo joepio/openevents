@@ -2,6 +2,43 @@
 
 Een module is een klein, open pakket met de logica van één domein: bezwaar, melden openbare ruimte, Wmo-hulpmiddelen, een parkeervergunning. Modules zijn de commandkant van de [CQRS-architectuur](architectuur.md#cqrs-openevents-is-de-leeskant). Ze beslissen wat er mag gebeuren en schrijven daarvoor events naar OpenEvents. OpenEvents zelf blijft de leeskant.
 
+## Wat er nu werkt (december 2026)
+
+De eerste versie draait, met bezwaar als eerste module. Ze wijkt op een paar punten af van het ontwerp hieronder; dit is wat er nu is.
+
+```
+examples/modules/bezwaar/
+  module.json          # id, versie, profiel, welke handelingen ze beslist en waarop ze reageert
+  module.js            # de logica: drie functies
+examples/profiles/bezwaar.json   # het profiel: bezwaar, bericht, wekker; wie wat mag
+modules/js-runner/     # de JavaScript-engine (boa) als WASM, gebouwd met build.sh
+crates/openevents-modules/       # de modulehost: wasmtime, sandbox, limieten
+```
+
+**Drie haken.** Een module is een JavaScript-bestand met drie functies. Elk krijgt JSON en geeft JSON.
+
+| Haak | Wanneer | Krijgt | Geeft |
+|---|---|---|---|
+| `beslis(i)` | een handeling die de module beslist, komt binnen via `POST /events` | `handeling`, `actor`, `stand` (de huidige resource), `nu` | `{ commits: [...] }` of `{ weiger: "reden" }` (dan 422 `geweigerd`) |
+| `reageer(i)` | een event waarop de module reageert, is opgeslagen | `event`, `stand`, `nu` | `{ handelingen: [...] }`, die de host als de module indient |
+| `wekker(i)` | een wekker van de module is afgegaan | `wekker`, `stand`, `nu` | `{ handelingen: [...] }` |
+
+**Handelingen gaan gewoon via `POST /events`.** Er is geen apart `POST /commands`. Een client stuurt de handeling (bijvoorbeeld `nl.vng.bezwaar.bezwaar.ingediend` met de gegevens van de indiener); de module maakt er de commits van. Zo blijft er één schrijfingang en houdt het profiel de rechten.
+
+**Wekkers zijn resources.** Een termijn is een resource van het type in `module.json` (`wekkers.type`), met `op` en `status` (`gepland`, `afgegaan`, `geannuleerd`). Daardoor zijn ze zichtbaar, staan ze in de audit trail en overleven ze een herstart. De host kijkt elke `OPENEVENTS_WEKKER_SECONDS` (standaard 30) welke wekkers af moeten. `POST /modules/wekkers?nu=2027-03-01T00:00:00Z` (alleen admin) laat ze afgaan alsof het dat moment is: handig voor demo's en tests.
+
+**Sandbox.** Elke aanroep draait in een eigen wasmtime-instantie met fuel- en geheugenlimiet (2 miljard instructies, 128 MiB), een vaste klok (`Date.now()` is `i.nu`), deterministische willekeur en geen bestanden, netwerk of omgevingsvariabelen. Een oneindige lus stopt op fuel; een fout in de module wordt een 500, niet een half opgeslagen handeling. Zelfde invoer, zelfde uitkomst.
+
+**Identiteit.** Wat een module schrijft, staat op naam van `module.json` `actor` (bijvoorbeeld `urn:openevents:module:bezwaar`, met claim `rol=systeem`). Het profiel bepaalt wat die rol mag, net als bij mensen. Ids van wat een reactie maakt, volgen uit de oorzaak, zodat een tweede keer niets dubbel opslaat.
+
+**Aanzetten.** `OPENEVENTS_MODULES=/modules` laadt alle mappen met een `module.json`; de engine komt uit `OPENEVENTS_JS_RUNNER` (standaard `/modules/js-runner.wasm`). Het Docker-image heeft beide al op `/modules`; het profiel moet geregistreerd zijn. `GET /modules` laat zien wat er geladen is.
+
+**De bezwaarmodule** volgt de Awb: bezwaartermijn 6 weken (6:7) met verschoonbare termijnoverschrijding (6:11), herstel verzuim met wekker (6:6), ontvangstbevestiging (6:14), horen of gemotiveerd afzien (7:2, 7:3), beslistermijn 6 of 12 weken na afloop van de bezwaartermijn (7:10), verdagen één keer met 6 weken en daarna alleen met instemming, een wekker een week voor de termijn en bij het verstrijken een bericht over de dwangsom (4:17), en een beslissing alleen met motivering (7:12). De test `crates/openevents-server/tests/modules.rs` loopt de hele procedure door, inclusief weigeringen en wekkers.
+
+**Nog niet:** host-functies `query` en `fetch` (de module krijgt nu alleen de stand van het eigen onderwerp), formulieren uit de module, tests als `gegeven/bij/verwacht`-bestanden, een eigen cursor per module voor reacties (nu volgt de host de live stroom; wekkers zijn wel persistent), en WIT-componenten in andere talen. De engine is boa in plaats van QuickJS: puur Rust, zodat de build geen C-toolchain voor WASI nodig heeft.
+
+Waarom een eigen klein contract en niet de plugin-abstractie van Atomic: Atomic-plugins zijn gemaakt voor een generieke datastore (klassen, endpoints, hooks per resource). Een module hier beslist over handelingen in een procedure en zet termijnen. Dat contract is kleiner en vraagt geen kennis van Atomic. De ideeën (wasmtime, JS-engine, fuel, vaste klok) komen wel uit atomic-server, en een adapter naar Atomic blijft mogelijk.
+
 ## Waarom modules en geen BPMN-zaaktypen
 
 Zaaktypen in BPMN beschrijven de volgorde van stappen. Het domein zit daar niet in: welke gegevens een aanvraag heeft, welke regels gelden, hoe een termijn wordt verdaagd, welke brief eruit moet, welke koppeling nodig is. Dat wordt er in scripts, formulieren en koppelingen omheen gebouwd. Specialistische pakketten (Wmo en jeugd, vergunningen, belastingen) hebben dat domein wel in hun software. Dus winnen zij, ook al zijn het silo's met een eigen opslag, login, portaal en koppelingen.

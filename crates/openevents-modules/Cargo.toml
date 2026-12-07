@@ -1,0 +1,15 @@
+[package]
+name = "openevents-modules"
+description = "Modulehost for OpenEvents: domain logic per zaaktype in a WASM sandbox (beslis, reageer, wekker)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+chrono.workspace = true
+thiserror = "2"
+wasmtime = { version = "51.0.1", default-features = false, features = ["cranelift", "runtime", "std", "cache"] }
+wasmtime-wasi = { version = "51.0.1", default-features = false, features = ["p1"] }
+tracing = "0.1"

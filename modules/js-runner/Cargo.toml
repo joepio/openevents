@@ -1,0 +1,20 @@
+[package]
+name = "openevents-js-runner"
+description = "JavaScript for OpenEvents modules, as a WASI program: runs inside the modulehost's wasmtime sandbox"
+version = "0.1.0"
+edition = "2021"
+license = "EUPL-1.2"
+publish = false
+
+# Built for wasm32-wasip1 on its own, outside the server's workspace (see build.sh).
+[workspace]
+
+[dependencies]
+boa_engine = "0.20"
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -139,11 +139,14 @@ async fn main() {
         tickets: Arc::new(Tickets::default()),
         notificaties,
         schemas,
+        modules: openevents_server::modules::from_env(),
         klantinteracties: openevents_server::klantinteracties::Upstream::from_env().map(|u| {
             tracing::info!("Klantinteracties: ertussen, Open Klant op {}", u.base);
             Arc::new(u)
         }),
     };
+    tokio::spawn(openevents_server::modules::run_reactions(state.clone()));
+    tokio::spawn(openevents_server::modules::run_wekkers(state.clone()));
     let app = router(state).layer(CorsLayer::permissive());
 
     let addr: SocketAddr = std::env::var("OPENEVENTS_ADDR")

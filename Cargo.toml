@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/openevents-core", "crates/openevents-server", "crates/openevents-sim", "crates/openevents-consumers"]
+members = ["crates/openevents-core", "crates/openevents-server", "crates/openevents-sim", "crates/openevents-consumers", "crates/openevents-modules"]
 
 [workspace.package]
 version = "0.1.0"
@@ -15,3 +15,14 @@ thiserror = "2"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v5", "v7"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+
+# The modulehost compiles js-runner.wasm with Cranelift; unoptimised that takes ~15 s
+# per start, also in tests.
+[profile.dev.package.cranelift-codegen]
+opt-level = 3
+[profile.dev.package.regalloc2]
+opt-level = 3
+[profile.dev.package.wasmtime-internal-cranelift]
+opt-level = 3
+[profile.dev.package.boa_engine]
+opt-level = 1

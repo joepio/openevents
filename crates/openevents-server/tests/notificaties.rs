@@ -123,6 +123,7 @@ fn app(register: Arc<Register>) -> Router {
         },
         tickets: Arc::new(Tickets::default()),
         klantinteracties: None,
+        modules: None,
         schemas: Arc::new(openevents_server::schemas::Schemas::new(Some(
             concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/schemas").into(),
         ))),
@@ -541,6 +542,7 @@ async fn bsn_is_stored_as_a_pseudonym() {
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
         notificaties: vec![],
         klantinteracties: None,
+        modules: None,
     });
     let profile: Value =
         serde_json::from_str(include_str!("../../../examples/profiles/zgw-zaken.json")).unwrap();
@@ -617,6 +619,7 @@ async fn two_zaakregisters_side_by_side() {
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
         notificaties: vec![source("Bearer oz", "urn:oz"), source("Bearer og", "urn:og")],
         klantinteracties: None,
+        modules: None,
     });
     let profile: Value =
         serde_json::from_str(include_str!("../../../examples/profiles/zgw-zaken.json")).unwrap();

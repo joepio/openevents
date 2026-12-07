@@ -59,6 +59,7 @@ fn app(issuer: &str) -> Router {
         ))),
         notificaties: vec![],
         klantinteracties: None,
+        modules: None,
     })
 }
 

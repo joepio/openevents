@@ -11,7 +11,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+          targets: wasm32-wasip1
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            modules/js-runner
       - run: cargo fmt --all --check
+      - run: modules/js-runner/build.sh
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

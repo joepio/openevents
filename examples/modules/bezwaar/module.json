@@ -1,0 +1,31 @@
+{
+  "id": "bezwaar",
+  "version": "0.1.0",
+  "title": "Bezwaar volgens de Awb",
+  "profile": "nl.vng.bezwaar",
+  "beslist": [
+    "nl.vng.bezwaar.bezwaar.ingediend",
+    "nl.vng.bezwaar.bezwaar.gronden-aangevuld",
+    "nl.vng.bezwaar.bezwaar.hoorzitting-gepland",
+    "nl.vng.bezwaar.bezwaar.gehoord",
+    "nl.vng.bezwaar.bezwaar.afgezien-van-horen",
+    "nl.vng.bezwaar.bezwaar.verdaagd",
+    "nl.vng.bezwaar.bezwaar.besloten",
+    "nl.vng.bezwaar.bezwaar.termijn-verstreken"
+  ],
+  "reageert": [
+    "nl.vng.bezwaar.bezwaar.ingediend",
+    "nl.vng.bezwaar.bezwaar.hoorzitting-gepland",
+    "nl.vng.bezwaar.bezwaar.verdaagd",
+    "nl.vng.bezwaar.bezwaar.besloten",
+    "nl.vng.bezwaar.bezwaar.gronden-aangevuld"
+  ],
+  "wekkers": {
+    "type": "nl.vng.bezwaar.wekker",
+    "afgegaan": "nl.vng.bezwaar.wekker.afgegaan"
+  },
+  "actor": "urn:openevents:module:bezwaar",
+  "claims": {
+    "rol": "systeem"
+  }
+}

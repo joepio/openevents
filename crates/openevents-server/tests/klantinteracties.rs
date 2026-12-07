@@ -35,6 +35,7 @@ fn app(upstream: Option<Upstream>) -> Router {
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
         notificaties: vec![],
         klantinteracties: upstream.map(Arc::new),
+        modules: None,
     })
 }
 

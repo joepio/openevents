@@ -1,0 +1,288 @@
+//! Modulehost: domain logic per zaaktype, as real code in a sandbox (docs/modules.md).
+//!
+//! A profile says what there is and who may do what. A module says what happens: it
+//! has up to three hooks, each JSON in, JSON out:
+//!
+//! - `beslis(handeling)`: a handeling comes in (`bezwaar.ingediend`); the module checks
+//!   it and returns the commits, or `{ "weiger": "reden" }`.
+//! - `reageer(event)`: something happened; the module returns new handelingen (send a
+//!   bericht, start a taak).
+//! - `wekker(wekker)`: a moment it asked for has come (the beslistermijn ends).
+//!
+//! Modules are JavaScript, run by `js-runner.wasm` (a JS engine compiled to WASI) in
+//! wasmtime: a fuel limit, a memory limit, no files, no network, no environment, and a
+//! clock and randomness that the host sets. The same input gives the same output, so a
+//! module can be tested by replaying events.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
+use serde_json::{json, Value};
+use wasmtime::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
+use wasmtime_wasi::p1::WasiP1Ctx;
+use wasmtime_wasi::p2::pipe::{MemoryInputPipe, MemoryOutputPipe};
+use wasmtime_wasi::{HostMonotonicClock, HostWallClock, WasiCtxBuilder};
+
+#[derive(Debug, thiserror::Error)]
+pub enum ModuleError {
+    #[error("unknown module {0}")]
+    Unknown(String),
+    #[error("module {module}: {message}")]
+    Failed { module: String, message: String },
+    #[error("loading modules: {0}")]
+    Load(String),
+}
+
+/// What a module says about itself (`module.json`).
+#[derive(Debug, Clone)]
+pub struct Manifest {
+    pub id: String,
+    pub version: String,
+    pub title: Option<String>,
+    /// The profile whose handelingen this module decides on.
+    pub profile: Option<String>,
+    /// Handelingen (CloudEvent types) that go through `beslis`.
+    pub beslist: Vec<String>,
+    /// Event types (or prefixes ending in `.`) that go to `reageer`.
+    pub reageert: Vec<String>,
+    /// The type of the module's wekkers; `None` if it has none.
+    pub wekker_type: Option<String>,
+    /// The handeling the host sends when a wekker went off.
+    pub wekker_afgegaan: Option<String>,
+    /// Who the module is when it acts itself (reageer, wekker).
+    pub actor: String,
+    pub claims: Value,
+    pub raw: Value,
+}
+
+impl Manifest {
+    pub fn parse(raw: Value) -> Result<Manifest, ModuleError> {
+        let s = |k: &str| raw[k].as_str().map(String::from);
+        let list = |k: &str| {
+            raw[k]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect::<Vec<_>>()
+        };
+        let id = s("id").ok_or_else(|| ModuleError::Load("module.json needs an id".into()))?;
+        Ok(Manifest {
+            version: s("version").unwrap_or_else(|| "0.0.0".into()),
+            title: s("title"),
+            profile: s("profile"),
+            beslist: list("beslist"),
+            reageert: list("reageert"),
+            wekker_type: raw["wekkers"]["type"].as_str().map(String::from),
+            wekker_afgegaan: raw["wekkers"]["afgegaan"].as_str().map(String::from),
+            actor: s("actor").unwrap_or_else(|| format!("urn:openevents:module:{id}")),
+            claims: raw
+                .get("claims")
+                .cloned()
+                .unwrap_or_else(|| json!({ "rol": "systeem" })),
+            id,
+            raw,
+        })
+    }
+
+    pub fn reacts_to(&self, ty: &str) -> bool {
+        self.reageert
+            .iter()
+            .any(|r| r == ty || (r.ends_with('.') && ty.starts_with(r.as_str())))
+    }
+
+    /// The CloudEvent `source` of what the module does itself.
+    pub fn source(&self) -> String {
+        format!("urn:openevents:module:{}", self.id)
+    }
+}
+
+pub struct LoadedModule {
+    pub manifest: Manifest,
+    source: String,
+}
+
+/// Limits per hook call.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    pub fuel: u64,
+    pub memory_bytes: usize,
+    pub output_bytes: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits {
+            fuel: 2_000_000_000,
+            memory_bytes: 128 << 20,
+            output_bytes: 1 << 20,
+        }
+    }
+}
+
+pub struct ModuleHost {
+    engine: Engine,
+    runner: Module,
+    linker: Linker<Sandbox>,
+    modules: HashMap<String, LoadedModule>,
+    pub limits: Limits,
+}
+
+struct Sandbox {
+    wasi: WasiP1Ctx,
+    limits: StoreLimits,
+}
+
+/// The clock inside the sandbox: stands still at the moment the host chose.
+struct FixedClock(Duration);
+
+impl HostWallClock for FixedClock {
+    fn resolution(&self) -> Duration {
+        Duration::from_millis(1)
+    }
+    fn now(&self) -> Duration {
+        self.0
+    }
+}
+
+impl HostMonotonicClock for FixedClock {
+    fn resolution(&self) -> u64 {
+        1_000_000
+    }
+    fn now(&self) -> u64 {
+        self.0.as_nanos() as u64
+    }
+}
+
+impl ModuleHost {
+    /// A host with the JS runner (`js-runner.wasm`, see modules/js-runner).
+    pub fn new(js_runner_wasm: &[u8]) -> Result<ModuleHost, ModuleError> {
+        let mut config = Config::new();
+        config.consume_fuel(true);
+        let engine = Engine::new(&config).map_err(|e| ModuleError::Load(e.to_string()))?;
+        let runner =
+            Module::new(&engine, js_runner_wasm).map_err(|e| ModuleError::Load(e.to_string()))?;
+        let mut linker: Linker<Sandbox> = Linker::new(&engine);
+        wasmtime_wasi::p1::add_to_linker_sync(&mut linker, |s: &mut Sandbox| &mut s.wasi)
+            .map_err(|e| ModuleError::Load(e.to_string()))?;
+        Ok(ModuleHost {
+            engine,
+            runner,
+            linker,
+            modules: HashMap::new(),
+            limits: Limits::default(),
+        })
+    }
+
+    /// Add a module from its manifest and JavaScript source.
+    pub fn add(&mut self, manifest: Value, source: String) -> Result<&Manifest, ModuleError> {
+        let manifest = Manifest::parse(manifest)?;
+        let id = manifest.id.clone();
+        self.modules
+            .insert(id.clone(), LoadedModule { manifest, source });
+        Ok(&self.modules[&id].manifest)
+    }
+
+    /// Every subdirectory with a `module.json` and a `module.js`.
+    pub fn load_dir(&mut self, dir: &Path) -> Result<Vec<String>, ModuleError> {
+        let mut ids = Vec::new();
+        let entries = std::fs::read_dir(dir).map_err(|e| ModuleError::Load(e.to_string()))?;
+        let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for p in paths {
+            let (m, js) = (p.join("module.json"), p.join("module.js"));
+            if !m.exists() || !js.exists() {
+                continue;
+            }
+            let read = |f: &Path| {
+                std::fs::read_to_string(f).map_err(|e| ModuleError::Load(format!("{f:?}: {e}")))
+            };
+            let manifest: Value = serde_json::from_str(&read(&m)?)
+                .map_err(|e| ModuleError::Load(format!("{m:?}: {e}")))?;
+            let id = self.add(manifest, read(&js)?)?.id.clone();
+            ids.push(id);
+        }
+        Ok(ids)
+    }
+
+    pub fn manifests(&self) -> impl Iterator<Item = &Manifest> {
+        self.modules.values().map(|m| &m.manifest)
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Manifest> {
+        self.modules.get(id).map(|m| &m.manifest)
+    }
+
+    /// The module that decides on this handeling, if any.
+    pub fn decider(&self, ty: &str) -> Option<&Manifest> {
+        self.manifests().find(|m| m.beslist.iter().any(|b| b == ty))
+    }
+
+    /// Run one hook. `nu` is the module's clock. `Ok(Value::Null)` when the module has
+    /// no such hook or returns nothing.
+    pub fn call(
+        &self,
+        module: &str,
+        hook: &str,
+        input: &Value,
+        nu: DateTime<Utc>,
+    ) -> Result<Value, ModuleError> {
+        let m = self
+            .modules
+            .get(module)
+            .ok_or_else(|| ModuleError::Unknown(module.into()))?;
+        let fail = |message: String| ModuleError::Failed {
+            module: module.into(),
+            message,
+        };
+        let request = json!({ "source": m.source, "hook": hook, "input": input });
+        let stdout = MemoryOutputPipe::new(self.limits.output_bytes);
+        let since_epoch = Duration::from_millis(nu.timestamp_millis().max(0) as u64);
+        let wasi = WasiCtxBuilder::new()
+            .stdin(MemoryInputPipe::new(request.to_string()))
+            .stdout(stdout.clone())
+            .wall_clock(FixedClock(since_epoch))
+            .monotonic_clock(FixedClock(since_epoch))
+            .secure_random(wasmtime_wasi::Deterministic::new(vec![42; 32]))
+            .insecure_random(wasmtime_wasi::Deterministic::new(vec![7; 32]))
+            .build_p1();
+        let limits = StoreLimitsBuilder::new()
+            .memory_size(self.limits.memory_bytes)
+            .build();
+        let mut store = Store::new(&self.engine, Sandbox { wasi, limits });
+        store.limiter(|s| &mut s.limits);
+        store
+            .set_fuel(self.limits.fuel)
+            .map_err(|e| fail(e.to_string()))?;
+        let instance = self
+            .linker
+            .instantiate(&mut store, &self.runner)
+            .map_err(|e| fail(e.to_string()))?;
+        let start = instance
+            .get_typed_func::<(), ()>(&mut store, "_start")
+            .map_err(|e| fail(e.to_string()))?;
+        if let Err(e) = start.call(&mut store, ()) {
+            // A normal exit is an error value too; anything else is a real trap.
+            let exited = e
+                .downcast_ref::<wasmtime_wasi::I32Exit>()
+                .is_some_and(|x| x.0 == 0);
+            if !exited {
+                let out_of_fuel = store.get_fuel().map(|f| f == 0).unwrap_or(false);
+                return Err(fail(if out_of_fuel {
+                    "took too long (fuel used up)".into()
+                } else {
+                    format!("{e:#}")
+                }));
+            }
+        }
+        let bytes = stdout.contents();
+        let out: Value =
+            serde_json::from_slice(&bytes).map_err(|e| fail(format!("no JSON answer ({e})")))?;
+        if let Some(msg) = out["fout"].as_str() {
+            return Err(fail(msg.to_string()));
+        }
+        Ok(out["uitkomst"].clone())
+    }
+}

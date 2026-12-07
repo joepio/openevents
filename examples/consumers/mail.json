@@ -16,5 +16,11 @@
     "partij": "melder.partij",
     "onderwerp": "Nieuws over uw melding {zaaknummer}",
     "tekst": "Beste inwoner,\n\nEr is iets veranderd in uw melding {zaaknummer}. De status is nu: {status}.\n\nBekijk het in uw omgeving: {link}\n\nMet vriendelijke groet,\nGemeente Demodam"
+  },
+  {
+    "type": "nl.vng.bezwaar.bericht.verstuurd",
+    "partij": "aan",
+    "onderwerp": "{onderwerp}",
+    "tekst": "{tekst}"
   }
 ]

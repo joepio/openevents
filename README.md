@@ -21,7 +21,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 | Profielen | types, handelingen en regels, tijdens runtime te registreren; elk event is een commit ([ADR-0008](docs/adr/0008-events-zijn-commits.md)) |
 | Autorisatie | een recht is een query: per type een leesregel in dezelfde filtertaal, met `actor()` uit het token en paden naar teams en deelnames; altijd met AND bij de query, vóór paginering, ook op de stroom |
 | Wissen | crypto-shredding per onderwerp, plus tombstone-events |
-| Modules | domeinlogica (bezwaar, melden openbare ruimte) als kleine open WASM-modules naast het register: commands, reacties, timers, formulieren |
+| Modules | domeinlogica (bezwaar, melden openbare ruimte) als kleine open modules in een WASM-sandbox: beslissen, reageren, wekkers (eerste: bezwaar) |
 | Opslag | eigen kern in Rust op een key-value-store achter een trait |
 
 ## Documentatie
@@ -128,4 +128,4 @@ curl -s localhost:8080/query -H "$T" -H 'content-type: application/json' \
 - profiel klantcontacten (klantcontact, contactverzoek, digitaal adres) en consumers in `crates/openevents-consumers`: mail bij een wijziging en een klantcontact bij het sluiten van een gesprek (zie [docs/consumers.md](docs/consumers.md))
 - [ketenscenario's](ketentests/): dezelfde flows op OpenEvents en op de klassieke stack
 
-Nog niet: views, crypto-shredding voor backups, modules.
+Nog niet: views, crypto-shredding voor backups.
