@@ -1,5 +1,8 @@
 //! HTTP API of OpenEvents (docs/architectuur.md, "API-oppervlak").
 
+// axum handlers return `Result<_, Response>`; boxing it everywhere adds noise.
+#![allow(clippy::result_large_err)]
+
 pub mod auth;
 pub mod backup;
 pub mod gesprekken;
