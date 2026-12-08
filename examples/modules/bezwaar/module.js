@@ -5,7 +5,7 @@
 // en wekkers zetten. Dat is logica die in een zaaktype of BPMN-schema niet past.
 //
 // Drie haken, elk JSON erin, JSON eruit (docs/modules.md):
-//   beslis(i)   een handeling komt binnen: geef de commits, of { weiger: "reden" }
+//   verwerk(i)  een handeling komt binnen: geef de commits, of { weiger: "reden" }
 //   reageer(i)  er is iets gebeurd: geef nieuwe handelingen (berichten)
 //   wekker(i)   een moment dat de module vroeg, is daar
 //
@@ -42,9 +42,30 @@ const annuleer = (zaak, naam) => ({
 });
 const wijzig = (zaak, patch) => ({ resourceId: zaak, type: P + "bezwaar", patch });
 
-// ---------- beslis ----------
+// ---------- besluiten ----------
+// Een zaak kan meerdere besluiten hebben: de beslissing op bezwaar, een nieuw besluit
+// na herroeping, een dwangsombeschikking, een tweede beslissing na vernietiging. Elk is
+// een eigen resource, genummerd binnen de zaak; `vervangt` wijst naar wat het vervangt.
 
-function beslis(i) {
+const besluitId = (zaak, n) => `${zaak}/besluit/${n}`;
+const nieuwBesluit = (zaak, n, b, velden) => ({
+  resourceId: besluitId(zaak, n), type: P + "besluit",
+  resourceData: { zaak, voor: b.indiener, nummer: n, status: "geldig", ...velden },
+});
+
+// Art. 4:17 lid 2: 23 euro per dag de eerste 14 dagen, 35 de volgende 14, daarna 45;
+// hoogstens 42 dagen. De dwangsom loopt vanaf twee weken na de ingebrekestelling.
+function dwangsom(ingebreke, tot) {
+  const start = new Date(plusDagen(ingebreke, 14)).getTime();
+  const dagen = Math.max(0, Math.min(42, Math.ceil((new Date(tot).getTime() - start) / DAG)));
+  let bedrag = 0;
+  for (let d = 1; d <= dagen; d++) bedrag += d <= 14 ? 23 : d <= 28 ? 35 : 45;
+  return { dagen, bedrag };
+}
+
+// ---------- verwerk ----------
+
+function verwerk(i) {
   const h = i.handeling;
   const soort = h.type.slice((P + "bezwaar.").length);
   const zaak = h.subject;
@@ -92,7 +113,7 @@ function beslis(i) {
   }
 
   if (!b) return { weiger: "Dit bezwaar bestaat niet." };
-  const open = b.status !== "besloten";
+  const open = ["onvolledig", "in-behandeling", "termijn-verstreken"].includes(b.status);
 
   if (soort === "gronden-aangevuld") {
     if (b.indiener !== i.actor.id) return { weiger: "Alleen de indiener kan gronden aanvullen." };
@@ -140,24 +161,123 @@ function beslis(i) {
   }
 
   if (soort === "besloten") {
-    if (!open) return { weiger: "Er is al beslist." };
-    const uitkomsten = ["gegrond", "ongegrond", "niet-ontvankelijk"];
+    // De beslissing op bezwaar. Na een vernietiging door de rechter kan er een tweede
+    // komen; die vervangt de vernietigde. Elk besluit is een eigen resource.
+    if (!open) return { weiger: "Er is al beslist; een nieuwe beslissing kan pas na vernietiging door de rechter." };
+    if (b.status === "onvolledig" && d.uitkomst !== "niet-ontvankelijk")
+      return { weiger: "Zonder gronden kan het bezwaar alleen niet-ontvankelijk worden verklaard (art. 6:6)." };
+    const uitkomsten = ["gegrond", "deels-gegrond", "ongegrond", "niet-ontvankelijk"];
     if (!uitkomsten.includes(d.uitkomst)) return { weiger: `De uitkomst is een van: ${uitkomsten.join(", ")}.` };
     if (!(d.motivering || "").trim()) return { weiger: "Een beslissing op bezwaar moet gemotiveerd zijn (art. 7:12)." };
     // Art. 7:2 en 7:3: eerst horen, tenzij niet-ontvankelijk of de indiener afziet.
     if (d.uitkomst !== "niet-ontvankelijk" && !["gehouden", "afgezien"].includes(b.horen.status))
       return { weiger: "Eerst horen (art. 7:2), of vastleggen dat de indiener daarvan afziet (art. 7:3)." };
-    const commits = [wijzig(zaak, {
-      status: "besloten",
-      beslissing: { uitkomst: d.uitkomst, motivering: d.motivering, datum: nu, binnenTermijn: nu <= b.termijnEinde },
+    // Deels gegrond: zeg per grond wat het oordeel is.
+    const oordelen = d.oordelen || [];
+    if (d.uitkomst === "deels-gegrond") {
+      const ok = oordelen.length > 0 && oordelen.every((o) => o.grond && ["gegrond", "ongegrond"].includes(o.oordeel));
+      if (!ok || !oordelen.some((o) => o.oordeel === "gegrond") || !oordelen.some((o) => o.oordeel === "ongegrond"))
+        return { weiger: "Bij deels gegrond: geef per grond een oordeel (oordelen: [{ grond, oordeel: gegrond | ongegrond }]), minstens een van elk." };
+    }
+    const n = (b.aantalBesluiten || 0) + 1;
+    const bob = besluitId(zaak, n);
+    const commits = [nieuwBesluit(zaak, n, b, {
+      soort: "beslissing-op-bezwaar", uitkomst: d.uitkomst, motivering: d.motivering,
+      ...(oordelen.length ? { oordelen } : {}),
+      datum: nu, binnenTermijn: nu <= b.termijnEinde,
+      ...(b.vernietigd ? { vervangt: b.vernietigd } : {}),
     })];
+    let status = "besloten";
+    let aantal = n;
+    // Art. 7:11 lid 2: is het bezwaar (deels) gegrond, dan herroept het bestuursorgaan
+    // het besluit en neemt het zo nodig een nieuw besluit. Dat kan meteen, of later.
+    if (d.uitkomst === "gegrond" || d.uitkomst === "deels-gegrond") {
+      if (d.nieuwBesluit) {
+        aantal = n + 1;
+        commits.push(nieuwBesluit(zaak, aantal, b, {
+          soort: "nieuw-besluit", inhoud: d.nieuwBesluit, motivering: d.motivering,
+          vervangt: b.besluit, opGrondVan: bob, datum: nu,
+        }));
+      } else if (!d.geenNieuwBesluitNodig) {
+        status = "nieuw-besluit-nodig";
+      }
+    }
+    commits.push(wijzig(zaak, {
+      status, aantalBesluiten: aantal, beslissingOpBezwaar: bob, beslistOp: nu, vernietigd: null, wekkers: [],
+    }));
     for (const w of b.wekkers || []) commits.push(annuleer(zaak, w));
     return { commits };
   }
 
+  if (soort === "nieuw-besluit-genomen") {
+    if (b.status !== "nieuw-besluit-nodig")
+      return { weiger: "Er hoeft geen nieuw besluit genomen te worden (alleen na een gegrond bezwaar, art. 7:11)." };
+    if (!(d.inhoud || "").trim()) return { weiger: "Wat is het nieuwe besluit? (inhoud ontbreekt)" };
+    if (!(d.motivering || "").trim()) return { weiger: "Ook het nieuwe besluit moet gemotiveerd zijn (art. 3:46)." };
+    const n = b.aantalBesluiten + 1;
+    return { commits: [
+      nieuwBesluit(zaak, n, b, {
+        soort: "nieuw-besluit", inhoud: d.inhoud, motivering: d.motivering,
+        vervangt: b.besluit, opGrondVan: b.beslissingOpBezwaar, datum: nu,
+      }),
+      wijzig(zaak, { status: "besloten", aantalBesluiten: n }),
+    ] };
+  }
+
+  if (soort === "in-gebreke-gesteld") {
+    // Art. 4:17: na een ingebrekestelling heeft het bestuursorgaan twee weken; daarna
+    // loopt een dwangsom, hoogstens 42 dagen.
+    if (b.indiener !== i.actor.id && !["medewerker", "kcc"].includes((i.actor.claims || {}).rol))
+      return { weiger: "Alleen de indiener (of een medewerker namens hem) stelt in gebreke." };
+    if (b.status !== "termijn-verstreken") return { weiger: "In gebreke stellen kan pas als de beslistermijn verstreken is." };
+    if (b.ingebrekestelling) return { weiger: "Er is al een ingebrekestelling." };
+    const ontvangen = d.ontvangen || nu;
+    const max = plusDagen(ontvangen, 14 + 42);
+    return { commits: [
+      wijzig(zaak, { ingebrekestelling: ontvangen, wekkers: [...(b.wekkers || []), "dwangsom-max"] }),
+      zetWekker(zaak, "dwangsom-max", max),
+    ] };
+  }
+
+  if (soort === "dwangsom-vastgesteld") {
+    // Art. 4:18: het bestuursorgaan stelt de dwangsom vast bij beschikking: weer een
+    // besluit in dezelfde zaak. De module rekent; niemand typt een bedrag in.
+    if (!b.ingebrekestelling) return { weiger: "Zonder ingebrekestelling is er geen dwangsom (art. 4:17)." };
+    if (b.dwangsom) return { weiger: "De dwangsom is al vastgesteld." };
+    const { dagen, bedrag } = dwangsom(b.ingebrekestelling, b.beslistOp || nu);
+    const n = (b.aantalBesluiten || 0) + 1;
+    return { commits: [
+      nieuwBesluit(zaak, n, b, {
+        soort: "dwangsom", dagen, bedrag, datum: nu,
+        motivering: dagen
+          ? `Ingebrekestelling ontvangen op ${leesbaar(b.ingebrekestelling)}; ${dagen} dagen te laat na de twee weken van art. 4:17 lid 1.`
+          : "Binnen twee weken na de ingebrekestelling beslist: geen dwangsom verschuldigd.",
+      }),
+      wijzig(zaak, { dwangsom: besluitId(zaak, n), aantalBesluiten: n }),
+    ] };
+  }
+
+  if (soort === "vernietigd") {
+    // De rechter vernietigt de beslissing op bezwaar (art. 8:72): het bezwaar ligt weer
+    // open en er moet opnieuw beslist worden, binnen de termijn die de rechter geeft.
+    if (!b.beslissingOpBezwaar) return { weiger: "Er is nog geen beslissing op bezwaar om te vernietigen." };
+    if (!(d.uitspraak || "").trim()) return { weiger: "Welke uitspraak? (uitspraak ontbreekt)" };
+    const termijnEinde = d.termijn ? d.termijn + "T23:59:59.000Z" : plusWeken(nu, 6);
+    if (termijnEinde <= nu) return { weiger: "De nieuwe termijn ligt in het verleden." };
+    return { commits: [
+      { resourceId: b.beslissingOpBezwaar, type: P + "besluit", patch: { status: "vernietigd", vernietigdBij: d.uitspraak } },
+      wijzig(zaak, {
+        status: "in-behandeling", vernietigd: b.beslissingOpBezwaar, beslissingOpBezwaar: null,
+        beslistOp: null, termijnEinde, wekkers: ["beslistermijn-bijna", "beslistermijn"],
+      }),
+      verzetWekker(zaak, "beslistermijn-bijna", plusDagen(termijnEinde, -7)),
+      verzetWekker(zaak, "beslistermijn", termijnEinde),
+    ] };
+  }
+
   if (soort === "termijn-verstreken") {
     if (!open) return { weiger: "Er is al beslist." };
-    return { commits: [wijzig(zaak, { status: "termijn-verstreken" })] };
+    return { commits: [wijzig(zaak, { status: "termijn-verstreken", teLaat: true })] };
   }
 
   return { weiger: `Onbekende handeling ${h.type}.` };
@@ -173,6 +293,9 @@ function bericht(zaak, soort, aan, onderwerp, tekst, nu) {
       resourceData: { aan, zaak, soort, onderwerp, tekst, verstuurd: nu } }] },
   };
 }
+
+const besluitenIn = (e) => ((e.data || {}).commits || [])
+  .filter((c) => c.type === P + "besluit" && c.resourceData).map((c) => c.resourceData);
 
 function reageer(i) {
   const e = i.event;
@@ -207,13 +330,46 @@ function reageer(i) {
     return { handelingen: [bericht(zaak, "verdaging", b.indiener, "We hebben meer tijd nodig", tekst + groet, i.nu)] };
   }
   if (soort === "besloten") {
-    const u = b.beslissing.uitkomst;
-    const uitleg = u === "gegrond" ? "U krijgt gelijk: we herroepen het besluit."
-      : u === "ongegrond" ? "We blijven bij het besluit."
-      : "We kunnen uw bezwaar niet inhoudelijk behandelen.";
-    const tekst = `Beste indiener,\n\nWe hebben beslist op uw bezwaar tegen besluit ${b.besluit}: ${u}. ${uitleg}\n\n` +
-      `${b.beslissing.motivering}\n\nBent u het hier niet mee eens, dan kunt u binnen zes weken in beroep bij de rechtbank.`;
-    return { handelingen: [bericht(zaak, "beslissing", b.indiener, "Beslissing op uw bezwaar", tekst + groet, i.nu)] };
+    // De stand is na de handeling: de beslissing op bezwaar is het besluit waar
+    // beslissingOpBezwaar naar wijst. De tekst volgt uit de commits van deze handeling.
+    const besluiten = besluitenIn(e);
+    const bob = besluiten.find((x) => x.soort === "beslissing-op-bezwaar");
+    if (!bob) return null;
+    const nieuw = besluiten.find((x) => x.soort === "nieuw-besluit");
+    const u = bob.uitkomst;
+    const uitleg = {
+      "gegrond": "U krijgt gelijk: we herroepen het besluit.",
+      "deels-gegrond": "U krijgt deels gelijk: " + (bob.oordelen || []).map((o) => `${o.grond}: ${o.oordeel}`).join("; ") + ".",
+      "ongegrond": "We blijven bij het besluit.",
+      "niet-ontvankelijk": "We kunnen uw bezwaar niet inhoudelijk behandelen.",
+    }[u];
+    let tekst = `Beste indiener,\n\nWe hebben ${bob.vervangt ? "opnieuw " : ""}beslist op uw bezwaar tegen besluit ${b.besluit}: ${u}. ${uitleg}\n\n` +
+      `${bob.motivering}`;
+    if (nieuw) tekst += `\n\nIn plaats van het oude besluit nemen we dit nieuwe besluit: ${nieuw.inhoud}`;
+    else if (b.status === "nieuw-besluit-nodig") tekst += "\n\nWe nemen nog een nieuw besluit in plaats van het oude; daarover krijgt u apart bericht.";
+    tekst += "\n\nBent u het hier niet mee eens, dan kunt u binnen zes weken in beroep bij de rechtbank.";
+    const handelingen = [bericht(zaak, `beslissing-${bob.nummer}`, b.indiener, "Beslissing op uw bezwaar", tekst + groet, i.nu)];
+    // Art. 4:18: was het bestuursorgaan in gebreke gesteld, dan volgt de dwangsom.
+    if (b.ingebrekestelling && !b.dwangsom)
+      handelingen.push({ type: P + "bezwaar.dwangsom-vastgesteld", subject: zaak, data: {} });
+    return { handelingen };
+  }
+  if (soort === "nieuw-besluit-genomen") {
+    const nieuw = besluitenIn(e).find((x) => x.soort === "nieuw-besluit");
+    const tekst = `Beste indiener,\n\nNa uw gegronde bezwaar nemen we een nieuw besluit in plaats van besluit ${b.besluit}:\n\n` +
+      `${nieuw.inhoud}\n\n${nieuw.motivering}`;
+    return { handelingen: [bericht(zaak, `nieuw-besluit-${nieuw.nummer}`, b.indiener, "Nieuw besluit", tekst + groet, i.nu)] };
+  }
+  if (soort === "dwangsom-vastgesteld") {
+    const ds = besluitenIn(e).find((x) => x.soort === "dwangsom");
+    const tekst = `Beste indiener,\n\nOmdat we te laat beslisten op uw bezwaar, hebben we de dwangsom vastgesteld (art. 4:18 Awb): ` +
+      `${ds.dagen} dagen, samen ${ds.bedrag} euro. ${ds.motivering}`;
+    return { handelingen: [bericht(zaak, "dwangsom", b.indiener, "Dwangsom bij niet tijdig beslissen", tekst + groet, i.nu)] };
+  }
+  if (soort === "vernietigd") {
+    const tekst = `Beste indiener,\n\nDe rechter heeft onze beslissing op uw bezwaar vernietigd. We beslissen opnieuw, ` +
+      `uiterlijk op ${leesbaar(b.termijnEinde)}.`;
+    return { handelingen: [bericht(zaak, `opnieuw-beslissen-${uniek}`, b.indiener, "We beslissen opnieuw op uw bezwaar", tekst + groet, i.nu)] };
   }
   return null;
 }
@@ -223,8 +379,16 @@ function reageer(i) {
 function wekker(i) {
   const w = i.wekker;
   const b = i.stand;
-  if (!b || b.status === "besloten") return null;
+  if (!b) return null;
   const zaak = w.zaak;
+
+  if (w.naam === "dwangsom-max") {
+    // Na 14 + 42 dagen loopt de dwangsom niet verder op (art. 4:17 lid 2): vaststellen,
+    // ook als er nog steeds geen beslissing is.
+    if (b.dwangsom) return null;
+    return { handelingen: [{ type: P + "bezwaar.dwangsom-vastgesteld", subject: zaak, data: {} }] };
+  }
+  if (!["in-behandeling", "onvolledig", "termijn-verstreken"].includes(b.status)) return null;
 
   if (w.naam === "beslistermijn-bijna") {
     const tekst = `Over een week (${leesbaar(b.termijnEinde)}) verstrijkt de beslistermijn van bezwaar ${zaak}. ` +

@@ -3,7 +3,7 @@
 //! A profile says what there is and who may do what. A module says what happens: it
 //! has up to three hooks, each JSON in, JSON out:
 //!
-//! - `beslis(handeling)`: a handeling comes in (`bezwaar.ingediend`); the module checks
+//! - `verwerk(handeling)`: a handeling comes in (`bezwaar.ingediend`); the module checks
 //!   it and returns the commits, or `{ "weiger": "reden" }`.
 //! - `reageer(event)`: something happened; the module returns new handelingen (send a
 //!   bericht, start a taak).
@@ -43,8 +43,8 @@ pub struct Manifest {
     pub title: Option<String>,
     /// The profile whose handelingen this module decides on.
     pub profile: Option<String>,
-    /// Handelingen (CloudEvent types) that go through `beslis`.
-    pub beslist: Vec<String>,
+    /// Handelingen (CloudEvent types) that go through `verwerk`.
+    pub verwerkt: Vec<String>,
     /// Event types (or prefixes ending in `.`) that go to `reageer`.
     pub reageert: Vec<String>,
     /// The type of the module's wekkers; `None` if it has none.
@@ -73,7 +73,7 @@ impl Manifest {
             version: s("version").unwrap_or_else(|| "0.0.0".into()),
             title: s("title"),
             profile: s("profile"),
-            beslist: list("beslist"),
+            verwerkt: list("verwerkt"),
             reageert: list("reageert"),
             wekker_type: raw["wekkers"]["type"].as_str().map(String::from),
             wekker_afgegaan: raw["wekkers"]["afgegaan"].as_str().map(String::from),
@@ -217,7 +217,8 @@ impl ModuleHost {
 
     /// The module that decides on this handeling, if any.
     pub fn decider(&self, ty: &str) -> Option<&Manifest> {
-        self.manifests().find(|m| m.beslist.iter().any(|b| b == ty))
+        self.manifests()
+            .find(|m| m.verwerkt.iter().any(|b| b == ty))
     }
 
     /// Run one hook. `nu` is the module's clock. `Ok(Value::Null)` when the module has
@@ -239,10 +240,12 @@ impl ModuleHost {
         };
         let request = json!({ "source": m.source, "hook": hook, "input": input });
         let stdout = MemoryOutputPipe::new(self.limits.output_bytes);
+        let stderr = MemoryOutputPipe::new(16 * 1024);
         let since_epoch = Duration::from_millis(nu.timestamp_millis().max(0) as u64);
         let wasi = WasiCtxBuilder::new()
             .stdin(MemoryInputPipe::new(request.to_string()))
             .stdout(stdout.clone())
+            .stderr(stderr.clone())
             .wall_clock(FixedClock(since_epoch))
             .monotonic_clock(FixedClock(since_epoch))
             .secure_random(wasmtime_wasi::Deterministic::new(vec![42; 32]))
@@ -270,8 +273,15 @@ impl ModuleHost {
                 .is_some_and(|x| x.0 == 0);
             if !exited {
                 let out_of_fuel = store.get_fuel().map(|f| f == 0).unwrap_or(false);
+                // A panic in the engine leaves its message on stderr; the trap itself
+                // says only where it happened.
+                let said = String::from_utf8_lossy(&stderr.contents())
+                    .trim()
+                    .to_string();
                 return Err(fail(if out_of_fuel {
                     "took too long (fuel used up)".into()
+                } else if !said.is_empty() {
+                    format!("engine crashed: {said}")
                 } else {
                     format!("{e:#}")
                 }));

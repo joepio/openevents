@@ -1,5 +1,5 @@
 //! Modules in the server (docs/modules.md): every handeling a module decides on goes
-//! through its `beslis`; what happens goes to `reageer`; wekkers that are due go to
+//! through its `verwerk`; what happens goes to `reageer`; wekkers that are due go to
 //! `wekker`. The module's answers are handelingen like any other: the profile's rules
 //! still apply, and everything ends up in the log.
 
@@ -10,7 +10,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::{DateTime, SecondsFormat, Utc};
-use openevents_core::{Actor, QueryRequest, RegisterError, SubmitOk};
+use openevents_core::{Actor, QueryRequest, RegisterError, StoredEvent, SubmitOk};
 use openevents_modules::{Manifest, ModuleError, ModuleHost};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -110,7 +110,7 @@ impl SubmitError {
     }
 }
 
-/// Submit an event; a handeling that a module decides on goes through its `beslis`
+/// Submit an event; a handeling that a module decides on goes through its `verwerk`
 /// first. The module gets the handeling, who does it, the current state of the subject
 /// and the time; it answers with the commits (`{ "commits": [...] }`), a refusal
 /// (`{ "weiger": "..." }`) or nothing (then the event goes in as it is).
@@ -130,7 +130,7 @@ pub async fn submit(
                 "stand": state_of(state, &subject),
                 "nu": iso(nu),
             });
-            let out = call(host, &m.id, "beslis", input, nu)
+            let out = call(host, &m.id, "verwerk", input, nu)
                 .await
                 .map_err(SubmitError::Module)?;
             if let Some(reden) = out["weiger"].as_str() {
@@ -190,26 +190,76 @@ async fn act(state: &AppState, m: &Manifest, out: &Value, cause: &str, nu: DateT
     }
 }
 
-/// Follow the register and give each event to the modules that react to it. Not the
-/// module's own events: that is how loops start.
+/// How deep a chain of reactions may go: a module may react to what it did itself (the
+/// dwangsom after a beslissing), but not forever.
+const MAX_DEPTH: usize = 3;
+
+/// One handeling as the module sent it: the events of one transaction (one per commit,
+/// each with its own subject) put back together, with the handeling's own id and subject
+/// and all commits in `data.commits`.
+fn handeling_of(group: &[Arc<StoredEvent>]) -> Value {
+    let first = &group[0].event;
+    if group.len() == 1 && first.get("transactionid").is_none() {
+        let mut ev = first.clone();
+        ev["data"] = json!({ "commits": [first["data"].clone()] });
+        return ev;
+    }
+    let mut ev = first.clone();
+    if let Some(o) = ev.as_object_mut() {
+        o.remove("sequence");
+        o.remove("sequencetype");
+    }
+    ev["id"] = first["transactionid"].clone();
+    if let Some(s) = first["transactionsubject"].as_str() {
+        ev["subject"] = json!(s);
+    }
+    ev["data"] =
+        json!({ "commits": group.iter().map(|s| s.event["data"].clone()).collect::<Vec<_>>() });
+    ev
+}
+
+/// Follow the register and give each handeling to the modules that react to it, once,
+/// with all its commits. A module's own handelingen count too, up to [`MAX_DEPTH`].
 pub async fn run_reactions(state: AppState) {
     let Some(host) = state.modules.clone() else {
         return;
     };
     let mut rx = state.register.subscribe();
+    let mut next: Option<Arc<StoredEvent>> = None;
     loop {
-        let stored = match rx.recv().await {
-            Ok(s) => s,
-            Err(RecvError::Lagged(n)) => {
-                tracing::warn!("modules: {n} events missed (too busy)");
-                continue;
-            }
-            Err(RecvError::Closed) => return,
+        let first = match next.take() {
+            Some(e) => e,
+            None => match rx.recv().await {
+                Ok(s) => s,
+                Err(RecvError::Lagged(n)) => {
+                    tracing::warn!("modules: {n} events missed (too busy)");
+                    continue;
+                }
+                Err(RecvError::Closed) => return,
+            },
         };
-        let ev = &stored.event;
+        // The events of one transaction are sent together, so the rest is already here.
+        let mut group = vec![first.clone()];
+        if let Some(tx) = first.event["transactionid"].as_str() {
+            loop {
+                match rx.try_recv() {
+                    Ok(e) if e.event["transactionid"].as_str() == Some(tx) => group.push(e),
+                    Ok(e) => {
+                        next = Some(e);
+                        break;
+                    }
+                    Err(_) => break,
+                }
+            }
+        }
+        let ev = handeling_of(&group);
         let ty = ev["type"].as_str().unwrap_or("");
         for m in host.manifests().filter(|m| m.reacts_to(ty)) {
-            if ev["source"].as_str() == Some(m.source().as_str()) {
+            let id = ev["id"].as_str().unwrap_or("?");
+            let own = format!("{}:", m.id);
+            let depth = id.split_inclusive(':').take_while(|p| *p == own).count();
+            if depth >= MAX_DEPTH {
+                tracing::warn!("module {}: reactions go too deep at {id}", m.id);
                 continue;
             }
             let nu = ev["time"]
@@ -217,13 +267,10 @@ pub async fn run_reactions(state: AppState) {
                 .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
                 .map(|t| t.with_timezone(&Utc))
                 .unwrap_or_else(Utc::now);
-            let input =
-                json!({ "event": ev, "stand": state_of(&state, &stored.subject), "nu": iso(nu) });
+            let subject = ev["subject"].as_str().unwrap_or(&first.subject);
+            let input = json!({ "event": ev, "stand": state_of(&state, subject), "nu": iso(nu) });
             match call(&host, &m.id, "reageer", input, nu).await {
-                Ok(out) => {
-                    let cause = ev["id"].as_str().unwrap_or("?").to_string();
-                    act(&state, m, &out, &cause, nu).await;
-                }
+                Ok(out) => act(&state, m, &out, id, nu).await,
                 Err(e) => tracing::warn!("{e}"),
             }
         }

@@ -1,6 +1,6 @@
 [package]
 name = "openevents-modules"
-description = "Modulehost for OpenEvents: domain logic per zaaktype in a WASM sandbox (beslis, reageer, wekker)"
+description = "Modulehost for OpenEvents: domain logic per zaaktype in a WASM sandbox (verwerk, reageer, wekker)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

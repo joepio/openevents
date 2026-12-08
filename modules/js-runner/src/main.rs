@@ -4,7 +4,7 @@
 //! no files, no network and a clock that the host sets. Reads one JSON object on stdin:
 //!
 //! ```json
-//! { "source": "function beslis(input) { ... }", "hook": "beslis", "input": { ... } }
+//! { "source": "function verwerk(input) { ... }", "hook": "verwerk", "input": { ... } }
 //! ```
 //!
 //! evaluates the source as a script, calls the global function named `hook` with
@@ -36,7 +36,27 @@ fn run(req: &serde_json::Value) -> Result<serde_json::Value, String> {
     if out.is_undefined() {
         return Ok(serde_json::Value::Null);
     }
-    out.to_json(&mut ctx).map_err(|e| e.to_string())
+    // Through JSON.stringify, as a module author expects: a field that is undefined
+    // is left out (boa's own to_json panics on it).
+    let json = ctx
+        .global_object()
+        .get(js_string!("JSON"), &mut ctx)
+        .map_err(|e| e.to_string())?;
+    let stringify = json
+        .as_object()
+        .ok_or("JSON ontbreekt")?
+        .get(js_string!("stringify"), &mut ctx)
+        .map_err(|e| e.to_string())?;
+    let text = stringify
+        .as_callable()
+        .ok_or("JSON.stringify ontbreekt")?
+        .call(&json, &[out], &mut ctx)
+        .map_err(|e| e.to_string())?;
+    let text = text
+        .as_string()
+        .ok_or("uitkomst is geen JSON")?
+        .to_std_string_escaped();
+    serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 
 fn main() {

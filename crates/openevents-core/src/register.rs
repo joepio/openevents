@@ -1719,6 +1719,11 @@ impl Register {
                 o.remove("data");
                 if many {
                     o.insert("transactionid".into(), json!(id));
+                    // What the handeling as a whole is about; each event's own subject
+                    // is the resource its commit touches.
+                    if let Some(subject) = envelope["subject"].as_str() {
+                        o.insert("transactionsubject".into(), json!(subject));
+                    }
                 }
             }
             event["id"] = json!(commit_id);

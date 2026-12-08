@@ -1,6 +1,6 @@
 //! A bezwaarprocedure from start to finish, with the bezwaar module (examples/modules)
 //! in the WASM sandbox: termijnen, herstel, horen, verdagen, a deadline that passes,
-//! the beslissing, and the berichten the module sends.
+//! several besluiten in one zaak (beslissing op bezwaar, dwangsom, nieuw besluit, a\n//! second beslissing after vernietiging), and the berichten the module sends.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -117,8 +117,27 @@ async fn bericht(app: &Router, token: &str, soort: &str) -> Value {
     panic!("no bericht {soort}");
 }
 
+async fn besluit(app: &Router, token: &str, n: u32) -> Value {
+    for _ in 0..100 {
+        let (s, v) = call(
+            app,
+            "GET",
+            &format!("/subjects/{}", enc(&format!("{BZ}/besluit/{n}"))),
+            token,
+            None,
+        )
+        .await;
+        if s == StatusCode::OK {
+            return v;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("no besluit {n}");
+}
+
 #[tokio::test]
 async fn bezwaar_from_start_to_finish() {
+    let _ = tracing_subscriber::fmt().with_test_writer().try_init();
     let state = state();
     tokio::spawn(openevents_server::modules::run_reactions(state.clone()));
     let app = router(state);
@@ -304,7 +323,20 @@ async fn bezwaar_from_start_to_finish() {
     .await;
     assert_eq!(v["afgegaan"], json!([]));
 
-    // Jan ziet af van horen; Bram beslist, te laat maar gegrond.
+    // Te laat: Jan stelt in gebreke (art. 4:17), een maand geleden ontvangen.
+    let ingebreke = (Utc::now() - Days::days(30)).format("%Y-%m-%d").to_string();
+    let (s, v) = handeling(&app, KAREL, "in-gebreke-gesteld", json!({})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    let (s, v) = handeling(
+        &app,
+        JAN,
+        "in-gebreke-gesteld",
+        json!({ "ontvangen": ingebreke }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+
+    // Jan ziet af van horen; Bram beslist, te laat maar gegrond. Nog geen nieuw besluit.
     let (s, v) = handeling(&app, JAN, "afgezien-van-horen", json!({})).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let (s, v) = handeling(
@@ -316,16 +348,146 @@ async fn bezwaar_from_start_to_finish() {
     .await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     let b = bezwaar(&app).await;
-    assert_eq!(b["status"], json!("besloten"));
-    assert_eq!(b["beslissing"]["uitkomst"], json!("gegrond"));
-    let beslissing = bericht(&app, JAN, "beslissing").await;
+    assert_eq!(b["status"], json!("nieuw-besluit-nodig"));
+    assert_eq!(b["beslissingOpBezwaar"], json!(format!("{BZ}/besluit/1")));
+    let b1 = besluit(&app, JAN, 1).await;
+    assert_eq!(b1["soort"], json!("beslissing-op-bezwaar"));
+    assert_eq!(b1["uitkomst"], json!("gegrond"));
+    assert_eq!(b1["binnenTermijn"], json!(true));
+    let beslissing = bericht(&app, JAN, "beslissing-1").await;
     assert!(
         beslissing["tekst"]
             .as_str()
             .unwrap()
-            .contains("We herroepen het besluit")
-            || beslissing["tekst"].as_str().unwrap().contains("herroepen")
+            .contains("we herroepen het besluit"),
+        "{beslissing}"
     );
+
+    // Tweede besluit, vanzelf: de dwangsom (art. 4:18), uitgerekend door de module.
+    // Twee weken na de ingebrekestelling, dan 16 dagen en een deel: 17 dagen,
+    // 14 x 23 + 3 x 35 euro.
+    let ds = bericht(&app, JAN, "dwangsom").await;
+    let b2 = besluit(&app, JAN, 2).await;
+    assert_eq!(b2["soort"], json!("dwangsom"));
+    assert_eq!(b2["dagen"], json!(17), "{b2}");
+    assert_eq!(b2["bedrag"].as_f64(), Some(427.0), "{b2}");
+    assert!(ds["tekst"].as_str().unwrap().contains("427 euro"), "{ds}");
+    let (s, _) = handeling(&app, BRAM, "dwangsom-vastgesteld", json!({})).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "only once");
+
+    // Nog een keer beslissen op bezwaar kan niet; wel het nieuwe besluit (art. 7:11).
+    let (s, v) = handeling(
+        &app,
+        BRAM,
+        "besloten",
+        json!({ "uitkomst": "ongegrond", "motivering": "Toch niet." }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    let (s, v) = handeling(
+        &app,
+        BRAM,
+        "nieuw-besluit-genomen",
+        json!({ "inhoud": "Vergunning voor de dakkapel verleend.", "motivering": "Past binnen het plan." }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let b3 = besluit(&app, JAN, 3).await;
+    assert_eq!(b3["soort"], json!("nieuw-besluit"));
+    assert_eq!(b3["vervangt"], json!("VG-2026-000001"));
+    assert_eq!(b3["opGrondVan"], json!(format!("{BZ}/besluit/1")));
+    assert_eq!(bezwaar(&app).await["status"], json!("besloten"));
+    bericht(&app, JAN, "nieuw-besluit-3").await;
+
+    // Een buurman gaat in beroep; de rechter vernietigt de beslissing op bezwaar. Het
+    // bezwaar ligt weer open, met een nieuwe termijn en weer wekkers.
+    let (s, _) = handeling(&app, JAN, "vernietigd", json!({ "uitspraak": "x" })).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "the profile: only staff");
+    let (s, v) = handeling(
+        &app,
+        BRAM,
+        "vernietigd",
+        json!({ "uitspraak": "ECLI:NL:RBMNE:2027:123" }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let b = bezwaar(&app).await;
+    assert_eq!(b["status"], json!("in-behandeling"));
+    assert_eq!(besluit(&app, JAN, 1).await["status"], json!("vernietigd"));
+    let (_, w) = call(
+        &app,
+        "GET",
+        &format!("/subjects/{}", enc(&format!("{BZ}/wekker/beslistermijn"))),
+        BRAM,
+        None,
+    )
+    .await;
+    assert_eq!(w["status"], json!("gepland"));
+    assert_eq!(w["op"], b["termijnEinde"]);
+
+    // Opnieuw beslissen: deels gegrond, met per grond een oordeel, en meteen het
+    // nieuwe besluit. Twee besluiten in één handeling.
+    let (s, v) = handeling(
+        &app,
+        BRAM,
+        "besloten",
+        json!({ "uitkomst": "deels-gegrond", "motivering": "Zie de oordelen." }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(v["detail"].as_str().unwrap().contains("per grond"), "{v}");
+    let (s, v) = handeling(
+        &app,
+        BRAM,
+        "besloten",
+        json!({
+            "uitkomst": "deels-gegrond",
+            "motivering": "De dakkapel mag, de hoogte niet.",
+            "oordelen": [
+                { "grond": "dakkapel past in het plan", "oordeel": "gegrond" },
+                { "grond": "hoogte 3 meter", "oordeel": "ongegrond" }
+            ],
+            "nieuwBesluit": "Vergunning voor een dakkapel van hoogstens 2 meter."
+        }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let b = bezwaar(&app).await;
+    assert_eq!(b["status"], json!("besloten"));
+    assert_eq!(b["aantalBesluiten"], json!(5));
+    let b4 = besluit(&app, JAN, 4).await;
+    assert_eq!(b4["vervangt"], json!(format!("{BZ}/besluit/1")));
+    assert_eq!(b4["uitkomst"], json!("deels-gegrond"));
+    assert_eq!(besluit(&app, JAN, 5).await["soort"], json!("nieuw-besluit"));
+    let opnieuw = bericht(&app, JAN, "beslissing-4").await;
+    assert!(
+        opnieuw["tekst"]
+            .as_str()
+            .unwrap()
+            .contains("opnieuw beslist"),
+        "{opnieuw}"
+    );
+
+    // All besluiten of the zaak, as Jan sees them: a query, no list on the zaak.
+    let (s, v) = call(
+        &app,
+        "POST",
+        "/query",
+        JAN,
+        Some(json!({ "type": format!("{P}.besluit"), "filter": format!("zaak = '{BZ}'") })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["results"].as_array().unwrap().len(), 5, "{v}");
+    let (_, v) = call(
+        &app,
+        "POST",
+        "/query",
+        KAREL,
+        Some(json!({ "type": format!("{P}.besluit"), "filter": format!("zaak = '{BZ}'") })),
+    )
+    .await;
+    assert_eq!(v["results"].as_array().map(|r| r.len()), Some(0), "{v}");
 
     // Everything the module did is in the log, as the module.
     let (_, evs) = call(

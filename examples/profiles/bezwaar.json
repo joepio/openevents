@@ -1,6 +1,6 @@
 {
   "id": "nl.vng.bezwaar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Bezwaar (Awb hoofdstuk 6 en 7)",
   "description": "Het contract van een bezwaarprocedure: wat er is en wie wat mag. Wat er gebeurt (termijnen, horen, verdagen, berichten) staat in de module examples/modules/bezwaar (docs/modules.md).",
   "personas": [
@@ -50,6 +50,7 @@
               "onvolledig",
               "in-behandeling",
               "termijn-verstreken",
+              "nieuw-besluit-nodig",
               "besloten"
             ]
           },
@@ -68,14 +69,43 @@
           "horen": {
             "type": "object"
           },
-          "beslissing": {
-            "type": "object"
-          },
           "team": {
             "type": "string"
           },
           "wekkers": {
             "type": "array"
+          },
+          "aantalBesluiten": {
+            "type": "integer"
+          },
+          "beslissingOpBezwaar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "het geldende besluit van soort beslissing-op-bezwaar"
+          },
+          "vernietigd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "de vernietigde beslissing die de volgende vervangt"
+          },
+          "beslistOp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "teLaat": {
+            "type": "boolean"
+          },
+          "ingebrekestelling": {
+            "type": "string"
+          },
+          "dwangsom": {
+            "type": "string"
           }
         }
       },
@@ -92,6 +122,118 @@
         "write": "indiener = actor() OR actor('rol') IN ('medewerker', 'systeem')",
         "mine": "indiener = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "nl.vng.bezwaar.besluit": {
+      "title": "Besluit",
+      "description": "Een besluit in een bezwaarzaak. Een zaak kan er meerdere hebben: beslissing op bezwaar, nieuw besluit na herroeping (art. 7:11), dwangsombeschikking (art. 4:18), een nieuwe beslissing na vernietiging.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "voor",
+          "nummer",
+          "soort",
+          "status",
+          "datum"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "nummer": {
+            "type": "integer"
+          },
+          "soort": {
+            "enum": [
+              "beslissing-op-bezwaar",
+              "nieuw-besluit",
+              "dwangsom"
+            ]
+          },
+          "uitkomst": {
+            "enum": [
+              "gegrond",
+              "deels-gegrond",
+              "ongegrond",
+              "niet-ontvankelijk"
+            ]
+          },
+          "oordelen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "grond",
+                "oordeel"
+              ],
+              "properties": {
+                "grond": {
+                  "type": "string"
+                },
+                "oordeel": {
+                  "enum": [
+                    "gegrond",
+                    "ongegrond"
+                  ]
+                }
+              }
+            }
+          },
+          "inhoud": {
+            "type": "string"
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "vervangt": {
+            "type": "string"
+          },
+          "opGrondVan": {
+            "type": "string"
+          },
+          "dagen": {
+            "type": "integer"
+          },
+          "bedrag": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "geldig",
+              "vernietigd"
+            ]
+          },
+          "vernietigdBij": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "binnenTermijn": {
+            "type": "boolean"
+          }
+        }
+      },
+      "queryable": [
+        "zaak",
+        "voor",
+        "soort",
+        "status",
+        "uitkomst",
+        "datum"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "rules": {
+        "read": "voor = actor() OR actor('rol') IN ('medewerker', 'systeem') OR actor('rol') = 'kcc'",
+        "create": "actor('rol') IN ('medewerker', 'systeem')",
+        "write": "actor('rol') IN ('medewerker', 'systeem')",
+        "mine": "voor = actor()"
       }
     },
     "nl.vng.bezwaar.bericht": {
@@ -236,6 +378,76 @@
       "commits": [
         {
           "type": "nl.vng.bezwaar.bezwaar",
+          "op": "update",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        },
+        {
+          "type": "nl.vng.bezwaar.wekker",
+          "op": "update",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        },
+        {
+          "type": "nl.vng.bezwaar.besluit",
+          "op": "create",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        }
+      ]
+    },
+    "nl.vng.bezwaar.bezwaar.nieuw-besluit-genomen": {
+      "title": "Nieuw besluit nemen na herroeping",
+      "commits": [
+        {
+          "type": "nl.vng.bezwaar.bezwaar",
+          "op": "update",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        },
+        {
+          "type": "nl.vng.bezwaar.besluit",
+          "op": "create",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        }
+      ]
+    },
+    "nl.vng.bezwaar.bezwaar.in-gebreke-gesteld": {
+      "title": "In gebreke stellen",
+      "commits": [
+        {
+          "type": "nl.vng.bezwaar.bezwaar",
+          "op": "update",
+          "rule": "indiener = actor() OR actor('rol') IN ('medewerker', 'kcc', 'systeem')"
+        },
+        {
+          "type": "nl.vng.bezwaar.wekker",
+          "op": "create",
+          "rule": "actor('rol') IN ('inwoner', 'medewerker', 'kcc', 'systeem')"
+        }
+      ]
+    },
+    "nl.vng.bezwaar.bezwaar.dwangsom-vastgesteld": {
+      "title": "Dwangsom vaststellen",
+      "commits": [
+        {
+          "type": "nl.vng.bezwaar.bezwaar",
+          "op": "update",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        },
+        {
+          "type": "nl.vng.bezwaar.besluit",
+          "op": "create",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        }
+      ]
+    },
+    "nl.vng.bezwaar.bezwaar.vernietigd": {
+      "title": "Vernietiging door de rechter vastleggen",
+      "commits": [
+        {
+          "type": "nl.vng.bezwaar.bezwaar",
+          "op": "update",
+          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+        },
+        {
+          "type": "nl.vng.bezwaar.besluit",
           "op": "update",
           "rule": "actor('rol') IN ('medewerker', 'systeem')"
         },
