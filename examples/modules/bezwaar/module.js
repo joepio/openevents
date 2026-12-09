@@ -15,32 +15,17 @@
 const P = "nl.vng.bezwaar.";
 const DAG = 86400000;
 
-const plusDagen = (iso, n) => new Date(new Date(iso).getTime() + n * DAG).toISOString();
-const plusWeken = (iso, n) => plusDagen(iso, 7 * n);
-const datum = (iso) => iso.slice(0, 10);
-const leesbaar = (iso) => {
-  const d = new Date(iso);
-  const maanden = ["januari", "februari", "maart", "april", "mei", "juni", "juli",
-    "augustus", "september", "oktober", "november", "december"];
-  return `${d.getUTCDate()} ${maanden[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-};
+const plusDagen = tijd.dagen;
+const plusWeken = tijd.weken;
+const datum = tijd.datum;
+const leesbaar = tijd.leesbaar;
 
-// ---------- wekkers ----------
-// Een wekker is een gewone resource (type nl.vng.bezwaar.wekker): zichtbaar, in de
-// audit trail, en hij overleeft een herstart. Zijn id volgt uit de zaak en zijn naam.
-
-const wekkerId = (zaak, naam) => `${zaak}/wekker/${naam}`;
-const zetWekker = (zaak, naam, op) => ({
-  resourceId: wekkerId(zaak, naam), type: P + "wekker",
-  resourceData: { zaak, naam, op, status: "gepland" },
-});
-const verzetWekker = (zaak, naam, op) => ({
-  resourceId: wekkerId(zaak, naam), type: P + "wekker", patch: { op, status: "gepland" },
-});
-const annuleer = (zaak, naam) => ({
-  resourceId: wekkerId(zaak, naam), type: P + "wekker", patch: { status: "geannuleerd" },
-});
-const wijzig = (zaak, patch) => ({ resourceId: zaak, type: P + "bezwaar", patch });
+// Wekkers, berichten en taken komen uit de standaardbibliotheek (prelude.js): het
+// basisprofiel openevents.basis heeft de types, de host laat wekkers afgaan.
+const zetWekker = wekkers.zet;
+const verzetWekker = wekkers.verzet;
+const annuleer = wekkers.annuleer;
+const zaakWijzig = (zaak, patch) => wijzig(zaak, patch);
 
 // ---------- besluiten ----------
 // Een zaak kan meerdere besluiten hebben: de beslissing op bezwaar, een nieuw besluit
@@ -97,7 +82,16 @@ function verwerk(i) {
     if (!volledig) {
       wekkers.push("herstel");
       commits.push(zetWekker(zaak, "herstel", plusWeken(nu, 2)));
+      commits.push(taak.open(zaak, "gronden", {
+        titel: "Vul de gronden van uw bezwaar aan", voor: i.actor.id,
+        handeling: P + "bezwaar.gronden-aangevuld", deadline: plusWeken(nu, 2),
+      }, nu));
     }
+    // De werkvoorraad van het team: een taak die naar de beslissing wijst.
+    commits.push(taak.open(zaak, "behandelen", {
+      titel: "Bezwaar behandelen en beslissen", team: "bezwaar",
+      handeling: P + "bezwaar.besloten", deadline: termijnEinde,
+    }, nu));
     commits.unshift({
       resourceId: zaak, type: P + "bezwaar",
       resourceData: {
@@ -120,8 +114,9 @@ function verwerk(i) {
     if (b.status !== "onvolledig") return { weiger: "Er hoeft niets aangevuld te worden." };
     if (!(d.gronden || "").trim()) return { weiger: "De gronden zijn leeg." };
     return { commits: [
-      wijzig(zaak, { gronden: d.gronden, status: "in-behandeling", herstelTot: null }),
+      zaakWijzig(zaak, { gronden: d.gronden, status: "in-behandeling", herstelTot: null }),
       annuleer(zaak, "herstel"),
+      taak.klaar(zaak, "gronden", nu),
     ] };
   }
 
@@ -131,18 +126,18 @@ function verwerk(i) {
     if (d.datum <= nu) return { weiger: "Een hoorzitting plan je in de toekomst." };
     if (d.datum > b.termijnEinde)
       return { weiger: `De hoorzitting valt na de beslistermijn (${leesbaar(b.termijnEinde)}). Verdaag eerst.` };
-    return { commits: [wijzig(zaak, { horen: { status: "gepland", datum: d.datum, locatie: d.locatie || null } })] };
+    return { commits: [zaakWijzig(zaak, { horen: { status: "gepland", datum: d.datum, locatie: d.locatie || null } })] };
   }
 
   if (soort === "gehoord") {
     if (b.horen.status !== "gepland") return { weiger: "Er is geen hoorzitting gepland." };
-    return { commits: [wijzig(zaak, { horen: { ...b.horen, status: "gehouden", verslag: d.verslag || "" } })] };
+    return { commits: [zaakWijzig(zaak, { horen: { ...b.horen, status: "gehouden", verslag: d.verslag || "" } })] };
   }
 
   if (soort === "afgezien-van-horen") {
     if (!open) return { weiger: "Er is al beslist." };
     // Art. 7:3 onder c: de indiener ziet af. Een medewerker legt het vast namens hem.
-    return { commits: [wijzig(zaak, { horen: { status: "afgezien", door: i.actor.id } })] };
+    return { commits: [zaakWijzig(zaak, { horen: { status: "afgezien", door: i.actor.id } })] };
   }
 
   if (soort === "verdaagd") {
@@ -154,7 +149,7 @@ function verwerk(i) {
     if (!d.reden) return { weiger: "Waarom wordt er verdaagd? (reden ontbreekt)" };
     const termijnEinde = plusWeken(b.termijnEinde, 6);
     return { commits: [
-      wijzig(zaak, { termijnEinde, verdaagd: true, verdagingsreden: d.reden }),
+      zaakWijzig(zaak, { termijnEinde, verdaagd: true, verdagingsreden: d.reden }),
       verzetWekker(zaak, "beslistermijn-bijna", plusDagen(termijnEinde, -7)),
       verzetWekker(zaak, "beslistermijn", termijnEinde),
     ] };
@@ -202,10 +197,12 @@ function verwerk(i) {
         status = "nieuw-besluit-nodig";
       }
     }
-    commits.push(wijzig(zaak, {
+    commits.push(zaakWijzig(zaak, {
       status, aantalBesluiten: aantal, beslissingOpBezwaar: bob, beslistOp: nu, vernietigd: null, wekkers: [],
     }));
     for (const w of b.wekkers || []) commits.push(annuleer(zaak, w));
+    commits.push(taak.klaar(zaak, "behandelen", nu));
+    if (b.status === "onvolledig") commits.push(taak.vervalt(zaak, "gronden"));
     return { commits };
   }
 
@@ -220,7 +217,7 @@ function verwerk(i) {
         soort: "nieuw-besluit", inhoud: d.inhoud, motivering: d.motivering,
         vervangt: b.besluit, opGrondVan: b.beslissingOpBezwaar, datum: nu,
       }),
-      wijzig(zaak, { status: "besloten", aantalBesluiten: n }),
+      zaakWijzig(zaak, { status: "besloten", aantalBesluiten: n }),
     ] };
   }
 
@@ -234,7 +231,7 @@ function verwerk(i) {
     const ontvangen = d.ontvangen || nu;
     const max = plusDagen(ontvangen, 14 + 42);
     return { commits: [
-      wijzig(zaak, { ingebrekestelling: ontvangen, wekkers: [...(b.wekkers || []), "dwangsom-max"] }),
+      zaakWijzig(zaak, { ingebrekestelling: ontvangen, wekkers: [...(b.wekkers || []), "dwangsom-max"] }),
       zetWekker(zaak, "dwangsom-max", max),
     ] };
   }
@@ -253,7 +250,7 @@ function verwerk(i) {
           ? `Ingebrekestelling ontvangen op ${leesbaar(b.ingebrekestelling)}; ${dagen} dagen te laat na de twee weken van art. 4:17 lid 1.`
           : "Binnen twee weken na de ingebrekestelling beslist: geen dwangsom verschuldigd.",
       }),
-      wijzig(zaak, { dwangsom: besluitId(zaak, n), aantalBesluiten: n }),
+      zaakWijzig(zaak, { dwangsom: besluitId(zaak, n), aantalBesluiten: n }),
     ] };
   }
 
@@ -266,33 +263,25 @@ function verwerk(i) {
     if (termijnEinde <= nu) return { weiger: "De nieuwe termijn ligt in het verleden." };
     return { commits: [
       { resourceId: b.beslissingOpBezwaar, type: P + "besluit", patch: { status: "vernietigd", vernietigdBij: d.uitspraak } },
-      wijzig(zaak, {
+      zaakWijzig(zaak, {
         status: "in-behandeling", vernietigd: b.beslissingOpBezwaar, beslissingOpBezwaar: null,
         beslistOp: null, termijnEinde, wekkers: ["beslistermijn-bijna", "beslistermijn"],
       }),
       verzetWekker(zaak, "beslistermijn-bijna", plusDagen(termijnEinde, -7)),
       verzetWekker(zaak, "beslistermijn", termijnEinde),
+      wijzig(taak.id(zaak, "behandelen"), { status: "open", deadline: termijnEinde, afgerond: null }),
     ] };
   }
 
   if (soort === "termijn-verstreken") {
     if (!open) return { weiger: "Er is al beslist." };
-    return { commits: [wijzig(zaak, { status: "termijn-verstreken", teLaat: true })] };
+    return { commits: [zaakWijzig(zaak, { status: "termijn-verstreken", teLaat: true })] };
   }
 
   return { weiger: `Onbekende handeling ${h.type}.` };
 }
 
 // ---------- reageer: berichten ----------
-
-function bericht(zaak, soort, aan, onderwerp, tekst, nu) {
-  const id = `${zaak}/bericht/${soort}`;
-  return {
-    type: P + "bericht.verstuurd", subject: id,
-    data: { commits: [{ resourceId: id, type: P + "bericht",
-      resourceData: { aan, zaak, soort, onderwerp, tekst, verstuurd: nu } }] },
-  };
-}
 
 const besluitenIn = (e) => ((e.data || {}).commits || [])
   .filter((c) => c.type === P + "besluit" && c.resourceData).map((c) => c.resourceData);
@@ -316,18 +305,18 @@ function reageer(i) {
     if (b.status === "onvolledig")
       tekst += `\n\nUw bezwaar bevat nog geen gronden: waarom bent u het niet eens met het besluit? ` +
         `Vul dat aan voor ${leesbaar(b.herstelTot)} (art. 6:6).`;
-    return { handelingen: [bericht(zaak, "ontvangstbevestiging", b.indiener, "Ontvangstbevestiging van uw bezwaar", tekst + groet, i.nu)] };
+    return { handelingen: [verstuur(zaak, "ontvangstbevestiging", b.indiener, "Ontvangstbevestiging van uw bezwaar", tekst + groet, i.nu)] };
   }
   if (soort === "hoorzitting-gepland") {
     const tekst = `Beste indiener,\n\nWe nodigen u uit voor een hoorzitting over uw bezwaar op ${leesbaar(b.horen.datum)}` +
       `${b.horen.locatie ? " in " + b.horen.locatie : ""}. Komt u liever niet, dan kunt u afzien van horen.`;
-    return { handelingen: [bericht(zaak, "uitnodiging-" + uniek, b.indiener, "Uitnodiging hoorzitting", tekst + groet, i.nu)] };
+    return { handelingen: [verstuur(zaak, "uitnodiging-" + uniek, b.indiener, "Uitnodiging hoorzitting", tekst + groet, i.nu)] };
   }
   if (soort === "verdaagd") {
     // Art. 7:10 lid 3: verdagen gebeurt schriftelijk.
     const tekst = `Beste indiener,\n\nWe hebben meer tijd nodig om te beslissen op uw bezwaar: ${b.verdagingsreden}. ` +
       `We beslissen nu uiterlijk op ${leesbaar(b.termijnEinde)}.`;
-    return { handelingen: [bericht(zaak, "verdaging", b.indiener, "We hebben meer tijd nodig", tekst + groet, i.nu)] };
+    return { handelingen: [verstuur(zaak, "verdaging", b.indiener, "We hebben meer tijd nodig", tekst + groet, i.nu)] };
   }
   if (soort === "besloten") {
     // De stand is na de handeling: de beslissing op bezwaar is het besluit waar
@@ -348,7 +337,7 @@ function reageer(i) {
     if (nieuw) tekst += `\n\nIn plaats van het oude besluit nemen we dit nieuwe besluit: ${nieuw.inhoud}`;
     else if (b.status === "nieuw-besluit-nodig") tekst += "\n\nWe nemen nog een nieuw besluit in plaats van het oude; daarover krijgt u apart bericht.";
     tekst += "\n\nBent u het hier niet mee eens, dan kunt u binnen zes weken in beroep bij de rechtbank.";
-    const handelingen = [bericht(zaak, `beslissing-${bob.nummer}`, b.indiener, "Beslissing op uw bezwaar", tekst + groet, i.nu)];
+    const handelingen = [verstuur(zaak, `beslissing-${bob.nummer}`, b.indiener, "Beslissing op uw bezwaar", tekst + groet, i.nu)];
     // Art. 4:18: was het bestuursorgaan in gebreke gesteld, dan volgt de dwangsom.
     if (b.ingebrekestelling && !b.dwangsom)
       handelingen.push({ type: P + "bezwaar.dwangsom-vastgesteld", subject: zaak, data: {} });
@@ -358,18 +347,18 @@ function reageer(i) {
     const nieuw = besluitenIn(e).find((x) => x.soort === "nieuw-besluit");
     const tekst = `Beste indiener,\n\nNa uw gegronde bezwaar nemen we een nieuw besluit in plaats van besluit ${b.besluit}:\n\n` +
       `${nieuw.inhoud}\n\n${nieuw.motivering}`;
-    return { handelingen: [bericht(zaak, `nieuw-besluit-${nieuw.nummer}`, b.indiener, "Nieuw besluit", tekst + groet, i.nu)] };
+    return { handelingen: [verstuur(zaak, `nieuw-besluit-${nieuw.nummer}`, b.indiener, "Nieuw besluit", tekst + groet, i.nu)] };
   }
   if (soort === "dwangsom-vastgesteld") {
     const ds = besluitenIn(e).find((x) => x.soort === "dwangsom");
     const tekst = `Beste indiener,\n\nOmdat we te laat beslisten op uw bezwaar, hebben we de dwangsom vastgesteld (art. 4:18 Awb): ` +
       `${ds.dagen} dagen, samen ${ds.bedrag} euro. ${ds.motivering}`;
-    return { handelingen: [bericht(zaak, "dwangsom", b.indiener, "Dwangsom bij niet tijdig beslissen", tekst + groet, i.nu)] };
+    return { handelingen: [verstuur(zaak, "dwangsom", b.indiener, "Dwangsom bij niet tijdig beslissen", tekst + groet, i.nu)] };
   }
   if (soort === "vernietigd") {
     const tekst = `Beste indiener,\n\nDe rechter heeft onze beslissing op uw bezwaar vernietigd. We beslissen opnieuw, ` +
       `uiterlijk op ${leesbaar(b.termijnEinde)}.`;
-    return { handelingen: [bericht(zaak, `opnieuw-beslissen-${uniek}`, b.indiener, "We beslissen opnieuw op uw bezwaar", tekst + groet, i.nu)] };
+    return { handelingen: [verstuur(zaak, `opnieuw-beslissen-${uniek}`, b.indiener, "We beslissen opnieuw op uw bezwaar", tekst + groet, i.nu)] };
   }
   return null;
 }
@@ -393,7 +382,7 @@ function wekker(i) {
   if (w.naam === "beslistermijn-bijna") {
     const tekst = `Over een week (${leesbaar(b.termijnEinde)}) verstrijkt de beslistermijn van bezwaar ${zaak}. ` +
       `Horen: ${b.horen.status}. ${b.verdaagd ? "Al verdaagd." : "Verdagen kan nog, met zes weken."}`;
-    return { handelingen: [bericht(zaak, "termijn-bijna", "team:bezwaar", "Beslistermijn verstrijkt over een week", tekst, i.nu)] };
+    return { handelingen: [verstuur(zaak, "termijn-bijna", "team:bezwaar", "Beslistermijn verstrijkt over een week", tekst, i.nu)] };
   }
   if (w.naam === "beslistermijn") {
     // Art. 4:17: na een ingebrekestelling en twee weken loopt een dwangsom.
@@ -402,13 +391,36 @@ function wekker(i) {
       "dan krijgt u een dwangsom (art. 4:17 Awb).\n\nMet vriendelijke groet,\nTeam Bezwaar, gemeente Demodam";
     return { handelingen: [
       { type: P + "bezwaar.termijn-verstreken", subject: zaak, data: {} },
-      bericht(zaak, "termijn-verstreken", b.indiener, "We zijn te laat met beslissen", tekst, i.nu),
+      verstuur(zaak, "termijn-verstreken", b.indiener, "We zijn te laat met beslissen", tekst, i.nu),
     ] };
   }
   if (w.naam === "herstel" && b.status === "onvolledig") {
     const tekst = `De indiener van bezwaar ${zaak} heeft de gronden niet aangevuld voor ${leesbaar(b.herstelTot)}. ` +
       "Het bezwaar kan nu niet-ontvankelijk worden verklaard (art. 6:6); horen is dan niet nodig (art. 7:3).";
-    return { handelingen: [bericht(zaak, "herstel-verlopen", "team:bezwaar", "Gronden niet aangevuld", tekst, i.nu)] };
+    return { handelingen: [verstuur(zaak, "herstel-verlopen", "team:bezwaar", "Gronden niet aangevuld", tekst, i.nu)] };
   }
   return null;
+}
+
+// ---------- mogelijk ----------
+// Welke handelingen passen nu bij de stand? Het profiel zegt wie; dit zegt wanneer.
+// Een portaal of werkvoorraad laat alleen deze knoppen zien (GET /handelingen).
+
+function mogelijk(i) {
+  const b = i.stand;
+  const h = (s) => P + "bezwaar." + s;
+  if (!b) return [h("ingediend")];
+  const uit = [];
+  const open = ["onvolledig", "in-behandeling", "termijn-verstreken"].includes(b.status);
+  if (b.status === "onvolledig") uit.push(h("gronden-aangevuld"));
+  if (open) {
+    uit.push(h("besloten"), h("afgezien-van-horen"));
+    if (b.horen.status === "gepland") uit.push(h("gehoord"));
+    else if (b.horen.status === "te-plannen") uit.push(h("hoorzitting-gepland"));
+    if (!b.verdaagd && b.status !== "termijn-verstreken") uit.push(h("verdaagd"));
+  }
+  if (b.status === "termijn-verstreken" && !b.ingebrekestelling) uit.push(h("in-gebreke-gesteld"));
+  if (b.status === "nieuw-besluit-nodig") uit.push(h("nieuw-besluit-genomen"));
+  if (b.beslissingOpBezwaar) uit.push(h("vernietigd"));
+  return uit;
 }

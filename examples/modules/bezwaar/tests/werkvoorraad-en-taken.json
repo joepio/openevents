@@ -1,0 +1,37 @@
+{
+  "naam": "Bezwaar zonder gronden: taak voor de indiener, werkvoorraad voor het team, knoppen per stand",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "karel": { "rol": "inwoner" },
+    "bram": { "rol": "medewerker", "team": "bezwaar" },
+    "femke": { "rol": "medewerker", "team": "vergunningen" }
+  },
+  "stappen": [
+    { "nu": "2027-01-11T09:00:00Z" },
+    { "start": "nl.vng.bezwaar", "door": "jan", "wel": ["bezwaar.ingediend"], "niet": ["bezwaar.besloten"] },
+    { "start": "nl.vng.bezwaar", "door": "bram", "niet": ["bezwaar.ingediend"] },
+    { "door": "jan", "doe": "nl.vng.bezwaar.bezwaar.ingediend", "subject": "urn:bz:1", "data": { "besluit": "VG-2026-1" }, "verwacht": "ongeldig" },
+    { "door": "jan", "doe": "nl.vng.bezwaar.bezwaar.ingediend", "subject": "urn:bz:1", "data": { "besluit": "VG-2026-1", "datumBesluit": "2027-01-04" } },
+    { "stand": "urn:bz:1", "door": "jan", "bevat": { "status": "onvolledig", "tijdig": true } },
+    { "stand": "urn:bz:1", "door": "karel", "verwacht": "onzichtbaar" },
+    { "query": { "type": "openevents.taak", "mine": true }, "door": "jan", "aantal": 1, "bevat": [ { "titel": "~gronden", "handeling": "nl.vng.bezwaar.bezwaar.gronden-aangevuld", "status": "open" } ] },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "bram", "aantal": 1, "bevat": [ { "team": "bezwaar" } ] },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "femke", "aantal": 0 },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "jan", "aantal": 1, "bevat": [ { "soort": "ontvangstbevestiging", "tekst": "~art. 6:6" } ] },
+    { "handelingen": "urn:bz:1", "door": "jan", "wel": ["gronden-aangevuld", "afgezien-van-horen"], "niet": ["besloten", "verdaagd"] },
+    { "handelingen": "urn:bz:1", "door": "bram", "wel": ["besloten", "hoorzitting-gepland", "verdaagd"], "niet": ["gronden-aangevuld", "gehoord", "vernietigd"] },
+    { "handelingen": "urn:bz:1", "door": "femke", "niet": ["besloten"] },
+    { "door": "femke", "doe": "nl.vng.bezwaar.bezwaar.verdaagd", "subject": "urn:bz:1", "data": { "reden": "drukte" }, "verwacht": "verboden" },
+    { "nu": "2027-01-15T10:00:00Z" },
+    { "door": "jan", "doe": "nl.vng.bezwaar.bezwaar.gronden-aangevuld", "subject": "urn:bz:1", "data": { "gronden": "De dakkapel past wel." } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "jan", "aantal": 0 },
+    { "stand": "urn:bz:1/wekker/herstel", "door": "bram", "bevat": { "status": "geannuleerd", "module": "bezwaar" } },
+    { "door": "jan", "doe": "openevents.taak.gewijzigd", "subject": "urn:bz:1/taak/x", "data": { "resourceId": "urn:bz:1/taak/x", "type": "openevents.taak", "resourceData": { "zaak": "urn:bz:1", "titel": "nep", "status": "open" } }, "verwacht": "verboden" },
+    { "door": "bram", "doe": "nl.vng.bezwaar.bezwaar.afgezien-van-horen", "subject": "urn:bz:1" },
+    { "door": "bram", "doe": "nl.vng.bezwaar.bezwaar.besloten", "subject": "urn:bz:1", "data": { "uitkomst": "ongegrond", "motivering": "Past niet in het bestemmingsplan." } },
+    { "stand": "urn:bz:1", "door": "jan", "bevat": { "status": "besloten" } },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "bram", "aantal": 0 },
+    { "query": { "type": "openevents.wekker", "filter": "zaak = 'urn:bz:1' AND status = 'gepland'" }, "door": "bram", "aantal": 0 },
+    { "handelingen": "urn:bz:1", "door": "bram", "wel": ["vernietigd"], "niet": ["besloten"] }
+  ]
+}

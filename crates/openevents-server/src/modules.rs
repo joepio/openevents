@@ -11,12 +11,13 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::{DateTime, SecondsFormat, Utc};
 use openevents_core::{Actor, QueryRequest, RegisterError, StoredEvent, SubmitOk};
+use openevents_modules::Services;
 use openevents_modules::{Manifest, ModuleError, ModuleHost};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::broadcast::error::RecvError;
 
-use crate::{error_response, problem, writer, AppState};
+use crate::{actor as reader, error_response, problem, writer, AppState};
 
 /// Load the modules in `OPENEVENTS_MODULES` (a directory), with the JS runner from
 /// `OPENEVENTS_JS_RUNNER` (default `<dir>/js-runner.wasm`).
@@ -49,6 +50,37 @@ pub fn from_env() -> Option<Arc<ModuleHost>> {
     Some(Arc::new(host))
 }
 
+/// Register the basis profile (wekkers, berichten, taken) and the profiles that modules
+/// bring along (`profiel.json`). Call once at start, after the other profiles.
+pub async fn install(state: &AppState) {
+    let Some(host) = &state.modules else {
+        return;
+    };
+    let system = Actor {
+        id: "urn:openevents:system".into(),
+        claims: json!({}),
+        admin: true,
+    };
+    let basis: Value =
+        serde_json::from_str(openevents_modules::BASIS_PROFILE_JSON).expect("basis.json");
+    let mut profiles = vec![basis];
+    profiles.extend(host.loaded().filter_map(|m| m.profile.clone()));
+    for raw in profiles {
+        let id = raw["id"].as_str().unwrap_or_default().to_string();
+        let raw = match state.schemas.resolve_profile(raw).await {
+            Ok(r) => r,
+            Err(e) => {
+                tracing::error!("module profile {id}: {e}");
+                continue;
+            }
+        };
+        match state.register.put_profile(&system, &id, raw) {
+            Ok(_) => tracing::info!("module profile {id} installed"),
+            Err(e) => tracing::error!("module profile {id} is invalid: {e:?}"),
+        }
+    }
+}
+
 pub fn iso(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
@@ -61,7 +93,45 @@ fn module_actor(m: &Manifest) -> Actor {
     }
 }
 
+/// What a module may ask while it runs: `stand` of a subject and `query`, both with the
+/// module's own rights (its actor, usually `rol=systeem`).
+fn services(state: &AppState, m: &Manifest) -> Services {
+    let register = state.register.clone();
+    let me = module_actor(m);
+    Arc::new(move |req: &Value| match req["op"].as_str() {
+        Some("stand") => {
+            let subject = req["subject"].as_str().unwrap_or("");
+            let stand = match register.may_read_subject(subject, &me) {
+                Ok(true) => register
+                    .load_record(subject)
+                    .ok()
+                    .flatten()
+                    .filter(|r| !r.deleted)
+                    .map(|r| r.representation())
+                    .unwrap_or(Value::Null),
+                _ => Value::Null,
+            };
+            json!({ "stand": stand })
+        }
+        Some("query") => {
+            let mut q = req.clone();
+            if let Some(o) = q.as_object_mut() {
+                o.remove("op");
+            }
+            match serde_json::from_value::<QueryRequest>(q) {
+                Err(e) => json!({ "fout": format!("query: {e}") }),
+                Ok(q) => match register.query(&me, &q) {
+                    Ok(v) => json!({ "results": v["results"] }),
+                    Err(e) => json!({ "fout": format!("query: {e}") }),
+                },
+            }
+        }
+        other => json!({ "fout": format!("onbekende vraag {other:?}") }),
+    })
+}
+
 async fn call(
+    state: &AppState,
     host: &Arc<ModuleHost>,
     module: &str,
     hook: &'static str,
@@ -69,8 +139,9 @@ async fn call(
     nu: DateTime<Utc>,
 ) -> Result<Value, ModuleError> {
     let host = host.clone();
+    let svc = host.get(module).map(|m| services(state, m));
     let module = module.to_string();
-    tokio::task::spawn_blocking(move || host.call(&module, hook, &input, nu))
+    tokio::task::spawn_blocking(move || host.call_with(&module, hook, &input, nu, svc))
         .await
         .map_err(|e| ModuleError::Failed {
             module: "?".into(),
@@ -117,12 +188,34 @@ impl SubmitError {
 pub async fn submit(
     state: &AppState,
     actor: &Actor,
-    mut envelope: Value,
+    envelope: Value,
     nu: DateTime<Utc>,
 ) -> Result<SubmitOk, SubmitError> {
+    submit_by(state, actor, envelope, nu, None).await
+}
+
+/// [`submit`], by a module (`by`) or by someone else. The handeling's own rule and
+/// input schema are checked before its module sees it (unless the module itself does
+/// it); the commits the module returns are written on the module's authority. What a
+/// module submits itself is trusted for its own profiles.
+pub async fn submit_by(
+    state: &AppState,
+    actor: &Actor,
+    mut envelope: Value,
+    nu: DateTime<Utc>,
+    by: Option<&Manifest>,
+) -> Result<SubmitOk, SubmitError> {
+    let mut trust: Vec<String> = by.map(|m| m.profiles()).unwrap_or_default();
     if let Some(host) = &state.modules {
         let ty = envelope["type"].as_str().unwrap_or("").to_string();
         if let Some(m) = host.decider(&ty) {
+            if by.map(|b| b.id.as_str()) != Some(m.id.as_str()) {
+                state
+                    .register
+                    .check_handeling(actor, &envelope)
+                    .map_err(SubmitError::Register)?;
+            }
+            trust = m.profiles();
             let subject = envelope["subject"].as_str().unwrap_or("").to_string();
             let input = json!({
                 "handeling": envelope,
@@ -130,7 +223,7 @@ pub async fn submit(
                 "stand": state_of(state, &subject),
                 "nu": iso(nu),
             });
-            let out = call(host, &m.id, "verwerk", input, nu)
+            let out = call(state, host, &m.id, "verwerk", input, nu)
                 .await
                 .map_err(SubmitError::Module)?;
             if let Some(reden) = out["weiger"].as_str() {
@@ -143,14 +236,20 @@ pub async fn submit(
                     }],
                 )));
             }
-            if out["commits"].is_array() {
-                envelope["data"] = json!({ "commits": out["commits"] });
+            match out["commits"].as_array() {
+                Some(c) if !c.is_empty() => envelope["data"] = json!({ "commits": c }),
+                _ => {
+                    return Err(SubmitError::Module(ModuleError::Failed {
+                        module: m.id.clone(),
+                        message: format!("verwerk gaf geen commits en geen weigering voor {ty}"),
+                    }))
+                }
             }
         }
     }
     state
         .register
-        .submit(actor, envelope)
+        .submit_with(actor, envelope, &trust)
         .await
         .map_err(SubmitError::Register)
 }
@@ -174,7 +273,7 @@ async fn act(state: &AppState, m: &Manifest, out: &Value, cause: &str, nu: DateT
             "subject": h["subject"],
             "data": h.get("data").cloned().unwrap_or(json!({})),
         });
-        if let Err(e) = submit(state, &me, envelope, nu).await {
+        if let Err(e) = submit_by(state, &me, envelope, nu, Some(m)).await {
             let r = e.into_response();
             let status = r.status();
             let body = axum::body::to_bytes(r.into_body(), 16 * 1024)
@@ -269,7 +368,7 @@ pub async fn run_reactions(state: AppState) {
                 .unwrap_or_else(Utc::now);
             let subject = ev["subject"].as_str().unwrap_or(&first.subject);
             let input = json!({ "event": ev, "stand": state_of(&state, subject), "nu": iso(nu) });
-            match call(&host, &m.id, "reageer", input, nu).await {
+            match call(&state, &host, &m.id, "reageer", input, nu).await {
                 Ok(out) => act(&state, m, &out, id, nu).await,
                 Err(e) => tracing::warn!("{e}"),
             }
@@ -285,18 +384,16 @@ pub async fn fire_wekkers(state: &AppState, nu: DateTime<Utc>) -> Vec<String> {
     };
     let mut fired = Vec::new();
     for m in host.manifests() {
-        let (Some(ty), Some(afgegaan)) = (&m.wekker_type, &m.wekker_afgegaan) else {
-            continue;
-        };
         let me = module_actor(m);
         let filter = json!({ "op": "and", "args": [
+            { "op": "=", "args": [ { "property": "module" }, m.id ] },
             { "op": "=", "args": [ { "property": "status" }, "gepland" ] },
             { "op": "<=", "args": [ { "property": "op" }, iso(nu) ] },
         ] });
         let due = match state.register.query(
             &me,
             &QueryRequest {
-                type_name: ty.clone(),
+                type_name: "openevents.wekker".into(),
                 mine: false,
                 about: None,
                 filter: Some(filter),
@@ -320,19 +417,19 @@ pub async fn fire_wekkers(state: &AppState, nu: DateTime<Utc>) -> Vec<String> {
             let subject = w["_meta"]["subject"].as_str().unwrap_or("").to_string();
             let zaak = w["zaak"].as_str().unwrap_or("").to_string();
             let input = json!({ "wekker": w, "stand": state_of(state, &zaak), "nu": iso(nu) });
-            match call(&host, &m.id, "wekker", input, nu).await {
+            match call(state, &host, &m.id, "wekker", input, nu).await {
                 Ok(out) => {
                     act(state, m, &out, &subject, nu).await;
                     let envelope = json!({
                         "specversion": "1.0",
-                        "id": format!("{}:{subject}:afgegaan", m.id),
+                        "id": format!("{}:{subject}:afgegaan:{}", m.id, w["op"].as_str().unwrap_or("")),
                         "source": m.source(),
-                        "type": afgegaan,
+                        "type": "openevents.wekker.afgegaan",
                         "subject": subject,
-                        "data": { "commits": [ { "resourceId": subject, "type": ty,
+                        "data": { "commits": [ { "resourceId": subject,
                             "patch": { "status": "afgegaan", "afgegaanOp": iso(nu) } } ] },
                     });
-                    match submit(state, &me, envelope, nu).await {
+                    match submit_by(state, &me, envelope, nu, Some(m)).await {
                         Ok(_) => fired.push(subject),
                         Err(e) => tracing::warn!(
                             "module {}: marking {subject}: {}",
@@ -413,4 +510,102 @@ pub async fn wekkers(
     };
     let fired = fire_wekkers(&state, nu).await;
     Json(json!({ "nu": iso(nu), "afgegaan": fired })).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct Wat {
+    subject: Option<String>,
+    profile: Option<String>,
+}
+
+/// `GET /handelingen?subject=<s>` (or `?profile=<id>` for what you can start): the
+/// handelingen you may do now, with title and input schema, so that a portal or a
+/// werkvoorraad can show the buttons and build the forms without code per domain. The
+/// profile's rules decide first; a module with a `mogelijk` hook narrows it by state.
+pub async fn handelingen(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(w): Query<Wat>,
+) -> Response {
+    let a = match reader(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    match mogelijke(&state, &a, w.subject.as_deref(), w.profile.as_deref()).await {
+        Ok(list) => Json(json!({ "subject": w.subject, "handelingen": list })).into_response(),
+        Err(r) => r,
+    }
+}
+
+/// What [`handelingen`] answers, for use in-process (tests, a UI).
+pub async fn mogelijke(
+    state: &AppState,
+    a: &Actor,
+    subject: Option<&str>,
+    profile: Option<&str>,
+) -> Result<Vec<Value>, Response> {
+    let subject = subject.unwrap_or_default().to_string();
+    let record = state
+        .register
+        .load_record(&subject)
+        .ok()
+        .flatten()
+        .filter(|r| !r.deleted);
+    if record.is_some() {
+        match state.register.may_read_subject(&subject, a) {
+            Ok(true) => {}
+            Ok(false) => return Err(error_response(RegisterError::NotFound)),
+            Err(e) => return Err(error_response(e)),
+        }
+    }
+    let profiles: Vec<String> = match (profile, &record) {
+        (Some(p), _) => vec![p.to_string()],
+        (None, Some(r)) => state
+            .register
+            .profile_of_type(&r.type_name)
+            .into_iter()
+            .collect(),
+        (None, None) => {
+            return Err(problem(
+                StatusCode::BAD_REQUEST,
+                "Bad request",
+                "Give an existing subject, or a profile for what you can start.",
+                None,
+            ))
+        }
+    };
+    let mut list = state
+        .register
+        .possible_handelingen(a, &subject, &profiles)
+        .map_err(error_response)?;
+    if let Some(host) = &state.modules {
+        let stand = record
+            .as_ref()
+            .map(|r| r.representation())
+            .unwrap_or(Value::Null);
+        let mut deciders: Vec<String> = list
+            .iter()
+            .filter_map(|h| h["module"].as_str().map(String::from))
+            .collect();
+        deciders.sort();
+        deciders.dedup();
+        for mid in deciders {
+            let input = json!({
+                "actor": { "id": a.id, "claims": a.claims },
+                "stand": stand, "subject": subject, "nu": iso(Utc::now()),
+            });
+            match call(state, host, &mid, "mogelijk", input, Utc::now()).await {
+                Ok(Value::Array(ok)) => {
+                    let ok: Vec<&str> = ok.iter().filter_map(|v| v.as_str()).collect();
+                    list.retain(|h| {
+                        h["module"].as_str() != Some(mid.as_str())
+                            || h["type"].as_str().is_some_and(|t| ok.contains(&t))
+                    });
+                }
+                Ok(_) => {}
+                Err(e) => tracing::warn!("{e}"),
+            }
+        }
+    }
+    Ok(list)
 }

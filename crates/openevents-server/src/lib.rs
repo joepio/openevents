@@ -84,6 +84,7 @@ pub fn router(state: AppState) -> Router {
         .nest("/klantinteracties", klantinteracties::routes())
         .route("/modules", get(modules::list))
         .route("/modules/wekkers", post(modules::wekkers))
+        .route("/handelingen", get(modules::handelingen))
         .with_state(state)
 }
 

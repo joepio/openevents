@@ -1,0 +1,107 @@
+{
+  "id": "openevents.basis",
+  "version": "0.1.0",
+  "title": "Basis voor modules: wekkers, berichten en taken",
+  "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
+  "types": {
+    "openevents.wekker": {
+      "title": "Wekker",
+      "description": "Een moment waarop een module iets wil doen (een termijn die verstrijkt). De host laat hem afgaan en roept dan de haak wekker van de module aan.",
+      "queryable": ["module", "zaak", "naam", "op", "status"],
+      "references": ["zaak"],
+      "schema": {
+        "type": "object",
+        "required": ["module", "zaak", "naam", "op", "status"],
+        "properties": {
+          "module": { "type": "string" },
+          "zaak": { "type": "string" },
+          "naam": { "type": "string" },
+          "op": { "type": "string", "format": "date-time" },
+          "status": { "enum": ["gepland", "afgegaan", "geannuleerd"] },
+          "afgegaanOp": { "type": "string" },
+          "gegevens": { "type": "object" }
+        }
+      },
+      "rules": {
+        "read": "actor('rol') IN ('medewerker', 'systeem')",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "openevents.bericht": {
+      "title": "Bericht",
+      "description": "Een bericht van de gemeente aan een inwoner of een team: ontvangstbevestiging, besluit, herinnering. Een consumer kan het mailen of in de berichtenbox zetten.",
+      "queryable": ["aan", "zaak", "soort", "module", "verstuurd"],
+      "references": ["zaak"],
+      "schema": {
+        "type": "object",
+        "required": ["aan", "onderwerp", "tekst"],
+        "properties": {
+          "aan": { "type": "string" },
+          "zaak": { "type": "string" },
+          "module": { "type": "string" },
+          "soort": { "type": "string" },
+          "onderwerp": { "type": "string" },
+          "tekst": { "type": "string" },
+          "verstuurd": { "type": "string" },
+          "bijlagen": { "type": "array" }
+        }
+      },
+      "rules": {
+        "read": "aan = actor() OR actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "create": "false",
+        "write": "false",
+        "mine": "aan = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    },
+    "openevents.taak": {
+      "title": "Taak",
+      "description": "Iets wat iemand moet doen: een inwoner (informatie aanleveren, betalen, een afspraak maken) of een team (beoordelen, beslissen). Een taak wijst naar de handeling die haar afrondt, zodat een werkvoorraad of MijnTaken het formulier uit het profiel kan halen.",
+      "queryable": ["module", "zaak", "voor", "team", "status", "deadline", "handeling", "naam"],
+      "references": ["zaak"],
+      "schema": {
+        "type": "object",
+        "required": ["zaak", "titel", "status"],
+        "properties": {
+          "module": { "type": "string" },
+          "zaak": { "type": "string" },
+          "naam": { "type": "string" },
+          "titel": { "type": "string", "minLength": 1 },
+          "toelichting": { "type": "string" },
+          "voor": { "type": "string" },
+          "team": { "type": "string" },
+          "handeling": { "type": "string" },
+          "deadline": { "type": "string" },
+          "status": { "enum": ["open", "afgerond", "vervallen"] },
+          "aangemaakt": { "type": "string" },
+          "afgerond": { "type": "string" }
+        }
+      },
+      "rules": {
+        "read": "voor = actor() OR team = actor('team') OR actor('rol') IN ('kcc', 'systeem')",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    }
+  },
+  "actions": {
+    "openevents.bericht.verstuurd": {
+      "title": "Bericht versturen",
+      "commits": [{ "type": "openevents.bericht", "op": "create", "rule": "false" }]
+    },
+    "openevents.taak.gewijzigd": {
+      "title": "Taak aanmaken of bijwerken",
+      "commits": [
+        { "type": "openevents.taak", "op": "create", "rule": "false" },
+        { "type": "openevents.taak", "op": "update", "rule": "false" }
+      ]
+    },
+    "openevents.wekker.afgegaan": {
+      "title": "Wekker afgegaan",
+      "commits": [{ "type": "openevents.wekker", "op": "update", "rule": "false" }]
+    }
+  }
+}

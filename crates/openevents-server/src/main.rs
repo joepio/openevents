@@ -145,6 +145,7 @@ async fn main() {
             Arc::new(u)
         }),
     };
+    openevents_server::modules::install(&state).await;
     tokio::spawn(openevents_server::modules::run_reactions(state.clone()));
     tokio::spawn(openevents_server::modules::run_wekkers(state.clone()));
     let app = router(state).layer(CorsLayer::permissive());

@@ -757,6 +757,12 @@ impl Register {
             .map(|p| p.raw.clone())
     }
 
+    /// The profile that owns this type.
+    pub fn profile_of_type(&self, type_name: &str) -> Option<String> {
+        let ps = self.profiles.read().unwrap();
+        ps.subject_type(type_name).map(|(p, _)| p.id.clone())
+    }
+
     /// Is this action (event type) registered in one of the profiles?
     pub fn knows_action(&self, name: &str) -> bool {
         self.profiles.read().unwrap().action(name).is_some()
@@ -1599,6 +1605,95 @@ impl Register {
     /// `POST /events`: a CloudEvent of a profile event type, a `json.commit` or a
     /// `json.commit.transaction`. All or nothing.
     pub async fn submit(&self, actor: &Actor, envelope: Value) -> Result<SubmitOk, RegisterError> {
+        self.submit_with(actor, envelope, &[]).await
+    }
+
+    /// Is `actor` allowed to do this handeling, and is its `data` valid input? For a
+    /// handeling that a module decides on: checked before the module sees it. Judged on
+    /// the current state of the subject (an empty object when there is none yet).
+    pub fn check_handeling(&self, actor: &Actor, envelope: &Value) -> Result<(), RegisterError> {
+        let ty = envelope["type"].as_str().unwrap_or("");
+        let Some(p) = self.profiles.read().unwrap().action(ty) else {
+            return Ok(());
+        };
+        let a = &p.actions[ty];
+        if let Some(schema) = &a.input {
+            let data = envelope.get("data").cloned().unwrap_or(json!({}));
+            if data.get("commits").is_none() {
+                let errs = profile::schema_errors(schema, &data);
+                if !errs.is_empty() {
+                    return invalid(
+                        "The handeling's data is not valid.",
+                        errs.into_iter()
+                            .map(|(p, r)| ip(format!("/data{p}"), "schema", r))
+                            .collect(),
+                    );
+                }
+            }
+        }
+        if actor.admin {
+            return Ok(());
+        }
+        if let Some(rule) = &a.rule {
+            let subject = envelope["subject"].as_str().unwrap_or("");
+            let on = self
+                .load_record(subject)?
+                .filter(|r| !r.deleted)
+                .map(|r| r.state)
+                .unwrap_or_else(|| json!({}));
+            if !rule.eval_with(&on, &actor.ctx(), &self.rule_refs(None)) {
+                return Err(RegisterError::Forbidden);
+            }
+        }
+        Ok(())
+    }
+
+    /// The handelingen of these profiles that `actor` may do now on `subject`, by the
+    /// action rules alone (a module may narrow it further): type, title, input schema.
+    pub fn possible_handelingen(
+        &self,
+        actor: &Actor,
+        subject: &str,
+        profiles: &[String],
+    ) -> Result<Vec<Value>, RegisterError> {
+        let on = self
+            .load_record(subject)?
+            .filter(|r| !r.deleted)
+            .map(|r| r.state)
+            .unwrap_or_else(|| json!({}));
+        let ps = self.profiles.read().unwrap();
+        let refs = self.rule_refs(None);
+        let mut out = Vec::new();
+        for pid in profiles {
+            let Some(p) = ps.by_id.get(pid) else {
+                continue;
+            };
+            let mut names: Vec<&String> = p.actions.keys().collect();
+            names.sort();
+            for n in names {
+                let a = &p.actions[n];
+                let ok = actor.admin
+                    || a.rule
+                        .as_ref()
+                        .map(|r| r.eval_with(&on, &actor.ctx(), &refs))
+                        .unwrap_or(false);
+                if ok {
+                    out.push(json!({ "type": n, "title": a.title, "input": a.input_raw, "module": a.module }));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// Like [`Register::submit`], with the profiles whose types a module writes on its
+    /// own authority (`trust`): for those, commits need no matching spec and no rule, and
+    /// a handeling of such a profile skips its own rule. The module decided.
+    pub async fn submit_with(
+        &self,
+        actor: &Actor,
+        envelope: Value,
+        trust: &[String],
+    ) -> Result<SubmitOk, RegisterError> {
         let body = envelope.to_string();
         let obj = match envelope.as_object() {
             Some(o) => o,
@@ -1681,6 +1776,23 @@ impl Register {
             }
         };
         let action = profile.as_ref().map(|p| &p.actions[&event_type]);
+        if let (Some(p), Some(a)) = (&profile, action) {
+            if !actor.admin && !trust.iter().any(|t| t == &p.id) {
+                if let Some(m) = &a.module {
+                    return invalid(
+                        "This handeling is decided by a module.",
+                        vec![ip(
+                            "/type",
+                            "module",
+                            format!("{event_type} goes through module {m}, which is not running"),
+                        )],
+                    );
+                }
+                if a.rule.is_some() {
+                    self.check_handeling(actor, &envelope)?;
+                }
+            }
+        }
         let data = obj.get("data");
         let list = data.and_then(|d| d.get("commits"));
         let commits: Vec<(String, Value)> = if event_type == TYPE_TRANSACTION || list.is_some() {
@@ -1750,6 +1862,7 @@ impl Register {
                 time: &time,
                 action: profile.as_deref().zip(action),
                 counters: &counters,
+                trust,
             };
             match self.apply_commit(actor, &ctx, &commit, event, &mut overlay)? {
                 Ok(c) => changes.push(c),
@@ -2130,6 +2243,7 @@ impl Register {
         let (profile, _) = ps.subject_type(&type_name).expect("type is registered");
         drop(ps);
         let t = &profile.types[&type_name];
+        let trusted = ctx.trust.iter().any(|p| p == &profile.id);
 
         match (op, &live_before) {
             (CommitOp::Create, Some(_)) if ctx.action.is_some() => {
@@ -2156,7 +2270,7 @@ impl Register {
         }
         let spec: Option<&CommitSpec> = match ctx.action {
             None => {
-                if !t.allow_commits {
+                if !t.allow_commits && !trusted {
                     return bad(
                         "",
                         "commits-not-allowed",
@@ -2165,12 +2279,15 @@ impl Register {
                 }
                 None
             }
-            Some((_, a)) => {
+            Some((_, a)) => 'spec: {
                 let Some(spec) = a
                     .commits
                     .iter()
                     .find(|s| s.type_name == type_name && s.op == op)
                 else {
+                    if trusted {
+                        break 'spec None;
+                    }
                     return bad(
                         "",
                         "not-allowed",
@@ -2268,7 +2385,7 @@ impl Register {
         let allowed = {
             let refs = self.rule_refs(Some(&*overlay));
             match spec.and_then(|s| s.rule.as_ref()) {
-                _ if actor.admin => true,
+                _ if actor.admin || trusted => true,
                 // A create is judged on the new resource, a change on what it was.
                 Some(rule) => {
                     let on = match &live_before {
@@ -2318,6 +2435,8 @@ struct CommitCtx<'a> {
     action: Option<(&'a Profile, &'a Action)>,
     /// Counters used in this transaction: key (format with the year) to last number.
     counters: &'a RefCell<HashMap<String, u64>>,
+    /// Profiles whose types a module writes on its own authority.
+    trust: &'a [String],
 }
 
 /// Fill in `$counter:<format>` placeholders with the next number of that counter.

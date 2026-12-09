@@ -20,7 +20,8 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
-use wasmtime::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
+use std::sync::Arc;
+use wasmtime::{Caller, Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 use wasmtime_wasi::p1::WasiP1Ctx;
 use wasmtime_wasi::p2::pipe::{MemoryInputPipe, MemoryOutputPipe};
 use wasmtime_wasi::{HostMonotonicClock, HostWallClock, WasiCtxBuilder};
@@ -47,10 +48,9 @@ pub struct Manifest {
     pub verwerkt: Vec<String>,
     /// Event types (or prefixes ending in `.`) that go to `reageer`.
     pub reageert: Vec<String>,
-    /// The type of the module's wekkers; `None` if it has none.
-    pub wekker_type: Option<String>,
-    /// The handeling the host sends when a wekker went off.
-    pub wekker_afgegaan: Option<String>,
+    /// Other profiles whose types the module writes on its own authority, next to its
+    /// own profile and the basis profile (wekkers, berichten, taken).
+    pub schrijft: Vec<String>,
     /// Who the module is when it acts itself (reageer, wekker).
     pub actor: String,
     pub claims: Value,
@@ -75,8 +75,7 @@ impl Manifest {
             profile: s("profile"),
             verwerkt: list("verwerkt"),
             reageert: list("reageert"),
-            wekker_type: raw["wekkers"]["type"].as_str().map(String::from),
-            wekker_afgegaan: raw["wekkers"]["afgegaan"].as_str().map(String::from),
+            schrijft: list("schrijft"),
             actor: s("actor").unwrap_or_else(|| format!("urn:openevents:module:{id}")),
             claims: raw
                 .get("claims")
@@ -93,14 +92,44 @@ impl Manifest {
             .any(|r| r == ty || (r.ends_with('.') && ty.starts_with(r.as_str())))
     }
 
+    /// The profiles whose types this module writes on its own authority.
+    pub fn profiles(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.profile.iter().cloned().collect();
+        v.extend(self.schrijft.iter().cloned());
+        v.push(BASIS_PROFILE.into());
+        v
+    }
+
     /// The CloudEvent `source` of what the module does itself.
     pub fn source(&self) -> String {
         format!("urn:openevents:module:{}", self.id)
     }
 }
 
+/// The profile every module may write: wekkers, berichten and taken
+/// (`basis.json`, installed by the server when modules are on).
+pub const BASIS_PROFILE: &str = "openevents.basis";
+pub const BASIS_PROFILE_JSON: &str = include_str!("basis.json");
+
+/// What every module gets before its own code: dates and termijnen (with Dutch public
+/// holidays), commit helpers, wekkers, berichten, taken and `query` / `stand`.
+pub const PRELUDE: &str = include_str!("prelude.js");
+
+/// What a module may ask the host while it runs (`stand`, `query`): request in, answer
+/// out, both JSON. The host decides with whose rights.
+pub type Services = Arc<dyn Fn(&Value) -> Value + Send + Sync>;
+
+/// The hooks a module may have.
+pub const HOOKS: &[&str] = &["verwerk", "reageer", "wekker", "mogelijk"];
+
+/// At most this many host calls per hook.
+const MAX_HOST_CALLS: usize = 100;
+
 pub struct LoadedModule {
     pub manifest: Manifest,
+    /// The module's own profile (`profiel.json` next to `module.json`), if it has one.
+    pub profile: Option<Value>,
+    pub dir: Option<std::path::PathBuf>,
     source: String,
 }
 
@@ -133,6 +162,40 @@ pub struct ModuleHost {
 struct Sandbox {
     wasi: WasiP1Ctx,
     limits: StoreLimits,
+    services: Option<Services>,
+    answer: Vec<u8>,
+    calls: usize,
+}
+
+fn host_call(mut caller: Caller<'_, Sandbox>, ptr: i32, len: i32) -> i32 {
+    let Some(mem) = caller.get_export("memory").and_then(|e| e.into_memory()) else {
+        return -1;
+    };
+    let mut buf = vec![0u8; len.max(0) as usize];
+    if mem.read(&caller, ptr as usize, &mut buf).is_err() {
+        return -1;
+    }
+    let s = caller.data_mut();
+    s.calls += 1;
+    let answer = if s.calls > MAX_HOST_CALLS {
+        json!({ "fout": format!("meer dan {MAX_HOST_CALLS} vragen aan de host") })
+    } else {
+        match (serde_json::from_slice::<Value>(&buf), &s.services) {
+            (Err(e), _) => json!({ "fout": format!("vraag: {e}") }),
+            (Ok(_), None) => json!({ "fout": "de host beantwoordt hier geen vragen" }),
+            (Ok(req), Some(f)) => f(&req),
+        }
+    };
+    s.answer = answer.to_string().into_bytes();
+    s.answer.len() as i32
+}
+
+fn host_result(mut caller: Caller<'_, Sandbox>, ptr: i32) {
+    let Some(mem) = caller.get_export("memory").and_then(|e| e.into_memory()) else {
+        return;
+    };
+    let answer = std::mem::take(&mut caller.data_mut().answer);
+    let _ = mem.write(&mut caller, ptr as usize, &answer);
 }
 
 /// The clock inside the sandbox: stands still at the moment the host chose.
@@ -167,6 +230,12 @@ impl ModuleHost {
         let mut linker: Linker<Sandbox> = Linker::new(&engine);
         wasmtime_wasi::p1::add_to_linker_sync(&mut linker, |s: &mut Sandbox| &mut s.wasi)
             .map_err(|e| ModuleError::Load(e.to_string()))?;
+        linker
+            .func_wrap("openevents", "call", host_call)
+            .map_err(|e| ModuleError::Load(e.to_string()))?;
+        linker
+            .func_wrap("openevents", "result", host_result)
+            .map_err(|e| ModuleError::Load(e.to_string()))?;
         Ok(ModuleHost {
             engine,
             runner,
@@ -178,11 +247,47 @@ impl ModuleHost {
 
     /// Add a module from its manifest and JavaScript source.
     pub fn add(&mut self, manifest: Value, source: String) -> Result<&Manifest, ModuleError> {
-        let manifest = Manifest::parse(manifest)?;
+        self.add_with(manifest, source, None, None)
+    }
+
+    /// Add a module with its own profile: the handelingen there with `"module": <id>`
+    /// are the ones it decides on.
+    pub fn add_with(
+        &mut self,
+        manifest: Value,
+        source: String,
+        profile: Option<Value>,
+        dir: Option<std::path::PathBuf>,
+    ) -> Result<&Manifest, ModuleError> {
+        let mut manifest = Manifest::parse(manifest)?;
+        if let Some(p) = &profile {
+            if manifest.profile.is_none() {
+                manifest.profile = p["id"].as_str().map(String::from);
+            }
+            for (name, a) in p["actions"].as_object().into_iter().flatten() {
+                if a["module"].as_str() == Some(manifest.id.as_str())
+                    && !manifest.verwerkt.contains(name)
+                {
+                    manifest.verwerkt.push(name.clone());
+                }
+            }
+        }
         let id = manifest.id.clone();
-        self.modules
-            .insert(id.clone(), LoadedModule { manifest, source });
+        self.modules.insert(
+            id.clone(),
+            LoadedModule {
+                manifest,
+                profile,
+                dir,
+                source,
+            },
+        );
         Ok(&self.modules[&id].manifest)
+    }
+
+    /// The loaded modules with their own profiles and directories.
+    pub fn loaded(&self) -> impl Iterator<Item = &LoadedModule> {
+        self.modules.values()
     }
 
     /// Every subdirectory with a `module.json` and a `module.js`.
@@ -201,7 +306,19 @@ impl ModuleHost {
             };
             let manifest: Value = serde_json::from_str(&read(&m)?)
                 .map_err(|e| ModuleError::Load(format!("{m:?}: {e}")))?;
-            let id = self.add(manifest, read(&js)?)?.id.clone();
+            let pf = p.join("profiel.json");
+            let profile = if pf.exists() {
+                Some(
+                    serde_json::from_str(&read(&pf)?)
+                        .map_err(|e| ModuleError::Load(format!("{pf:?}: {e}")))?,
+                )
+            } else {
+                None
+            };
+            let id = self
+                .add_with(manifest, read(&js)?, profile, Some(p.clone()))?
+                .id
+                .clone();
             ids.push(id);
         }
         Ok(ids)
@@ -230,6 +347,18 @@ impl ModuleHost {
         input: &Value,
         nu: DateTime<Utc>,
     ) -> Result<Value, ModuleError> {
+        self.call_with(module, hook, input, nu, None)
+    }
+
+    /// [`ModuleHost::call`] with host services: what `stand` and `query` answer.
+    pub fn call_with(
+        &self,
+        module: &str,
+        hook: &str,
+        input: &Value,
+        nu: DateTime<Utc>,
+        services: Option<Services>,
+    ) -> Result<Value, ModuleError> {
         let m = self
             .modules
             .get(module)
@@ -238,7 +367,21 @@ impl ModuleHost {
             module: module.into(),
             message,
         };
-        let request = json!({ "source": m.source, "hook": hook, "input": input });
+        // The module runs in its own function scope, so its names may shadow the
+        // prelude's; its hooks are handed out through `__haak`.
+        let source = format!(
+            "const MODULE = {};\n{PRELUDE}\n(function () {{\n{}\n;globalThis.__haak = {{ {} }};\n}})();\n\
+             function __roep(v) {{ const f = globalThis.__haak[v.haak]; return f ? f(v.invoer) : undefined; }}\n",
+            json!(m.manifest.id),
+            m.source,
+            HOOKS
+                .iter()
+                .map(|h| format!("{h}: typeof {h} === 'function' ? {h} : null"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let request = json!({ "source": source, "hook": "__roep",
+            "input": { "haak": hook, "invoer": input } });
         let stdout = MemoryOutputPipe::new(self.limits.output_bytes);
         let stderr = MemoryOutputPipe::new(16 * 1024);
         let since_epoch = Duration::from_millis(nu.timestamp_millis().max(0) as u64);
@@ -254,7 +397,16 @@ impl ModuleHost {
         let limits = StoreLimitsBuilder::new()
             .memory_size(self.limits.memory_bytes)
             .build();
-        let mut store = Store::new(&self.engine, Sandbox { wasi, limits });
+        let mut store = Store::new(
+            &self.engine,
+            Sandbox {
+                wasi,
+                limits,
+                services,
+                answer: Vec::new(),
+                calls: 0,
+            },
+        );
         store.limiter(|s| &mut s.limits);
         store
             .set_fuel(self.limits.fuel)

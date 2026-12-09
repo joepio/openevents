@@ -201,6 +201,15 @@ pub struct Action {
     pub name: String,
     pub title: Option<String>,
     pub commits: Vec<CommitSpec>,
+    /// Who may do this handeling, judged on the current state of its subject (an empty
+    /// object for a new one). Comes on top of the rules of the commits.
+    pub rule: Option<Expr>,
+    /// JSON Schema of what a client sends (`data`) when a module turns it into commits.
+    pub input: Option<jsonschema::Validator>,
+    pub input_raw: Option<Value>,
+    /// The module that decides on this handeling (docs/modules.md). Its commits are
+    /// then the module's; without it running, the handeling is refused.
+    pub module: Option<String>,
 }
 
 pub struct Profile {
@@ -414,13 +423,28 @@ impl Profile {
                 let def = def
                     .as_object()
                     .ok_or_else(|| ProfileError(format!("{at} must be an object")))?;
-                let list = def
-                    .get("commits")
-                    .and_then(|c| c.as_array())
-                    .filter(|c| !c.is_empty())
-                    .ok_or_else(|| {
-                        ProfileError(format!("{at}: commits must be a non-empty list"))
-                    })?;
+                let module = str_field(def, "module").map(String::from);
+                let empty = Vec::new();
+                let list = match def.get("commits") {
+                    None if module.is_some() => &empty,
+                    c => c
+                        .and_then(|c| c.as_array())
+                        .filter(|c| !c.is_empty() || module.is_some())
+                        .ok_or_else(|| {
+                            ProfileError(format!("{at}: commits must be a non-empty list"))
+                        })?,
+                };
+                let action_rule = match def.get("rule") {
+                    None => None,
+                    Some(v) => Some(
+                        cql2::parse_any(v).map_err(|e| ProfileError(format!("{at}.rule: {e}")))?,
+                    ),
+                };
+                let input_raw = def.get("input").cloned();
+                let input = match &input_raw {
+                    None => None,
+                    Some(s) => Some(compile_schema(s, &format!("{at}.input"))?),
+                };
                 let mut commits = Vec::new();
                 for (i, c) in list.iter().enumerate() {
                     let cat = format!("{at}.commits[{i}]");
@@ -493,6 +517,10 @@ impl Profile {
                         name: name.clone(),
                         title: str_field(def, "title").map(String::from),
                         commits,
+                        rule: action_rule,
+                        input,
+                        input_raw,
+                        module,
                     },
                 );
             }

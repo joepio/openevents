@@ -1,8 +1,8 @@
 {
   "id": "nl.vng.bezwaar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Bezwaar (Awb hoofdstuk 6 en 7)",
-  "description": "Het contract van een bezwaarprocedure: wat er is en wie wat mag. Wat er gebeurt (termijnen, horen, verdagen, berichten) staat in de module examples/modules/bezwaar (docs/modules.md).",
+  "description": "Het contract van een bezwaarprocedure: wat er is, wie welke handeling mag doen en met welke gegevens. Wat er gebeurt (termijnen, horen, verdagen, berichten, taken) beslist de module in dezelfde map (docs/modules.md).",
   "personas": [
     {
       "id": "https://id.example.nl/jan",
@@ -118,8 +118,8 @@
       ],
       "rules": {
         "read": "indiener = actor() OR actor('rol') IN ('medewerker', 'systeem') OR actor('rol') = 'kcc'",
-        "create": "actor('rol') = 'inwoner'",
-        "write": "indiener = actor() OR actor('rol') IN ('medewerker', 'systeem')",
+        "create": "false",
+        "write": "false",
         "mine": "indiener = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')"
       }
@@ -231,262 +231,229 @@
       ],
       "rules": {
         "read": "voor = actor() OR actor('rol') IN ('medewerker', 'systeem') OR actor('rol') = 'kcc'",
-        "create": "actor('rol') IN ('medewerker', 'systeem')",
-        "write": "actor('rol') IN ('medewerker', 'systeem')",
+        "create": "false",
+        "write": "false",
         "mine": "voor = actor()"
-      }
-    },
-    "nl.vng.bezwaar.bericht": {
-      "title": "Bericht",
-      "schema": {
-        "type": "object",
-        "required": [
-          "aan",
-          "zaak",
-          "onderwerp",
-          "tekst"
-        ]
-      },
-      "queryable": [
-        "aan",
-        "zaak"
-      ],
-      "references": [
-        "zaak"
-      ],
-      "rules": {
-        "read": "aan = actor() OR actor('rol') IN ('medewerker', 'systeem') OR actor('rol') = 'kcc'",
-        "create": "actor('rol') = 'systeem'",
-        "write": "actor('rol') = 'systeem'",
-        "mine": "aan = actor()"
-      }
-    },
-    "nl.vng.bezwaar.wekker": {
-      "title": "Wekker",
-      "schema": {
-        "type": "object",
-        "required": [
-          "zaak",
-          "naam",
-          "op",
-          "status"
-        ],
-        "properties": {
-          "status": {
-            "enum": [
-              "gepland",
-              "afgegaan",
-              "geannuleerd"
-            ]
-          }
-        }
-      },
-      "queryable": [
-        "zaak",
-        "naam",
-        "op",
-        "status"
-      ],
-      "references": [
-        "zaak"
-      ],
-      "rules": {
-        "read": "actor('rol') IN ('medewerker', 'systeem')",
-        "create": "true",
-        "write": "true"
       }
     }
   },
   "actions": {
     "nl.vng.bezwaar.bezwaar.ingediend": {
       "title": "Bezwaar indienen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "create",
-          "rule": "actor('rol') = 'inwoner'"
-        },
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "create",
-          "rule": "actor('rol') = 'inwoner'"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "besluit",
+          "datumBesluit"
+        ],
+        "properties": {
+          "besluit": {
+            "type": "string",
+            "title": "Besluit waartegen u bezwaar maakt"
+          },
+          "datumBesluit": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum van het besluit"
+          },
+          "gronden": {
+            "type": "string",
+            "title": "Waarom bent u het er niet mee eens?"
+          },
+          "adviescommissie": {
+            "type": "boolean",
+            "title": "Adviescommissie"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.gronden-aangevuld": {
       "title": "Gronden aanvullen (herstel verzuim)",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "indiener = actor()"
-        },
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "update",
-          "rule": "actor('rol') = 'inwoner'"
+      "module": "bezwaar",
+      "rule": "indiener = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "gronden"
+        ],
+        "properties": {
+          "gronden": {
+            "type": "string",
+            "title": "Gronden"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.hoorzitting-gepland": {
       "title": "Hoorzitting plannen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "datum"
+        ],
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Wanneer"
+          },
+          "locatie": {
+            "type": "string",
+            "title": "Waar"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.gehoord": {
       "title": "Horen vastleggen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "verslag": {
+            "type": "string",
+            "title": "Verslag"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.afgezien-van-horen": {
       "title": "Afzien van horen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "indiener = actor() OR actor('rol') IN ('medewerker', 'systeem')"
-        }
-      ]
+      "module": "bezwaar",
+      "rule": "indiener = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'bezwaar')",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
     },
     "nl.vng.bezwaar.bezwaar.verdaagd": {
       "title": "Beslissing verdagen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Reden"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.besloten": {
       "title": "Beslissen op bezwaar",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.besluit",
-          "op": "create",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst",
+          "motivering"
+        ],
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "gegrond",
+              "deels-gegrond",
+              "ongegrond",
+              "niet-ontvankelijk"
+            ],
+            "title": "Uitkomst"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          },
+          "oordelen": {
+            "type": "array",
+            "title": "Oordeel per grond"
+          },
+          "nieuwBesluit": {
+            "type": "string",
+            "title": "Nieuw besluit (meteen)"
+          },
+          "geenNieuwBesluitNodig": {
+            "type": "boolean"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.nieuw-besluit-genomen": {
       "title": "Nieuw besluit nemen na herroeping",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.besluit",
-          "op": "create",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "inhoud",
+          "motivering"
+        ],
+        "properties": {
+          "inhoud": {
+            "type": "string",
+            "title": "Inhoud"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.in-gebreke-gesteld": {
       "title": "In gebreke stellen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "indiener = actor() OR actor('rol') IN ('medewerker', 'kcc', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "create",
-          "rule": "actor('rol') IN ('inwoner', 'medewerker', 'kcc', 'systeem')"
+      "module": "bezwaar",
+      "rule": "indiener = actor() OR actor('rol') IN ('medewerker', 'kcc')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "ontvangen": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ontvangen op"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.dwangsom-vastgesteld": {
       "title": "Dwangsom vaststellen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.besluit",
-          "op": "create",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        }
-      ]
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'systeem'"
     },
     "nl.vng.bezwaar.bezwaar.vernietigd": {
       "title": "Vernietiging door de rechter vastleggen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.besluit",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
-        },
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "update",
-          "rule": "actor('rol') IN ('medewerker', 'systeem')"
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitspraak"
+        ],
+        "properties": {
+          "uitspraak": {
+            "type": "string",
+            "title": "Uitspraak (kenmerk)"
+          },
+          "termijn": {
+            "type": "string",
+            "format": "date",
+            "title": "Nieuwe termijn"
+          }
         }
-      ]
+      }
     },
     "nl.vng.bezwaar.bezwaar.termijn-verstreken": {
       "title": "Beslistermijn verstreken",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bezwaar",
-          "op": "update",
-          "rule": "actor('rol') = 'systeem'"
-        }
-      ]
-    },
-    "nl.vng.bezwaar.bericht.verstuurd": {
-      "title": "Bericht versturen",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.bericht",
-          "op": "create",
-          "rule": "actor('rol') = 'systeem'"
-        }
-      ]
-    },
-    "nl.vng.bezwaar.wekker.afgegaan": {
-      "title": "Wekker afgegaan",
-      "commits": [
-        {
-          "type": "nl.vng.bezwaar.wekker",
-          "op": "update",
-          "rule": "actor('rol') = 'systeem'"
-        }
-      ]
+      "module": "bezwaar",
+      "rule": "actor('rol') = 'systeem'"
     }
   }
 }

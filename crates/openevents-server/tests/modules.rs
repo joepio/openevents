@@ -139,16 +139,15 @@ async fn besluit(app: &Router, token: &str, n: u32) -> Value {
 async fn bezwaar_from_start_to_finish() {
     let _ = tracing_subscriber::fmt().with_test_writer().try_init();
     let state = state();
+    openevents_server::modules::install(&state).await;
     tokio::spawn(openevents_server::modules::run_reactions(state.clone()));
     let app = router(state);
-    let profile: Value = serde_json::from_str(
-        &std::fs::read_to_string(root("examples/profiles/bezwaar.json")).unwrap(),
-    )
-    .unwrap();
-    let (s, v) = call(&app, "PUT", &format!("/profiles/{P}"), ADMIN, Some(profile)).await;
-    assert_eq!(s, StatusCode::OK, "{v}");
     let (_, mods) = call(&app, "GET", "/modules", JAN, None).await;
-    assert_eq!(mods["modules"][0]["id"], json!("bezwaar"));
+    assert!(mods["modules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|m| m["id"] == json!("bezwaar")));
 
     // Indienen, zonder gronden: onvolledig, met een hersteltermijn (art. 6:6).
     let besluit_op = (Utc::now() - Days::days(10)).format("%Y-%m-%d").to_string();
@@ -195,7 +194,7 @@ async fn bezwaar_from_start_to_finish() {
 
     // Alleen de indiener vult aan; daarna in behandeling, hersteltermijn weg.
     let (s, _) = handeling(&app, KAREL, "gronden-aangevuld", json!({ "gronden": "x" })).await;
-    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(s, StatusCode::FORBIDDEN, "the profile: only the indiener");
     let (s, v) = handeling(
         &app,
         JAN,
@@ -326,7 +325,11 @@ async fn bezwaar_from_start_to_finish() {
     // Te laat: Jan stelt in gebreke (art. 4:17), een maand geleden ontvangen.
     let ingebreke = (Utc::now() - Days::days(30)).format("%Y-%m-%d").to_string();
     let (s, v) = handeling(&app, KAREL, "in-gebreke-gesteld", json!({})).await;
-    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{v}");
+    assert_eq!(
+        s,
+        StatusCode::FORBIDDEN,
+        "the profile: indiener or staff; {v}"
+    );
     let (s, v) = handeling(
         &app,
         JAN,
@@ -372,8 +375,9 @@ async fn bezwaar_from_start_to_finish() {
     assert_eq!(b2["dagen"], json!(17), "{b2}");
     assert_eq!(b2["bedrag"].as_f64(), Some(427.0), "{b2}");
     assert!(ds["tekst"].as_str().unwrap().contains("427 euro"), "{ds}");
+    // Een dwangsom stelt alleen de module vast (het profiel: rol systeem).
     let (s, _) = handeling(&app, BRAM, "dwangsom-vastgesteld", json!({})).await;
-    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "only once");
+    assert_eq!(s, StatusCode::FORBIDDEN, "only the module");
 
     // Nog een keer beslissen op bezwaar kan niet; wel het nieuwe besluit (art. 7:11).
     let (s, v) = handeling(

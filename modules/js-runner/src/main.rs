@@ -10,15 +10,58 @@
 //! evaluates the source as a script, calls the global function named `hook` with
 //! `input`, and writes its return value as JSON on stdout. An exception is written as
 //! `{ "fout": "<message>" }`.
+//!
+//! One way out of the sandbox: the global `__openevents(json)`, a call to the host
+//! (imports `openevents.call` and `openevents.result`). The host decides what it
+//! answers: the state of a subject, a query with the module's rights. The prelude
+//! (`vraag`, `query`, `stand`) wraps it.
 
 use std::io::{Read, Write};
 
-use boa_engine::{js_string, Context, JsValue, Source};
+use boa_engine::{js_string, Context, JsNativeError, JsResult, JsValue, NativeFunction, Source};
+
+#[cfg(target_arch = "wasm32")]
+#[link(wasm_import_module = "openevents")]
+extern "C" {
+    /// Hand the host a request (JSON); returns the length of its answer, or -1.
+    fn call(ptr: *const u8, len: u32) -> i32;
+    /// Copy the host's last answer to `ptr`.
+    fn result(ptr: *mut u8);
+}
+
+#[cfg(target_arch = "wasm32")]
+fn host_call(req: &str) -> Option<String> {
+    let n = unsafe { call(req.as_ptr(), req.len() as u32) };
+    if n < 0 {
+        return None;
+    }
+    let mut buf = vec![0u8; n as usize];
+    unsafe { result(buf.as_mut_ptr()) };
+    String::from_utf8(buf).ok()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn host_call(_req: &str) -> Option<String> {
+    None
+}
+
+fn openevents(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let req = args
+        .first()
+        .and_then(|a| a.as_string())
+        .map(|s| s.to_std_string_escaped())
+        .ok_or_else(|| JsNativeError::typ().with_message("__openevents(json string)"))?;
+    let answer = host_call(&req).unwrap_or_else(|| r#"{"fout":"de host antwoordt niet"}"#.into());
+    let _ = ctx;
+    Ok(JsValue::from(js_string!(answer)))
+}
 
 fn run(req: &serde_json::Value) -> Result<serde_json::Value, String> {
     let source = req["source"].as_str().ok_or("source ontbreekt")?;
     let hook = req["hook"].as_str().ok_or("hook ontbreekt")?;
     let mut ctx = Context::default();
+    ctx.register_global_callable(js_string!("__openevents"), 1, NativeFunction::from_fn_ptr(openevents))
+        .map_err(|e| e.to_string())?;
     ctx.eval(Source::from_bytes(source))
         .map_err(|e| format!("module laden: {e}"))?;
     let f = ctx
