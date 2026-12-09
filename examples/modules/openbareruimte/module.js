@@ -61,6 +61,45 @@ function teamVoor(d) {
   return (specifiek || algemeen || { team: "buitenruimte" }).team;
 }
 
+// Wie gaat over deze plek? Een beheerder die de categorie noemt, gaat voor een algemene.
+// Geen beheerder gevonden: dan de gemeente zelf.
+function beheerderVoor(d) {
+  const kandidaten = query("nl.vng.openbareruimte.beheerder", {
+    op: "and", args: [
+      { op: "<=", args: [{ property: "minLon" }, d.lon] }, { op: ">=", args: [{ property: "maxLon" }, d.lon] },
+      { op: "<=", args: [{ property: "minLat" }, d.lat] }, { op: ">=", args: [{ property: "maxLat" }, d.lat] },
+    ] });
+  const voor = kandidaten.filter((b) => !d.categorie || !(b.categorieen || []).length || b.categorieen.includes(d.categorie));
+  // De kleinste rechthoek wint: een spoorzone binnen de gemeente gaat voor de gemeente.
+  const opp = (b) => (b.maxLon - b.minLon) * (b.maxLat - b.minLat);
+  voor.sort((a, b) => ((b.categorieen || []).length - (a.categorieen || []).length) || opp(a) - opp(b));
+  return voor[0] || null;
+}
+
+// Een eerste gok aan de hand van woorden in de omschrijving; de melder kiest zelf.
+const WOORDEN = {
+  "losse-tegel": ["tegel", "stoep", "trottoir", "struikel"],
+  "gat-in-weg": ["gat", "kuil", "asfalt", "weg kapot", "scheur"],
+  "zwerfvuil": ["vuil", "afval", "rommel", "zwerf", "dump", "troep"],
+  "volle-container": ["container", "glasbak", "papierbak", "vol"],
+  "straatverlichting": ["lamp", "lantaarn", "verlichting", "donker", "licht"],
+  "groen": ["boom", "tak", "gras", "struik", "onkruid", "heg"],
+  "graffiti": ["graffiti", "bekladding", "tag", "spuitbus"],
+  "gevaarlijke-situatie": ["gevaar", "gevaarlijk", "omgevallen", "kabel", "brand", "lekkage"],
+};
+function categorieUit(tekst) {
+  const t = (tekst || "").toLowerCase();
+  let beste = null;
+  for (const [cat, woorden] of Object.entries(WOORDEN)) {
+    const n = woorden.filter((w) => t.includes(w)).length;
+    if (n && (!beste || n > beste.n)) beste = { cat, n };
+  }
+  return beste ? beste.cat : null;
+}
+
+// Naar wie gaan berichten: de ingelogde melder, of het e-mailadres dat hij opgaf.
+const aanVan = (x) => x.melder || (x.email ? "mailto:" + x.email : null);
+
 function teamTaak(zaak, m, nu) {
   return taak.open(zaak, "afhandelen", {
     titel: `${CATEGORIE[m.categorie].naam}${m.adres ? ", " + m.adres : ""}`, team: m.team,
@@ -78,10 +117,16 @@ function verwerk(i) {
     const melder = rol === "inwoner" ? i.actor.id : d.namens || null;
     const kanaal = { inwoner: "app", kcc: "kcc", signalen: "signalen", medewerker: "intern" }[rol] || "anders";
     const basis = {
-      melder, kanaal, categorie: d.categorie, omschrijving: d.omschrijving || "", lon: d.lon, lat: d.lat,
-      adres: d.adres || "", fotos: d.fotos || [], terugkoppeling: d.terugkoppeling !== false && !!melder,
-      gemeld: nu, ...(d.externId ? { externId: d.externId } : {}),
+      ...(melder ? { melder } : {}), kanaal, categorie: d.categorie, omschrijving: d.omschrijving || "", lon: d.lon, lat: d.lat,
+      adres: d.adres || "", fotos: d.fotos || [], terugkoppeling: d.terugkoppeling !== false && !!(melder || d.email),
+      gemeld: nu, ...(d.externId ? { externId: d.externId } : {}), ...(d.email ? { email: d.email } : {}),
     };
+    // Gaat een ander over deze plek, dan meteen door, zonder taak of termijn hier.
+    const b = beheerderVoor(d);
+    if (b && !b.eigen) {
+      return klaar([maak(zaak, T, { ...basis, status: "doorgestuurd", beheerder: b.organisatie, doorgestuurdNaar: b.naam,
+        toelichting: b.toelichting || "" })]);
+    }
     const hoofd = dubbel(d, nu);
     if (hoofd) {
       return klaar([
@@ -166,13 +211,17 @@ function reageer(i) {
   if (!m) return null;
   const soort = soortVan(e.type, P);
   const naam = CATEGORIE[m.categorie].naam;
+  const aan = aanVan(m);
   if (soort === "gedaan") {
     const uit = [];
-    if (m.melder && m.status === "gekoppeld")
-      uit.push(verstuur(zaak, "ontvangen", m.melder, "Uw melding is ontvangen",
+    if (aan && m.status === "doorgestuurd")
+      return { handelingen: [verstuur(zaak, "doorgestuurd", aan, "Uw melding is doorgestuurd",
+        `Deze plek valt onder ${m.doorgestuurdNaar}. We hebben uw melding daarheen gestuurd. ${m.toelichting}`.trim(), i.nu)] };
+    if (aan && m.status === "gekoppeld")
+      uit.push(verstuur(zaak, "ontvangen", aan, "Uw melding is ontvangen",
         `Bedankt. Iemand anders meldde dit al; we houden u op de hoogte van wat ermee gebeurt.`, i.nu));
-    else if (m.melder)
-      uit.push(verstuur(zaak, "ontvangen", m.melder, "Uw melding is ontvangen",
+    else if (aan)
+      uit.push(verstuur(zaak, "ontvangen", aan, "Uw melding is ontvangen",
         `Bedankt voor uw melding (${naam}). We streven ernaar dit op te lossen voor ${tijd.leesbaar(m.streefdatum)}.`, i.nu));
     if (m.prioriteit === "hoog" && m.status !== "gekoppeld")
       uit.push(verstuur(zaak, "spoed", "team:" + m.team, `Spoed: ${naam}`,
@@ -182,18 +231,18 @@ function reageer(i) {
   if (soort === "afgehandeld") {
     // Alle melders: deze en de gekoppelde.
     const uitleg = { "opgelost": "is opgelost", "niet-opgelost": "konden we niet oplossen", "geen-actie-nodig": "vroeg geen actie van ons" }[m.resultaat];
-    const melders = [m, ...query(T, `hoofdmelding = '${zaak}'`)].filter((x) => x.melder && x.terugkoppeling);
+    const melders = [m, ...query(T, `hoofdmelding = '${zaak}'`)].filter((x) => aanVan(x) && x.terugkoppeling);
     const uit = [];
     for (const x of melders) {
       const id = x._meta ? x._meta.subject : zaak;
-      uit.push(verstuur(id, "afgehandeld-" + e.id.slice(-6), x.melder, "Uw melding is afgehandeld",
+      uit.push(verstuur(id, "afgehandeld-" + e.id.slice(-6), aanVan(x), "Uw melding is afgehandeld",
         `Uw melding (${naam}) ${uitleg}. ${m.toelichting}\n\nNiet tevreden? U kunt de melding heropenen tot ${tijd.leesbaar(m.heropenbaarTot)}.`, i.nu));
-      uit.push(taak.handeling(taak.open(id, "beoordelen", { titel: "Hoe tevreden bent u over de afhandeling?", voor: x.melder, handeling: h("beoordeeld"), deadline: m.heropenbaarTot }, i.nu)));
+      if (x.melder) uit.push(taak.handeling(taak.open(id, "beoordelen", { titel: "Hoe tevreden bent u over de afhandeling?", voor: x.melder, handeling: h("beoordeeld"), deadline: m.heropenbaarTot }, i.nu)));
     }
     return { handelingen: uit };
   }
-  if (soort === "doorgestuurd" && m.status === "doorgestuurd" && m.melder)
-    return { handelingen: [verstuur(zaak, "doorgestuurd", m.melder, "Uw melding is doorgestuurd",
+  if (soort === "doorgestuurd" && m.status === "doorgestuurd" && aan)
+    return { handelingen: [verstuur(zaak, "doorgestuurd", aan, "Uw melding is doorgestuurd",
       `Dit valt onder ${m.doorgestuurdNaar}. We hebben uw melding daarheen gestuurd. ${m.toelichting}`, i.nu)] };
   return null;
 }
@@ -218,4 +267,26 @@ function mogelijk(i) {
   if (["gemeld", "heropend"].includes(m.status)) uit.push(h("opgepakt"));
   if (m.status === "gemeld") uit.push(h("geannuleerd"));
   return uit;
+}
+
+// Vragen zonder iets te veranderen. "voorstel": wat de meld-app laat zien voordat de
+// melder op versturen drukt. Dezelfde regels als bij het melden zelf.
+function vraag(i) {
+  if (i.vraag !== "voorstel") return { fout: "Onbekende vraag." };
+  const d = i.data || {};
+  if (typeof d.lon !== "number" || typeof d.lat !== "number") return { fout: "Geef lon en lat." };
+  const categorie = CATEGORIE[d.categorie] ? d.categorie : categorieUit(d.omschrijving);
+  const b = beheerderVoor({ ...d, categorie });
+  const ontvanger = b ? { naam: b.naam, organisatie: b.organisatie, eigen: !!b.eigen, url: b.url || null, toelichting: b.toelichting || null }
+    : { naam: "de gemeente", eigen: true };
+  const uit = { categorie, categorieen: Object.keys(CATEGORIE).map((k) => ({ id: k, naam: CATEGORIE[k].naam })), ontvanger };
+  if (!ontvanger.eigen || !categorie) return uit;
+  const hoofd = dubbel({ ...d, categorie }, i.nu);
+  return {
+    ...uit,
+    team: teamVoor({ ...d, categorie }),
+    streefdatum: streef(i.nu, categorie),
+    // Alleen wat iedereen mag weten: dat er al een melding is, niet van wie.
+    dubbel: hoofd ? { status: hoofd.status, aantalMelders: hoofd.aantalMelders || 1, gemeld: hoofd.gemeld, streefdatum: hoofd.streefdatum } : null,
+  };
 }

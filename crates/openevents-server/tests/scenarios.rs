@@ -16,6 +16,7 @@
 //!     { "stand": "urn:b:1", "door": "bram", "bevat": { "status": "besloten" } },
 //!     { "stand": "urn:b:1", "door": "karel", "verwacht": "onzichtbaar" },
 //!     { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:b:1'" }, "door": "bram", "aantal": 1, "bevat": [ { ... } ] },
+//!     { "vraag": "openbareruimte/ontvanger", "door": "jan", "data": { ... }, "bevat": { ... } },
 //!     { "handelingen": "urn:b:1", "door": "jan", "wel": [ "...gronden-aangevuld" ], "niet": [ "...besloten" ] },
 //!     { "start": "nl.vng.bezwaar", "door": "jan", "wel": [ "...ingediend" ] }
 //!   ] }
@@ -272,6 +273,19 @@ impl Run {
                         q.type_name,
                         Value::Array(results)
                     ));
+                }
+            }
+        }
+        if let Some(v) = s["vraag"].as_str() {
+            let a = self.actor(door);
+            let (module, naam) = v.split_once('/').ok_or("vraag: module/vraag")?;
+            let data = s.get("data").cloned().unwrap_or(Value::Null);
+            let antwoord = modules::vraag_aan(&self.state, &a, module, naam, data, self.nu)
+                .await
+                .map_err(|r| format!("vraag {v}: {}", r.status()))?;
+            if let Some(want) = s.get("bevat") {
+                if !contains(&antwoord, want) {
+                    return Err(format!("vraag {v}: verwacht {want} in {antwoord}"));
                 }
             }
         }

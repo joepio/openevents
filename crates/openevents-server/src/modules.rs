@@ -631,3 +631,76 @@ pub async fn mogelijke(
     }
     Ok(list)
 }
+
+#[derive(Deserialize)]
+pub struct VraagPad {
+    module: String,
+    vraag: String,
+}
+
+/// `POST /modules/{module}/vragen/{vraag}`: ask a module something without changing
+/// anything: which organisation a melding belongs to, what the leges will be, when the
+/// beslistermijn ends. The same code that decides also answers, so a portal or a form
+/// needs no copy of the rules. The module declares its questions under `vragen` in
+/// module.json. It answers with its own rights, so it must only return what the asker
+/// may know.
+pub async fn vraag(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Path(p): axum::extract::Path<VraagPad>,
+    body: Option<Json<Value>>,
+) -> Response {
+    let a = match reader(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let data = body.map(|Json(v)| v).unwrap_or(Value::Null);
+    match vraag_aan(&state, &a, &p.module, &p.vraag, data, Utc::now()).await {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+/// What [`vraag`] answers, for use in-process (tests, a UI).
+pub async fn vraag_aan(
+    state: &AppState,
+    a: &Actor,
+    module: &str,
+    naam: &str,
+    data: Value,
+    nu: DateTime<Utc>,
+) -> Result<Value, Response> {
+    let not_found = || {
+        problem(
+            StatusCode::NOT_FOUND,
+            "Not found",
+            "No such module or question.",
+            None,
+        )
+    };
+    let Some(host) = &state.modules else {
+        return Err(not_found());
+    };
+    let Some(m) = host.get(module) else {
+        return Err(not_found());
+    };
+    if m.raw["vragen"].get(naam).is_none() {
+        return Err(not_found());
+    }
+    let input = json!({
+        "vraag": naam, "data": data, "nu": iso(nu),
+        "actor": { "id": a.id, "claims": a.claims },
+    });
+    match call(state, host, module, "vraag", input, nu).await {
+        Ok(v) => match v.get("fout").and_then(|f| f.as_str()) {
+            Some(f) => Err(problem(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Unprocessable",
+                f,
+                None,
+            )),
+            None => Ok(v),
+        },
+        Err(e) => Err(SubmitError::Module(e).into_response()),
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "naam": "Melding: voorstel vooraf (categorie uit de omschrijving, wie erover gaat, al gemeld?), meteen door naar ProRail, melder zonder account krijgt mail",
+  "personen": {
+    "priya": { "rol": "inwoner" },
+    "sanne": { "rol": "inwoner" },
+    "signalen": { "rol": "signalen" },
+    "ahmed": { "rol": "medewerker", "team": "buitenruimte" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "gegeven": [
+      { "id": "urn:beheerder:gemeente", "type": "nl.vng.openbareruimte.beheerder", "naam": "Gemeente Demodam", "organisatie": "urn:org:demodam", "eigen": true, "minLon": 5.0, "maxLon": 5.3, "minLat": 52.0, "maxLat": 52.2 },
+      { "id": "urn:beheerder:prorail", "type": "nl.vng.openbareruimte.beheerder", "naam": "ProRail", "organisatie": "urn:org:prorail", "url": "https://www.prorail.nl/contact", "toelichting": "Het spoor en de overwegen zijn van ProRail.", "minLon": 5.110, "maxLon": 5.115, "minLat": 52.08, "maxLat": 52.10 },
+      { "id": "urn:beheerder:rws", "type": "nl.vng.openbareruimte.beheerder", "naam": "Rijkswaterstaat", "organisatie": "urn:org:rws", "categorieen": ["gat-in-weg", "straatverlichting"], "minLon": 5.20, "maxLon": 5.21, "minLat": 52.0, "maxLat": 52.2 }
+    ] },
+
+    { "vraag": "openbareruimte/voorstel", "door": "priya", "data": { "lon": 5.15, "lat": 52.1, "omschrijving": "Er ligt een losse tegel op de stoep, ik struikelde bijna" },
+      "bevat": { "categorie": "losse-tegel", "ontvanger": { "naam": "Gemeente Demodam", "eigen": true }, "team": "buitenruimte", "streefdatum": "2027-03-15T23:59:59.000Z", "dubbel": null } },
+    { "door": "priya", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:1", "data": { "categorie": "losse-tegel", "lon": 5.15, "lat": 52.1 } },
+    { "vraag": "openbareruimte/voorstel", "door": "sanne", "data": { "lon": 5.15005, "lat": 52.10005, "categorie": "losse-tegel" },
+      "bevat": { "dubbel": { "status": "gemeld", "aantalMelders": 1 } } },
+
+    { "vraag": "openbareruimte/voorstel", "door": "sanne", "data": { "lon": 5.112, "lat": 52.09, "omschrijving": "Rommel en afval bij de overweg" },
+      "bevat": { "categorie": "zwerfvuil", "ontvanger": { "naam": "ProRail", "eigen": false, "url": "https://www.prorail.nl/contact" } } },
+    { "vraag": "openbareruimte/voorstel", "door": "sanne", "data": { "lon": 5.205, "lat": 52.1, "categorie": "graffiti" }, "bevat": { "ontvanger": { "naam": "Gemeente Demodam" } } },
+    { "vraag": "openbareruimte/voorstel", "door": "sanne", "data": { "lon": 5.205, "lat": 52.1, "omschrijving": "Lantaarnpaal op de afrit doet het niet" }, "bevat": { "categorie": "straatverlichting", "ontvanger": { "naam": "Rijkswaterstaat" } } },
+
+    { "door": "sanne", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:2", "data": { "categorie": "zwerfvuil", "lon": 5.112, "lat": 52.09 } },
+    { "stand": "urn:mor:2", "door": "sanne", "bevat": { "status": "doorgestuurd", "doorgestuurdNaar": "ProRail", "beheerder": "urn:org:prorail" } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:mor:2'" }, "door": "ahmed", "aantal": 0 },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'doorgestuurd'" }, "door": "sanne", "bevat": [ { "tekst": "~valt onder ProRail" } ] },
+
+    { "door": "signalen", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:3", "data": { "categorie": "graffiti", "lon": 5.13, "lat": 52.11, "email": "bewoner@example.org", "externId": "SIG-42" } },
+    { "stand": "urn:mor:3", "door": "ahmed", "bevat": { "kanaal": "signalen", "email": "bewoner@example.org", "terugkoppeling": true } },
+    { "query": { "type": "openevents.bericht", "filter": "aan = 'mailto:bewoner@example.org'" }, "door": "ahmed", "aantal": 1, "bevat": [ { "onderwerp": "Uw melding is ontvangen" } ] },
+    { "door": "ahmed", "doe": "nl.vng.openbareruimte.melding.afgehandeld", "subject": "urn:mor:3", "data": { "resultaat": "opgelost", "toelichting": "Weggehaald." } },
+    { "query": { "type": "openevents.bericht", "filter": "aan = 'mailto:bewoner@example.org'" }, "door": "ahmed", "aantal": 2 },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:mor:3' AND naam = 'beoordelen'" }, "door": "ahmed", "aantal": 0 }
+  ]
+}

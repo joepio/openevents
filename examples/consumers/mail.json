@@ -22,5 +22,11 @@
     "partij": "aan",
     "onderwerp": "{onderwerp}",
     "tekst": "{tekst}"
+  },
+  {
+    "type": "openevents.bericht.verstuurd",
+    "partij": "aan",
+    "onderwerp": "{onderwerp}",
+    "tekst": "{tekst}"
   }
 ]

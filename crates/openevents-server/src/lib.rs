@@ -14,6 +14,7 @@ pub mod notificaties;
 pub mod openapi;
 pub mod pseudonym;
 pub mod schemas;
+pub mod signalen;
 
 use std::collections::HashMap;
 use std::convert::Infallible;
@@ -82,9 +83,11 @@ pub fn router(state: AppState) -> Router {
         .route("/ui/config", get(ui_config))
         .nest("/gesprekken/api/v1", gesprekken::routes())
         .nest("/klantinteracties", klantinteracties::routes())
+        .nest("/signals", signalen::routes())
         .route("/modules", get(modules::list))
         .route("/modules/wekkers", post(modules::wekkers))
         .route("/handelingen", get(modules::handelingen))
+        .route("/modules/{module}/vragen/{vraag}", post(modules::vraag))
         .with_state(state)
 }
 

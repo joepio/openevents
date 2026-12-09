@@ -120,7 +120,7 @@ pub const PRELUDE: &str = include_str!("prelude.js");
 pub type Services = Arc<dyn Fn(&Value) -> Value + Send + Sync>;
 
 /// The hooks a module may have.
-pub const HOOKS: &[&str] = &["verwerk", "reageer", "wekker", "mogelijk"];
+pub const HOOKS: &[&str] = &["verwerk", "reageer", "wekker", "mogelijk", "vraag"];
 
 /// At most this many host calls per hook.
 const MAX_HOST_CALLS: usize = 100;

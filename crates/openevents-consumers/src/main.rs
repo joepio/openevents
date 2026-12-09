@@ -183,6 +183,10 @@ async fn mail(c: &Client, m: &Mailer, event: &Value) -> Result<(), String> {
     let Some(partij) = lookup(&state, &rule.partij).and_then(|v| v.as_str()) else {
         return Ok(());
     };
+    // A melder without an account left an e-mailadres: the bericht goes there directly.
+    if let Some(adres) = partij.strip_prefix("mailto:") {
+        return verstuur(m, adres, &rule.onderwerp, &rule.tekst, &state, typ).await;
+    }
     let q = json!({
         "type": DIGITAAL_ADRES,
         "filter": { "op": "and", "args": [
@@ -197,12 +201,23 @@ async fn mail(c: &Client, m: &Mailer, event: &Value) -> Result<(), String> {
         info!(partij, "geen e-mailadres: geen mail");
         return Ok(());
     };
+    verstuur(m, adres, &rule.onderwerp, &rule.tekst, &state, typ).await
+}
+
+async fn verstuur(
+    m: &Mailer,
+    adres: &str,
+    onderwerp: &str,
+    tekst: &str,
+    state: &Value,
+    typ: &str,
+) -> Result<(), String> {
     let msg = Message::builder()
         .from(m.from.parse().map_err(|e| format!("MAIL_FROM: {e}"))?)
         .to(adres.parse().map_err(|e| format!("adres {adres}: {e}"))?)
-        .subject(fill(&rule.onderwerp, &state, &m.portal))
+        .subject(fill(onderwerp, state, &m.portal))
         .header(ContentType::TEXT_PLAIN)
-        .body(fill(&rule.tekst, &state, &m.portal))
+        .body(fill(tekst, state, &m.portal))
         .map_err(|e| e.to_string())?;
     m.smtp.send(msg).await.map_err(|e| e.to_string())?;
     info!(typ, adres, "mail verstuurd");
