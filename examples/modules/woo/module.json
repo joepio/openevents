@@ -1,0 +1,10 @@
+{
+  "id": "woo",
+  "version": "0.1.0",
+  "title": "Woo-verzoek",
+  "description": "Een verzoek om informatie (Wet open overheid): beslissen binnen vier weken, eenmaal verdagen met twee, derden om een zienswijze vragen (de termijn wacht), per document beoordelen met een weigergrond, en wat openbaar wordt gepubliceerd voor iedereen.",
+  "profile": "nl.vng.woo",
+  "reageert": ["nl.vng.woo."],
+  "actor": "urn:openevents:module:woo",
+  "claims": { "rol": "systeem" }
+}

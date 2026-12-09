@@ -1,0 +1,33 @@
+{
+  "naam": "Woo: verzoek, documenten met en zonder weigergrond, zienswijze van een derde schort op, besluit en publicatie voor iedereen",
+  "personen": {
+    "journalist": { "rol": "journalist" },
+    "jan": { "rol": "inwoner" },
+    "bouwbedrijf": { "rol": "inwoner", "id": "https://id.example.nl/bouwbedrijf" },
+    "lisa": { "rol": "medewerker", "team": "woo" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "door": "journalist", "doe": "nl.vng.woo.verzoek.ingediend", "subject": "urn:woo:1", "data": { "onderwerp": "Alle stukken over de aanbesteding van het nieuwe zwembad" } },
+    { "stand": "urn:woo:1", "door": "journalist", "bevat": { "beslistermijn": "2027-03-29T23:59:59.000Z" } },
+    { "door": "lisa", "doe": "nl.vng.woo.verzoek.documenten-beoordeeld", "subject": "urn:woo:1", "data": { "documenten": [
+      { "id": "d1", "titel": "Raadsvoorstel", "oordeel": "openbaar" },
+      { "id": "d2", "titel": "Offerte bouwbedrijf", "oordeel": "deels-openbaar" } ] }, "verwacht": "geweigerd", "reden": "Offerte bouwbedrijf" },
+    { "door": "lisa", "doe": "nl.vng.woo.verzoek.documenten-beoordeeld", "subject": "urn:woo:1", "data": { "documenten": [
+      { "id": "d1", "titel": "Raadsvoorstel", "oordeel": "openbaar" },
+      { "id": "d2", "titel": "Offerte bouwbedrijf", "oordeel": "deels-openbaar", "grond": "5.1 lid 1 onder c (bedrijfsgegevens)" },
+      { "id": "d3", "titel": "Mail met privénummers", "oordeel": "niet-openbaar", "grond": "5.1 lid 2 onder e" } ] } },
+    { "door": "lisa", "doe": "nl.vng.woo.verzoek.zienswijze-gevraagd", "subject": "urn:woo:1", "data": { "derden": ["https://id.example.nl/bouwbedrijf"] } },
+    { "stand": "urn:woo:1", "door": "bouwbedrijf", "bevat": { "status": "zienswijze-derden" }, "zonder": ["verzoeker"] },
+    { "stand": "urn:woo:1", "door": "jan", "verwacht": "onzichtbaar" },
+    { "door": "jan", "doe": "nl.vng.woo.verzoek.zienswijze-gegeven", "subject": "urn:woo:1", "data": { "zienswijze": "x" }, "verwacht": "verboden" },
+    { "door": "lisa", "doe": "nl.vng.woo.verzoek.besloten", "subject": "urn:woo:1", "data": { "motivering": "x" }, "verwacht": "geweigerd", "reden": "zienswijzen" },
+    { "nu": "2027-03-08T09:00:00Z" },
+    { "door": "bouwbedrijf", "doe": "nl.vng.woo.verzoek.zienswijze-gegeven", "subject": "urn:woo:1", "data": { "zienswijze": "Onze prijzen zijn concurrentiegevoelig." } },
+    { "stand": "urn:woo:1", "door": "journalist", "bevat": { "status": "in-behandeling", "beslistermijn": "2027-04-05T23:59:59.000Z" } },
+    { "door": "lisa", "doe": "nl.vng.woo.verzoek.besloten", "subject": "urn:woo:1", "data": { "motivering": "Prijzen in de offerte zijn weggelakt." } },
+    { "stand": "urn:woo:1/publicatie", "door": "jan", "bevat": { "documenten": [ { "id": "d1" }, { "id": "d2" } ] } },
+    { "query": { "type": "nl.vng.woo.publicatie" }, "door": "jan", "aantal": 1 },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'besluit'" }, "door": "journalist", "bevat": [ { "tekst": "~2 van de 3" } ] }
+  ]
+}
