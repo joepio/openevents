@@ -1,0 +1,35 @@
+[
+  {
+    "id": "B1", "regel": "BZ-DEMO-SLA-01",
+    "als": "Een inwoner dient een volledig bezwaar in.",
+    "dan": "De ontvangstbevestiging mag direct worden verstuurd.",
+    "gronden": "Fictieve motivering", "zaakstatus": "in-behandeling",
+    "stappen": [
+      {"op": "2030-04-01T10:00:00Z", "uitkomst": "aanvaard", "verwacht": "verzonden", "opTijd": true}
+    ]
+  },
+  {
+    "id": "B2", "regel": "BZ-DEMO-SLA-01",
+    "als": "De gronden ontbreken bij indiening.",
+    "dan": "De zaak wacht op aanvulling, de ontvangstbevestiging niet.",
+    "gronden": "", "zaakstatus": "onvolledig",
+    "stappen": [
+      {"op": "2030-04-14T10:00:00Z", "verwacht": "waarschuwen"},
+      {"op": "2030-04-15T10:00:00Z", "uitkomst": "aanvaard", "verwacht": "verzonden", "opTijd": true}
+    ]
+  },
+  {
+    "id": "B3", "regel": "BZ-DEMO-SLA-01",
+    "als": "De verzenddienst weigert de bevestiging; de volgende poging slaagt pas na de grens.",
+    "dan": "Geen verzendbewijs bij de fout. De latere verzending telt niet met terugwerkende kracht als tijdig.",
+    "gronden": "Fictieve motivering", "zaakstatus": "in-behandeling",
+    "stappen": [
+      {"op": "2030-04-01T10:00:00Z", "uitkomst": "geweigerd", "verwacht": "open"},
+      {"op": "2030-04-14T09:59:59Z", "verwacht": "open"},
+      {"op": "2030-04-14T10:00:00Z", "verwacht": "waarschuwen"},
+      {"op": "2030-04-15T10:00:00Z", "verwacht": "waarschuwen"},
+      {"op": "2030-04-15T10:00:01Z", "verwacht": "te-laat"},
+      {"op": "2030-04-15T10:05:00Z", "uitkomst": "aanvaard", "verwacht": "verzonden", "opTijd": false}
+    ]
+  }
+]
