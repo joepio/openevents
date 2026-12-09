@@ -1,0 +1,16 @@
+{
+  "naam": "Wmo: het onderzoek duurt langer dan zes weken; de inwoner mag dan zelf aanvragen",
+  "personen": { "karel": { "rol": "inwoner" }, "sara": { "rol": "medewerker", "team": "wmo" } },
+  "stappen": [
+    { "nu": "2027-01-04T09:00:00Z" },
+    { "door": "karel", "doe": "nl.vng.wmo.melding.gedaan", "subject": "urn:wmo:2", "data": { "hulpvraag": "Een traplift, ik kom de trap niet meer op." } },
+    { "nu": "2027-01-20T09:00:00Z" },
+    { "door": "karel", "doe": "nl.vng.wmo.melding.persoonlijk-plan", "subject": "urn:wmo:2", "data": { "plan": "te laat" }, "verwacht": "geweigerd", "reden": "zeven dagen" },
+    { "wekkers": "2027-02-16T08:00:00Z" },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'onderzoek-te-laat'" }, "door": "karel", "aantal": 1 },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "karel", "aantal": 1, "bevat": [ { "naam": "aanvragen" } ] },
+    { "door": "karel", "doe": "nl.vng.wmo.melding.aanvraag-ingediend", "subject": "urn:wmo:2", "data": { "toelichting": "Ik wacht al zes weken." } },
+    { "stand": "urn:wmo:2", "door": "karel", "bevat": { "status": "aanvraag" } },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "sara", "bevat": [ { "naam": "beschikken" } ] }
+  ]
+}

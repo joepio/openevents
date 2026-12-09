@@ -236,8 +236,15 @@ pub async fn submit_by(
                     }],
                 )));
             }
-            match out["commits"].as_array() {
-                Some(c) if !c.is_empty() => envelope["data"] = json!({ "commits": c }),
+            let commits: Vec<Value> = out["commits"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|c| !c.is_null())
+                .cloned()
+                .collect();
+            match commits {
+                c if !c.is_empty() => envelope["data"] = json!({ "commits": c }),
                 _ => {
                     return Err(SubmitError::Module(ModuleError::Failed {
                         module: m.id.clone(),
@@ -265,6 +272,9 @@ async fn act(state: &AppState, m: &Manifest, out: &Value, cause: &str, nu: DateT
         .flatten()
         .enumerate()
     {
+        if h.is_null() {
+            continue;
+        }
         let envelope = json!({
             "specversion": "1.0",
             "id": format!("{}:{cause}:{i}", m.id),

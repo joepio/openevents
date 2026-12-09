@@ -101,7 +101,8 @@ const wekkers = {
     return bestaat(id) ? wijzig(id, { ...data, afgegaanOp: null }) : maak(id, "openevents.wekker", data);
   },
   verzet: (zaak, naam, op) => wijzig(wekkers.id(zaak, naam), { op, status: "gepland" }),
-  annuleer: (zaak, naam) => wijzig(wekkers.id(zaak, naam), { status: "geannuleerd" }),
+  // Annuleren van een wekker die er niet is, doet niets (null; klaar() laat het weg).
+  annuleer: (zaak, naam) => (bestaat(wekkers.id(zaak, naam)) ? wijzig(wekkers.id(zaak, naam), { status: "geannuleerd" }) : null),
 };
 
 // ---------- berichten ----------
@@ -127,10 +128,11 @@ const taak = {
     const data = { module: MODULE, zaak, naam, status: "open", aangemaakt: nu, ...t };
     return bestaat(id) ? wijzig(id, { ...data, afgerond: null }) : maak(id, "openevents.taak", data);
   },
-  klaar: (zaak, naam, nu) => wijzig(taak.id(zaak, naam), { status: "afgerond", afgerond: nu }),
-  vervalt: (zaak, naam) => wijzig(taak.id(zaak, naam), { status: "vervallen" }),
+  // Afronden of laten vervallen van een taak die er niet is, doet niets (null).
+  klaar: (zaak, naam, nu) => (bestaat(taak.id(zaak, naam)) ? wijzig(taak.id(zaak, naam), { status: "afgerond", afgerond: nu }) : null),
+  vervalt: (zaak, naam) => (bestaat(taak.id(zaak, naam)) ? wijzig(taak.id(zaak, naam), { status: "vervallen" }) : null),
   // Als handeling, voor reageer en wekker.
-  handeling: (commit) => ({ type: "openevents.taak.gewijzigd", subject: commit.resourceId, data: { commits: [commit] } }),
+  handeling: (commit) => (commit ? { type: "openevents.taak.gewijzigd", subject: commit.resourceId, data: { commits: [commit] } } : null),
 };
 
 // ---------- lezen ----------
@@ -154,7 +156,8 @@ const query = (type, filter, opties) => vraag({ op: "query", type, filter, ...(o
 // ---------- antwoorden ----------
 
 const weiger = (reden) => ({ weiger: reden });
-const klaar = (commits, extra) => ({ commits, ...(extra || {}) });
+// Lege plekken (een taak of wekker die er niet was) vallen weg.
+const klaar = (commits, extra) => ({ commits: commits.filter(Boolean), ...(extra || {}) });
 
 // Afstand in meters tussen twee punten [lon, lat] (haversine).
 function afstand(a, b) {

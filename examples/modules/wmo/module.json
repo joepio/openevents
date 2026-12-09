@@ -1,0 +1,10 @@
+{
+  "id": "wmo",
+  "version": "0.1.0",
+  "title": "Wmo: van hulpvraag tot ondersteuning",
+  "description": "Melding, onderzoek binnen zes weken met keukentafelgesprek en persoonlijk plan, verslag, aanvraag en besluit binnen twee weken, toewijzing aan een zorgaanbieder (zoals iWmo 301/305/307) of een pgb, en herindicatie voor het einde.",
+  "profile": "nl.vng.wmo",
+  "reageert": ["nl.vng.wmo."],
+  "actor": "urn:openevents:module:wmo",
+  "claims": { "rol": "systeem" }
+}
