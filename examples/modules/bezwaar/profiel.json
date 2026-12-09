@@ -245,13 +245,13 @@
       "input": {
         "type": "object",
         "required": [
-          "besluit",
-          "datumBesluit"
+          "besluit"
         ],
         "properties": {
           "besluit": {
             "type": "string",
-            "title": "Besluit waartegen u bezwaar maakt"
+            "title": "Besluit waartegen u bezwaar maakt",
+            "description": "Een kenmerk, of het id van een besluit in OpenEvents; dan vult de module de datum zelf in"
           },
           "datumBesluit": {
             "type": "string",

@@ -1,0 +1,38 @@
+{
+  "naam": "Omgevingsvergunning uitgebreid: ontwerp ter inzage, iedereen ziet het en kan een zienswijze geven, besluit met beroep; en een aanvraag die buiten behandeling valt",
+  "personen": {
+    "bedrijf": { "rol": "inwoner", "id": "https://id.example.nl/bakkerij" },
+    "priya": { "rol": "inwoner" },
+    "jan": { "rol": "inwoner" },
+    "femke": { "rol": "medewerker", "team": "vergunningen" }
+  },
+  "stappen": [
+    { "nu": "2027-02-01T09:00:00Z" },
+    { "door": "bedrijf", "doe": "nl.vng.omgevingsvergunning.aanvraag.ingediend", "subject": "urn:ov:2",
+      "data": { "activiteiten": ["bouwen", "milieu"], "omschrijving": "Uitbreiding bakkerij met oven", "adres": "Industrieweg 5", "bouwkosten": 400000 } },
+    { "stand": "urn:ov:2", "door": "bedrijf", "bevat": { "procedure": "uitgebreid", "beslistermijn": "2027-08-01T23:59:59.000Z" } },
+    { "handelingen": "urn:ov:2", "door": "femke", "wel": ["ontwerp-ter-inzage"], "niet": ["besloten", "verlengd"] },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.besloten", "subject": "urn:ov:2", "data": { "uitkomst": "verleend", "motivering": "x" }, "verwacht": "geweigerd", "reden": "ontwerpbesluit" },
+    { "stand": "urn:ov:2", "door": "priya", "verwacht": "onzichtbaar" },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.ontwerp-ter-inzage", "subject": "urn:ov:2", "data": { "ontwerp": "Verlenen met geluidsvoorschriften." } },
+    { "stand": "urn:ov:2", "door": "priya", "bevat": { "status": "ontwerp-ter-inzage", "omschrijving": "Uitbreiding bakkerij met oven" }, "zonder": ["aanvrager", "bouwkosten", "leges"] },
+    { "start": "nl.vng.omgevingsvergunning", "door": "priya", "wel": ["zienswijze.ingediend"] },
+    { "door": "priya", "doe": "nl.vng.omgevingsvergunning.zienswijze.ingediend", "subject": "urn:zw:1", "data": { "zaak": "urn:ov:2", "tekst": "Ik maak me zorgen over geluid 's nachts." } },
+    { "door": "jan", "doe": "nl.vng.omgevingsvergunning.zienswijze.ingediend", "subject": "urn:zw:2", "data": { "zaak": "urn:ov:1", "tekst": "Deze bestaat niet eens." }, "verwacht": "geweigerd" },
+    { "stand": "urn:zw:1", "door": "jan", "verwacht": "onzichtbaar" },
+    { "wekkers": "2027-03-16T00:00:00Z" },
+    { "stand": "urn:ov:2", "door": "femke", "bevat": { "status": "besluitvorming" } },
+    { "door": "jan", "doe": "nl.vng.omgevingsvergunning.zienswijze.ingediend", "subject": "urn:zw:3", "data": { "zaak": "urn:ov:2", "tekst": "Te laat maar toch." }, "verwacht": "geweigerd" },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.besloten", "subject": "urn:ov:2", "data": { "uitkomst": "verleend", "motivering": "Met geluidsvoorschriften; de zienswijze is daarin meegenomen.", "voorschriften": ["Geen ovens tussen 23 en 6 uur"] } },
+    { "stand": "urn:ov:2/besluit", "door": "priya", "bevat": { "rechtsmiddel": "beroep" } },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'besluit'" }, "door": "priya", "aantal": 1, "bevat": [ { "tekst": "~beroep" } ] },
+    { "door": "priya", "doe": "nl.vng.bezwaar.bezwaar.ingediend", "subject": "urn:bz:2", "data": { "besluit": "urn:ov:2/besluit", "gronden": "geluid" }, "verwacht": "geweigerd", "reden": "beroep" },
+
+    { "door": "jan", "doe": "nl.vng.omgevingsvergunning.aanvraag.ingediend", "subject": "urn:ov:3", "data": { "activiteiten": ["kappen"], "omschrijving": "Eik in de voortuin kappen", "adres": "Lindelaan 4" } },
+    { "stand": "urn:ov:3", "door": "jan", "bevat": { "leges": 15000 } },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.aanvulling-gevraagd", "subject": "urn:ov:3", "data": { "wat": "Een foto van de boom en de reden van kappen.", "dagen": 14 } },
+    { "wekkers": "2027-03-31T06:00:00Z" },
+    { "stand": "urn:ov:3", "door": "jan", "bevat": { "status": "buiten-behandeling" } },
+    { "stand": "urn:ov:3/besluit", "door": "jan", "bevat": { "uitkomst": "buiten-behandeling", "motivering": "~foto van de boom" } }
+  ]
+}

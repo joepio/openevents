@@ -1,0 +1,45 @@
+{
+  "naam": "Omgevingsvergunning regulier: leges naar bouwkosten, aanvulling schort de termijn op, welstand adviseert, verlengen, verleend; de buurman maakt bezwaar tegen het besluit",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "buurman": { "rol": "inwoner" },
+    "femke": { "rol": "medewerker", "team": "vergunningen" },
+    "wim": { "rol": "medewerker", "team": "welstand" },
+    "bram": { "rol": "medewerker", "team": "bezwaar" },
+    "dso": { "rol": "dso", "id": "urn:dso:omgevingsloket" }
+  },
+  "stappen": [
+    { "nu": "2027-02-01T09:00:00Z" },
+    { "door": "dso", "doe": "nl.vng.omgevingsvergunning.aanvraag.ingediend", "subject": "urn:ov:1",
+      "data": { "activiteiten": ["bouwen"], "omschrijving": "Dakkapel aan de achterkant", "adres": "Lindelaan 4", "bouwkosten": 12000, "namens": "https://id.example.nl/jan" } },
+    { "stand": "urn:ov:1", "door": "jan", "bevat": { "procedure": "regulier", "status": "in-behandeling", "beslistermijn": "2027-03-29T23:59:59.000Z", "leges": 36000, "aanvrager": "https://id.example.nl/jan" } },
+    { "query": { "type": "nl.vng.betalingen.betaling", "mine": true }, "door": "jan", "aantal": 1, "bevat": [ { "bedrag": 36000 } ] },
+    { "stand": "urn:ov:1", "door": "buurman", "verwacht": "onzichtbaar" },
+    { "handelingen": "urn:ov:1", "door": "femke", "wel": ["aanvulling-gevraagd", "advies-gevraagd", "besloten", "verlengd"], "niet": ["ontwerp-ter-inzage", "aangevuld"] },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.aanvulling-gevraagd", "subject": "urn:ov:1", "data": { "wat": "Een doorsnedetekening van de dakkapel.", "dagen": 21 } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "jan", "bevat": [ { "naam": "aanvullen", "toelichting": "~doorsnedetekening" } ] },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.besloten", "subject": "urn:ov:1", "data": { "uitkomst": "verleend", "motivering": "x" }, "verwacht": "geweigerd", "reden": "Wacht op de aanvulling" },
+    { "nu": "2027-02-11T09:00:00Z" },
+    { "door": "jan", "doe": "nl.vng.omgevingsvergunning.aanvraag.aangevuld", "subject": "urn:ov:1", "data": { "stukken": ["urn:doc:doorsnede"] } },
+    { "stand": "urn:ov:1", "door": "jan", "bevat": { "status": "in-behandeling", "beslistermijn": "2027-04-08T23:59:59.000Z" } },
+    { "stand": "urn:ov:1/wekker/beslistermijn", "door": "femke", "bevat": { "op": "2027-04-08T23:59:59.000Z", "status": "gepland" } },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.advies-gevraagd", "subject": "urn:ov:1", "data": { "adviseur": "welstand", "vraag": "Past de dakkapel bij de straat?" } },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "wim", "aantal": 1, "bevat": [ { "handeling": "nl.vng.omgevingsvergunning.advies.gegeven", "onderwerp": "urn:ov:1/advies/welstand" } ] },
+    { "handelingen": "urn:ov:1/advies/welstand", "door": "wim", "wel": ["advies.gegeven"] },
+    { "handelingen": "urn:ov:1/advies/welstand", "door": "femke", "niet": ["advies.gegeven"] },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.besloten", "subject": "urn:ov:1", "data": { "uitkomst": "verleend", "motivering": "x" }, "verwacht": "geweigerd", "reden": "advies van welstand" },
+    { "door": "wim", "doe": "nl.vng.omgevingsvergunning.advies.gegeven", "subject": "urn:ov:1/advies/welstand", "data": { "advies": "positief-met-voorwaarden", "toelichting": "Kleur afstemmen op het dak." } },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.verlengd", "subject": "urn:ov:1", "data": { "reden": "Afstemming met de buren" } },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.verlengd", "subject": "urn:ov:1", "data": { "reden": "nog eens" }, "verwacht": "geweigerd", "reden": "al een keer verlengd" },
+    { "stand": "urn:ov:1", "door": "jan", "bevat": { "beslistermijn": "2027-05-20T23:59:59.000Z" } },
+    { "nu": "2027-03-15T09:00:00Z" },
+    { "door": "femke", "doe": "nl.vng.omgevingsvergunning.aanvraag.besloten", "subject": "urn:ov:1", "data": { "uitkomst": "verleend", "motivering": "Past binnen het omgevingsplan; welstand positief.", "voorschriften": ["Kleur afstemmen op het dak"] } },
+    { "stand": "urn:ov:1/besluit", "door": "buurman", "bevat": { "uitkomst": "verleend", "rechtsmiddel": "bezwaar", "bezwaarTot": "2027-04-26T23:59:59.000Z" } },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'besluit'" }, "door": "jan", "aantal": 1, "bevat": [ { "tekst": "~bezwaar maken" } ] },
+    { "query": { "type": "openevents.wekker", "filter": "zaak = 'urn:ov:1' AND status = 'gepland'" }, "door": "femke", "aantal": 0 },
+
+    { "nu": "2027-04-01T09:00:00Z" },
+    { "door": "buurman", "doe": "nl.vng.bezwaar.bezwaar.ingediend", "subject": "urn:bz:dakkapel", "data": { "besluit": "urn:ov:1/besluit", "gronden": "De dakkapel neemt ons licht weg." } },
+    { "stand": "urn:bz:dakkapel", "door": "bram", "bevat": { "status": "in-behandeling", "datumBesluit": "2027-03-15", "tijdig": true, "derde": true, "zaakBesluit": "urn:ov:1" } }
+  ]
+}

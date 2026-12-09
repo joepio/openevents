@@ -1,0 +1,10 @@
+{
+  "id": "omgevingsvergunning",
+  "version": "0.1.0",
+  "title": "Omgevingsvergunning (reguliere en uitgebreide procedure)",
+  "description": "Aanvraag via het Omgevingsloket of zelf, leges naar bouwkosten, aanvullen met opschorting van de termijn, adviezen van welstand en brandweer, verlengen, en bij de uitgebreide procedure een ontwerpbesluit met zienswijzen. Het besluit is een eigen resource waartegen bezwaar kan (module bezwaar).",
+  "profile": "nl.vng.omgevingsvergunning",
+  "reageert": ["nl.vng.omgevingsvergunning.", "nl.vng.betalingen.betaling.voldaan"],
+  "actor": "urn:openevents:module:omgevingsvergunning",
+  "claims": { "rol": "systeem" }
+}

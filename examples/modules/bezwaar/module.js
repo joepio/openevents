@@ -61,6 +61,14 @@ function verwerk(i) {
   if (soort === "ingediend") {
     if (b) return { weiger: "Dit bezwaar bestaat al." };
     if (!d.besluit) return { weiger: "Tegen welk besluit maakt u bezwaar? (besluit ontbreekt)" };
+    // Een besluit dat in OpenEvents staat (bijvoorbeeld van de module
+    // omgevingsvergunning): de datum en het rechtsmiddel komen daarvandaan.
+    const bron = stand(d.besluit);
+    if (bron && bron.datum) {
+      if (bron.rechtsmiddel === "beroep")
+        return { weiger: "Tegen dit besluit staat geen bezwaar open maar beroep bij de rechtbank (na een uitgebreide procedure, Awb 7:1)." };
+      d.datumBesluit = datum(bron.datum);
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.datumBesluit || ""))
       return { weiger: "De datum van het besluit ontbreekt (JJJJ-MM-DD)." };
     if (d.datumBesluit > datum(nu)) return { weiger: "Het besluit kan niet in de toekomst liggen." };
@@ -96,6 +104,7 @@ function verwerk(i) {
       resourceId: zaak, type: P + "bezwaar",
       resourceData: {
         indiener: i.actor.id, besluit: d.besluit, datumBesluit: d.datumBesluit,
+        ...(bron && bron.voor ? { derde: bron.voor !== i.actor.id, zaakBesluit: bron.zaak || null } : {}),
         gronden: d.gronden || "", ontvangen: nu, bezwaartermijnEinde, tijdig,
         adviescommissie: !!d.adviescommissie, termijnEinde, verdaagd: false,
         status: volledig ? "in-behandeling" : "onvolledig",

@@ -72,6 +72,7 @@
           "voor": { "type": "string" },
           "team": { "type": "string" },
           "handeling": { "type": "string" },
+          "onderwerp": { "type": "string", "description": "het subject waarop de handeling gaat, als dat niet de zaak is (een adviesvraag binnen de zaak)" },
           "deadline": { "type": "string" },
           "status": { "enum": ["open", "afgerond", "vervallen"] },
           "aangemaakt": { "type": "string" },

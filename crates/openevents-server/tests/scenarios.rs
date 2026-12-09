@@ -347,8 +347,8 @@ async fn run_file(path: &Path) -> Result<usize, String> {
 async fn module_scenarios() {
     let _ = tracing_subscriber::fmt().with_test_writer().try_init();
     let filter = std::env::var("SCENARIO").unwrap_or_default();
-    let mut failed = Vec::new();
-    let mut n = 0;
+    // Elk scenario heeft zijn eigen register; ze lopen tegelijk.
+    let mut runs = Vec::new();
     for f in scenario_files() {
         let name = f
             .strip_prefix(root("examples/modules"))
@@ -358,8 +358,12 @@ async fn module_scenarios() {
         if !name.contains(&filter) {
             continue;
         }
-        n += 1;
-        match run_file(&f).await {
+        runs.push((name, tokio::spawn(async move { run_file(&f).await })));
+    }
+    let n = runs.len();
+    let mut failed = Vec::new();
+    for (name, run) in runs {
+        match run.await.unwrap_or_else(|e| Err(format!("paniek: {e}"))) {
             Ok(k) => eprintln!("ok    {name} ({k} stappen)"),
             Err(e) => {
                 eprintln!("FOUT  {name}: {e}");
