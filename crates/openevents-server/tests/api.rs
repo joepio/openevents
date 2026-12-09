@@ -1797,6 +1797,33 @@ async fn include_and_paths_through_references() {
     )
     .await;
     assert_eq!(b["results"].as_array().unwrap().len(), 0, "{b}");
+    // A readable resource is not a visible relationship unless the profile
+    // also includes the linking field in this reader's projection.
+    let mut p = profile("gesprekken");
+    p["types"]["nl.vng.gesprekken.bijdrage"]["rules"]["fields"] =
+        json!([{"when":"actor('team') = 'wmo'", "show":["leveringsmoment"]}]);
+    let (s, _, _) = call(
+        &app,
+        "PUT",
+        "/profiles/nl.vng.gesprekken",
+        Some(ADMIN),
+        Some(p),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(MERVE),
+        Some(json!({
+            "type":"nl.vng.gesprekken.gesprek",
+            "include":[{"type":"nl.vng.gesprekken.bijdrage", "via":"gesprek", "as":"bijdragen"}]
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert_eq!(b["results"][0]["_included"]["bijdragen"], json!([]));
     // Bad includes are refused.
     let (s, _, _) = call(
         &app,
