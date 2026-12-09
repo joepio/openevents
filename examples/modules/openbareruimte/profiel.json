@@ -3,6 +3,44 @@
   "version": "0.2.0",
   "title": "Meldingen openbare ruimte",
   "description": "Melden van problemen in de openbare ruimte. Kanalen: de meld-app (ontola/melden), het KCC, Signalen. Wie wat mag staat hier; dubbel herkennen, toewijzen en termijnen in de module openbareruimte.",
+  "personas": [
+    {
+      "id": "https://id.example.nl/priya",
+      "label": "Priya (inwoner)",
+      "claims": {
+        "rol": "inwoner"
+      }
+    },
+    {
+      "id": "https://id.example.nl/sanne",
+      "label": "Sanne (inwoner)",
+      "claims": {
+        "rol": "inwoner"
+      }
+    },
+    {
+      "id": "https://id.example.nl/ahmed",
+      "label": "Ahmed (buitenruimte)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "buitenruimte"
+      }
+    },
+    {
+      "id": "https://id.example.nl/kim",
+      "label": "Kim (KCC)",
+      "claims": {
+        "rol": "kcc"
+      }
+    },
+    {
+      "id": "https://id.example.nl/bea",
+      "label": "Bea (beheer gebieden)",
+      "claims": {
+        "rol": "beheerder"
+      }
+    }
+  ],
   "types": {
     "nl.vng.openbareruimte.melding": {
       "title": "Melding openbare ruimte",

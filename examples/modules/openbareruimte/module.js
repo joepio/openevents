@@ -193,6 +193,7 @@ function verwerk(i) {
   }
   if (soort === "beoordeeld") {
     if (m.status !== "afgehandeld") return weiger("Beoordelen kan na afhandeling.");
+    if (m.tevredenheid) return weiger("U gaf al een cijfer.");
     return klaar([wijzig(zaak, { tevredenheid: d.tevredenheid }), taak.klaar(zaak, "beoordelen", nu)]);
   }
   if (soort === "geannuleerd") {
@@ -261,7 +262,10 @@ function mogelijk(i) {
   const m = i.stand;
   if (!m) return [h("gedaan")];
   if (m.status === "gekoppeld") return [];
-  if (m.status === "afgehandeld") return i.nu <= m.heropenbaarTot ? [h("heropend"), h("beoordeeld")] : [h("beoordeeld")];
+  if (m.status === "afgehandeld") {
+    const uit = m.tevredenheid ? [] : [h("beoordeeld")];
+    return i.nu <= m.heropenbaarTot ? [h("heropend"), ...uit] : uit;
+  }
   if (!OPEN.includes(m.status)) return [];
   const uit = [h("ingepland"), h("doorgestuurd"), h("afgehandeld")];
   if (["gemeld", "heropend"].includes(m.status)) uit.push(h("opgepakt"));
