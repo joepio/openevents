@@ -1,0 +1,159 @@
+{
+  "id": "nl.vng.openbareruimte",
+  "version": "0.1.0",
+  "title": "Meldingen openbare ruimte",
+  "description": "Melden van problemen in de openbare ruimte. Kanalen: de meld-app (ontola/melden), het KCC, Signalen. Wie wat mag staat hier; dubbel herkennen, toewijzen en termijnen in de module openbareruimte.",
+  "types": {
+    "nl.vng.openbareruimte.melding": {
+      "title": "Melding openbare ruimte",
+      "queryable": ["melder", "status", "categorie", "team", "lon", "lat", "gemeld", "hoofdmelding", "streefdatum", "prioriteit", "externId"],
+      "references": ["hoofdmelding"],
+      "schema": {
+        "type": "object",
+        "required": ["categorie", "status", "lon", "lat"],
+        "properties": {
+          "melder": { "type": "string" },
+          "kanaal": { "type": "string" },
+          "categorie": { "type": "string" },
+          "omschrijving": { "type": "string" },
+          "lon": { "type": "number" },
+          "lat": { "type": "number" },
+          "adres": { "type": "string" },
+          "fotos": { "type": "array", "items": { "type": "string" } },
+          "status": { "enum": ["gemeld", "in-behandeling", "ingepland", "afgehandeld", "heropend", "doorgestuurd", "gekoppeld", "geannuleerd"] },
+          "team": { "type": "string" },
+          "prioriteit": { "enum": ["laag", "normaal", "hoog"] },
+          "gemeld": { "type": "string" },
+          "streefdatum": { "type": "string" },
+          "teLaat": { "type": "boolean" },
+          "hoofdmelding": { "type": "string" },
+          "aantalMelders": { "type": "integer" },
+          "terugkoppeling": { "type": "boolean" },
+          "ingeplandOp": { "type": "string" },
+          "resultaat": { "type": "string" },
+          "toelichting": { "type": "string" },
+          "afgehandeld": { "type": "string" },
+          "heropenbaarTot": { "type": "string" },
+          "tevredenheid": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "doorgestuurdNaar": { "type": "string" },
+          "externId": { "type": "string" }
+        }
+      },
+      "rules": {
+        "read": "melder = actor() OR actor('rol') IN ('medewerker', 'kcc', 'systeem', 'signalen')",
+        "create": "false",
+        "write": "false",
+        "mine": "melder = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          { "when": "actor('rol') = 'kcc'", "show": ["categorie", "omschrijving", "status", "team", "lon", "lat", "adres", "gemeld", "streefdatum", "resultaat", "hoofdmelding", "melder", "kanaal", "prioriteit"] }
+        ]
+      }
+    },
+    "nl.vng.openbareruimte.gebied": {
+      "title": "Gebied met team",
+      "description": "Een rechthoek (lengte- en breedtegraad) met het team dat er de buitenruimte doet, eventueel alleen voor sommige categorieen.",
+      "queryable": ["team", "minLon", "maxLon", "minLat", "maxLat"],
+      "schema": {
+        "type": "object",
+        "required": ["naam", "team", "minLon", "minLat", "maxLon", "maxLat"],
+        "properties": {
+          "naam": { "type": "string" },
+          "team": { "type": "string" },
+          "categorieen": { "type": "array", "items": { "type": "string" } },
+          "minLon": { "type": "number" }, "minLat": { "type": "number" },
+          "maxLon": { "type": "number" }, "maxLat": { "type": "number" }
+        }
+      },
+      "rules": { "read": "true", "create": "false", "write": "false" }
+    }
+  },
+  "actions": {
+    "nl.vng.openbareruimte.melding.gedaan": {
+      "title": "Melding doen",
+      "module": "openbareruimte",
+      "rule": "actor('rol') IN ('inwoner', 'kcc', 'medewerker', 'signalen')",
+      "input": {
+        "type": "object",
+        "required": ["categorie", "lon", "lat"],
+        "properties": {
+          "categorie": { "enum": ["losse-tegel", "gat-in-weg", "zwerfvuil", "volle-container", "straatverlichting", "groen", "graffiti", "gevaarlijke-situatie", "overig"], "title": "Wat is er aan de hand?" },
+          "omschrijving": { "type": "string", "title": "Omschrijving" },
+          "lon": { "type": "number", "minimum": -180, "maximum": 180, "title": "Lengtegraad" },
+          "lat": { "type": "number", "minimum": -90, "maximum": 90, "title": "Breedtegraad" },
+          "adres": { "type": "string", "title": "Adres of plek" },
+          "fotos": { "type": "array", "items": { "type": "string" }, "title": "Foto's" },
+          "terugkoppeling": { "type": "boolean", "title": "Ik wil horen wat ermee gebeurt" },
+          "namens": { "type": "string", "description": "KCC of Signalen: de melder als die bekend is" },
+          "externId": { "type": "string", "description": "id in het bronsysteem (Signalen)" }
+        }
+      }
+    },
+    "nl.vng.openbareruimte.melding.opgepakt": {
+      "title": "Oppakken",
+      "module": "openbareruimte",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = team"
+    },
+    "nl.vng.openbareruimte.melding.ingepland": {
+      "title": "Inplannen",
+      "module": "openbareruimte",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = team",
+      "input": { "type": "object", "required": ["op"], "properties": { "op": { "type": "string", "format": "date", "title": "Datum" } } }
+    },
+    "nl.vng.openbareruimte.melding.doorgestuurd": {
+      "title": "Doorsturen",
+      "module": "openbareruimte",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = team) OR actor('rol') = 'kcc'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "team": { "type": "string", "title": "Ander team (intern)" },
+          "organisatie": { "type": "string", "title": "Andere organisatie (extern), bijvoorbeeld waterschap of provincie" },
+          "toelichting": { "type": "string" }
+        }
+      }
+    },
+    "nl.vng.openbareruimte.melding.afgehandeld": {
+      "title": "Afhandelen",
+      "module": "openbareruimte",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = team) OR actor('rol') = 'signalen'",
+      "input": {
+        "type": "object",
+        "required": ["resultaat"],
+        "properties": {
+          "resultaat": { "enum": ["opgelost", "niet-opgelost", "geen-actie-nodig"], "title": "Resultaat" },
+          "toelichting": { "type": "string", "title": "Toelichting voor de melder" }
+        }
+      }
+    },
+    "nl.vng.openbareruimte.melding.heropend": {
+      "title": "Niet tevreden: heropenen",
+      "module": "openbareruimte",
+      "rule": "melder = actor()",
+      "input": { "type": "object", "required": ["reden"], "properties": { "reden": { "type": "string", "minLength": 3, "title": "Wat is er nog niet goed?" } } }
+    },
+    "nl.vng.openbareruimte.melding.beoordeeld": {
+      "title": "Beoordelen",
+      "module": "openbareruimte",
+      "rule": "melder = actor()",
+      "input": { "type": "object", "required": ["tevredenheid"], "properties": { "tevredenheid": { "type": "integer", "minimum": 1, "maximum": 5, "title": "Hoe tevreden bent u? (1-5)" } } }
+    },
+    "nl.vng.openbareruimte.melding.geannuleerd": {
+      "title": "Melding intrekken",
+      "module": "openbareruimte",
+      "rule": "melder = actor()"
+    },
+    "nl.vng.openbareruimte.melding.termijn-verstreken": {
+      "title": "Afhandeltermijn verstreken",
+      "module": "openbareruimte",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.openbareruimte.gebied.vastgesteld": {
+      "title": "Gebied vastleggen (beheer)",
+      "commits": [
+        { "type": "nl.vng.openbareruimte.gebied", "op": "create", "rule": "actor('rol') = 'beheerder'" },
+        { "type": "nl.vng.openbareruimte.gebied", "op": "update", "rule": "actor('rol') = 'beheerder'" }
+      ]
+    }
+  }
+}

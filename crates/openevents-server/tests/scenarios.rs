@@ -249,7 +249,7 @@ impl Run {
                 .state
                 .register
                 .query(&a, &q)
-                .map_err(|e| format!("query: {e}"))?;
+                .map_err(|e| format!("query: {e:?}"))?;
             let results = res["results"].as_array().cloned().unwrap_or_default();
             if let Some(n) = s["aantal"].as_u64() {
                 if results.len() as u64 != n {

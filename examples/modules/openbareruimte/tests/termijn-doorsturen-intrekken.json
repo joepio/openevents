@@ -1,0 +1,27 @@
+{
+  "naam": "Melding: over de termijn (Hemelvaart telt niet als werkdag), doorsturen naar een ander team en naar het waterschap, intrekken",
+  "personen": {
+    "priya": { "rol": "inwoner" },
+    "kim": { "rol": "kcc" },
+    "ahmed": { "rol": "medewerker", "team": "buitenruimte" },
+    "noor": { "rol": "medewerker", "team": "afval" }
+  },
+  "stappen": [
+    { "nu": "2027-05-03T08:00:00Z" },
+    { "door": "priya", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:1", "data": { "categorie": "zwerfvuil", "lon": 5.2, "lat": 52.2 } },
+    { "stand": "urn:mor:1", "door": "ahmed", "bevat": { "team": "buitenruimte", "streefdatum": "2027-05-07T23:59:59.000Z" } },
+    { "wekkers": "2027-05-08T06:00:00Z" },
+    { "stand": "urn:mor:1", "door": "ahmed", "bevat": { "teLaat": true } },
+    { "query": { "type": "openevents.bericht", "filter": "aan = 'team:buitenruimte'" }, "door": "ahmed", "aantal": 1, "bevat": [ { "onderwerp": "Melding over de termijn" } ] },
+    { "door": "ahmed", "doe": "nl.vng.openbareruimte.melding.doorgestuurd", "subject": "urn:mor:1", "data": { "team": "afval" } },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "noor", "aantal": 1 },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "ahmed", "aantal": 0 },
+    { "door": "noor", "doe": "nl.vng.openbareruimte.melding.doorgestuurd", "subject": "urn:mor:1", "data": { "organisatie": "Waterschap De Dommel", "toelichting": "Het vuil ligt in de sloot." } },
+    { "stand": "urn:mor:1", "door": "priya", "bevat": { "status": "doorgestuurd", "doorgestuurdNaar": "Waterschap De Dommel" } },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'doorgestuurd'" }, "door": "priya", "aantal": 1 },
+    { "door": "priya", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:2", "data": { "categorie": "graffiti", "lon": 5.2, "lat": 52.2 } },
+    { "door": "priya", "doe": "nl.vng.openbareruimte.melding.geannuleerd", "subject": "urn:mor:2" },
+    { "stand": "urn:mor:2", "door": "priya", "bevat": { "status": "geannuleerd" } },
+    { "query": { "type": "openevents.wekker", "filter": "zaak = 'urn:mor:2' AND status = 'gepland'" }, "door": "ahmed", "aantal": 0 }
+  ]
+}

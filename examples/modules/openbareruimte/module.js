@@ -1,0 +1,221 @@
+// Meldingen openbare ruimte.
+//
+// - Dubbel: een open melding van dezelfde categorie binnen 25 meter en 14 dagen? Dan
+//   wordt de nieuwe melding daaraan gekoppeld; de melder hoort mee wat er gebeurt.
+// - Toewijzen: het team volgt uit het gebied (een rechthoek met team en categorieen).
+// - Termijn: per categorie in werkdagen; gevaarlijke situaties dezelfde dag.
+// - Terugkoppeling: bij afhandelen krijgen alle melders bericht en kunnen ze binnen
+//   14 dagen heropenen of een cijfer geven.
+
+const P = "nl.vng.openbareruimte.melding.";
+const T = "nl.vng.openbareruimte.melding";
+const h = (s) => P + s;
+
+const CATEGORIE = {
+  "losse-tegel": { werkdagen: 10, prioriteit: "normaal", naam: "losse tegel" },
+  "gat-in-weg": { werkdagen: 3, prioriteit: "hoog", naam: "gat in de weg" },
+  "zwerfvuil": { werkdagen: 3, prioriteit: "normaal", naam: "zwerfvuil" },
+  "volle-container": { werkdagen: 2, prioriteit: "normaal", naam: "volle container" },
+  "straatverlichting": { werkdagen: 10, prioriteit: "normaal", naam: "straatverlichting" },
+  "groen": { werkdagen: 15, prioriteit: "laag", naam: "groen" },
+  "graffiti": { werkdagen: 10, prioriteit: "laag", naam: "graffiti" },
+  "gevaarlijke-situatie": { werkdagen: 0, prioriteit: "hoog", naam: "gevaarlijke situatie" },
+  "overig": { werkdagen: 10, prioriteit: "normaal", naam: "melding" },
+};
+const OPEN = ["gemeld", "in-behandeling", "ingepland", "heropend"];
+const STRAAL = 25; // meter
+const GRAAD = 0.0005; // ruim 35 meter in breedte, 55 in hoogte: de voorselectie
+
+function streef(nu, cat) {
+  const c = CATEGORIE[cat];
+  return c.werkdagen === 0 ? tijd.eindeDag(nu) : tijd.eindeDag(tijd.werkdagen(nu, c.werkdagen));
+}
+
+// Het dichtstbijzijnde open melding van dezelfde categorie, als die dichtbij genoeg is.
+function dubbel(d, nu) {
+  const kandidaten = query(T, {
+    op: "and", args: [
+      { op: "=", args: [{ property: "categorie" }, d.categorie] },
+      { op: "in", args: [{ property: "status" }, OPEN] },
+      { op: ">=", args: [{ property: "lon" }, d.lon - GRAAD] }, { op: "<=", args: [{ property: "lon" }, d.lon + GRAAD] },
+      { op: ">=", args: [{ property: "lat" }, d.lat - GRAAD] }, { op: "<=", args: [{ property: "lat" }, d.lat + GRAAD] },
+      { op: ">=", args: [{ property: "gemeld" }, tijd.dagen(nu, -14)] },
+    ] });
+  let beste = null;
+  for (const m of kandidaten) {
+    const a = afstand([d.lon, d.lat], [m.lon, m.lat]);
+    if (a <= STRAAL && (!beste || a < beste.a)) beste = { m, a };
+  }
+  return beste ? beste.m : null;
+}
+
+function teamVoor(d) {
+  const gebieden = query("nl.vng.openbareruimte.gebied", {
+    op: "and", args: [
+      { op: "<=", args: [{ property: "minLon" }, d.lon] }, { op: ">=", args: [{ property: "maxLon" }, d.lon] },
+      { op: "<=", args: [{ property: "minLat" }, d.lat] }, { op: ">=", args: [{ property: "maxLat" }, d.lat] },
+    ] });
+  // Een gebied dat de categorie noemt, gaat voor een algemeen gebied.
+  const specifiek = gebieden.find((g) => (g.categorieen || []).includes(d.categorie));
+  const algemeen = gebieden.find((g) => !(g.categorieen || []).length);
+  return (specifiek || algemeen || { team: "buitenruimte" }).team;
+}
+
+function teamTaak(zaak, m, nu) {
+  return taak.open(zaak, "afhandelen", {
+    titel: `${CATEGORIE[m.categorie].naam}${m.adres ? ", " + m.adres : ""}`, team: m.team,
+    handeling: h("afgehandeld"), deadline: m.streefdatum, toelichting: m.omschrijving || "",
+  }, nu);
+}
+
+function verwerk(i) {
+  const e = i.handeling, d = e.data || {}, m = i.stand, nu = i.nu, zaak = e.subject;
+  const soort = soortVan(e.type, P);
+  const rol = (i.actor.claims || {}).rol;
+
+  if (soort === "gedaan") {
+    if (m) return weiger("Deze melding bestaat al.");
+    const melder = rol === "inwoner" ? i.actor.id : d.namens || null;
+    const kanaal = { inwoner: "app", kcc: "kcc", signalen: "signalen", medewerker: "intern" }[rol] || "anders";
+    const basis = {
+      melder, kanaal, categorie: d.categorie, omschrijving: d.omschrijving || "", lon: d.lon, lat: d.lat,
+      adres: d.adres || "", fotos: d.fotos || [], terugkoppeling: d.terugkoppeling !== false && !!melder,
+      gemeld: nu, ...(d.externId ? { externId: d.externId } : {}),
+    };
+    const hoofd = dubbel(d, nu);
+    if (hoofd) {
+      return klaar([
+        maak(zaak, T, { ...basis, status: "gekoppeld", hoofdmelding: hoofd._meta.subject, team: hoofd.team, prioriteit: hoofd.prioriteit, streefdatum: hoofd.streefdatum }),
+        wijzig(hoofd._meta.subject, { aantalMelders: (hoofd.aantalMelders || 1) + 1 }),
+      ]);
+    }
+    const team = teamVoor(d);
+    const c = CATEGORIE[d.categorie];
+    const nieuw = { ...basis, status: "gemeld", team, prioriteit: c.prioriteit, streefdatum: streef(nu, d.categorie), aantalMelders: 1 };
+    return klaar([
+      maak(zaak, T, nieuw),
+      teamTaak(zaak, nieuw, nu),
+      wekkers.zet(zaak, "termijn", nieuw.streefdatum),
+    ]);
+  }
+  if (!m) return weiger("Deze melding bestaat niet.");
+  if (m.status === "gekoppeld" && soort !== "beoordeeld")
+    return weiger(`Deze melding hoort bij ${m.hoofdmelding}; daar gebeurt het.`);
+
+  if (soort === "opgepakt") {
+    if (!["gemeld", "heropend"].includes(m.status)) return weiger(`De melding is al ${m.status}.`);
+    return klaar([wijzig(zaak, { status: "in-behandeling", behandelaar: i.actor.id })]);
+  }
+  if (soort === "ingepland") {
+    if (!OPEN.includes(m.status)) return weiger(`De melding is ${m.status}.`);
+    if (d.op < tijd.datum(nu)) return weiger("Inplannen kan niet in het verleden.");
+    return klaar([wijzig(zaak, { status: "ingepland", ingeplandOp: d.op })]);
+  }
+  if (soort === "doorgestuurd") {
+    if (!OPEN.includes(m.status)) return weiger(`De melding is ${m.status}.`);
+    if (!!d.team === !!d.organisatie) return weiger("Stuur door naar een ander team of naar een andere organisatie (een van beide).");
+    if (d.team) {
+      if (d.team === m.team) return weiger("Dat is al het team van deze melding.");
+      return klaar([wijzig(zaak, { team: d.team, status: "gemeld" }), wijzig(taak.id(zaak, "afhandelen"), { team: d.team })]);
+    }
+    return klaar([
+      wijzig(zaak, { status: "doorgestuurd", doorgestuurdNaar: d.organisatie, toelichting: d.toelichting || "" }),
+      taak.vervalt(zaak, "afhandelen"), wekkers.annuleer(zaak, "termijn"),
+    ]);
+  }
+  if (soort === "afgehandeld") {
+    if (!OPEN.includes(m.status)) return weiger(`De melding is ${m.status}.`);
+    const af = { status: "afgehandeld", resultaat: d.resultaat, toelichting: d.toelichting || "", afgehandeld: nu, heropenbaarTot: tijd.eindeDag(tijd.dagen(nu, 14)) };
+    const commits = [wijzig(zaak, af), taak.klaar(zaak, "afhandelen", nu), wekkers.annuleer(zaak, "termijn")];
+    // Gekoppelde meldingen zijn daarmee ook klaar.
+    for (const g of query(T, `hoofdmelding = '${zaak}' AND status = 'gekoppeld'`))
+      commits.push(wijzig(g._meta.subject, { status: "afgehandeld", resultaat: d.resultaat, toelichting: d.toelichting || "", afgehandeld: nu, heropenbaarTot: af.heropenbaarTot }));
+    return klaar(commits);
+  }
+  if (soort === "heropend") {
+    if (m.status !== "afgehandeld") return weiger("Alleen een afgehandelde melding kan heropend worden.");
+    if (nu > m.heropenbaarTot) return weiger(`Heropenen kon tot ${tijd.leesbaar(m.heropenbaarTot)}. Doe een nieuwe melding.`);
+    // Was dit een gekoppelde melding, dan gaat de hoofdmelding weer open.
+    const doel = m.hoofdmelding || zaak;
+    const hm = m.hoofdmelding ? stand(m.hoofdmelding) : m;
+    const streefdatum = streef(nu, hm.categorie);
+    return klaar([
+      ...(m.hoofdmelding ? [wijzig(zaak, { status: "gekoppeld" })] : []),
+      wijzig(doel, { status: "heropend", streefdatum, heropendOm: d.reden, teLaat: false }),
+      wijzig(taak.id(doel, "afhandelen"), { status: "open", deadline: streefdatum, afgerond: null, toelichting: "Heropend: " + d.reden }),
+      wekkers.verzet(doel, "termijn", streefdatum),
+    ]);
+  }
+  if (soort === "beoordeeld") {
+    if (m.status !== "afgehandeld") return weiger("Beoordelen kan na afhandeling.");
+    return klaar([wijzig(zaak, { tevredenheid: d.tevredenheid }), taak.klaar(zaak, "beoordelen", nu)]);
+  }
+  if (soort === "geannuleerd") {
+    if (m.status !== "gemeld") return weiger("Intrekken kan zolang niemand de melding heeft opgepakt.");
+    return klaar([wijzig(zaak, { status: "geannuleerd" }), taak.vervalt(zaak, "afhandelen"), wekkers.annuleer(zaak, "termijn")]);
+  }
+  if (soort === "termijn-verstreken") {
+    if (!OPEN.includes(m.status)) return weiger("Niet meer open.");
+    return klaar([wijzig(zaak, { teLaat: true })]);
+  }
+  return weiger(`Onbekende handeling ${e.type}.`);
+}
+
+function reageer(i) {
+  const e = i.event, m = i.stand, zaak = e.subject;
+  if (!m) return null;
+  const soort = soortVan(e.type, P);
+  const naam = CATEGORIE[m.categorie].naam;
+  if (soort === "gedaan") {
+    const uit = [];
+    if (m.melder && m.status === "gekoppeld")
+      uit.push(verstuur(zaak, "ontvangen", m.melder, "Uw melding is ontvangen",
+        `Bedankt. Iemand anders meldde dit al; we houden u op de hoogte van wat ermee gebeurt.`, i.nu));
+    else if (m.melder)
+      uit.push(verstuur(zaak, "ontvangen", m.melder, "Uw melding is ontvangen",
+        `Bedankt voor uw melding (${naam}). We streven ernaar dit op te lossen voor ${tijd.leesbaar(m.streefdatum)}.`, i.nu));
+    if (m.prioriteit === "hoog" && m.status !== "gekoppeld")
+      uit.push(verstuur(zaak, "spoed", "team:" + m.team, `Spoed: ${naam}`,
+        `${m.adres || `${m.lat}, ${m.lon}`}: ${m.omschrijving}`, i.nu));
+    return uit.length ? { handelingen: uit } : null;
+  }
+  if (soort === "afgehandeld") {
+    // Alle melders: deze en de gekoppelde.
+    const uitleg = { "opgelost": "is opgelost", "niet-opgelost": "konden we niet oplossen", "geen-actie-nodig": "vroeg geen actie van ons" }[m.resultaat];
+    const melders = [m, ...query(T, `hoofdmelding = '${zaak}'`)].filter((x) => x.melder && x.terugkoppeling);
+    const uit = [];
+    for (const x of melders) {
+      const id = x._meta ? x._meta.subject : zaak;
+      uit.push(verstuur(id, "afgehandeld-" + e.id.slice(-6), x.melder, "Uw melding is afgehandeld",
+        `Uw melding (${naam}) ${uitleg}. ${m.toelichting}\n\nNiet tevreden? U kunt de melding heropenen tot ${tijd.leesbaar(m.heropenbaarTot)}.`, i.nu));
+      uit.push(taak.handeling(taak.open(id, "beoordelen", { titel: "Hoe tevreden bent u over de afhandeling?", voor: x.melder, handeling: h("beoordeeld"), deadline: m.heropenbaarTot }, i.nu)));
+    }
+    return { handelingen: uit };
+  }
+  if (soort === "doorgestuurd" && m.status === "doorgestuurd" && m.melder)
+    return { handelingen: [verstuur(zaak, "doorgestuurd", m.melder, "Uw melding is doorgestuurd",
+      `Dit valt onder ${m.doorgestuurdNaar}. We hebben uw melding daarheen gestuurd. ${m.toelichting}`, i.nu)] };
+  return null;
+}
+
+function wekker(i) {
+  const w = i.wekker, m = i.stand;
+  if (!m || w.naam !== "termijn" || !OPEN.includes(m.status)) return null;
+  return { handelingen: [
+    { type: h("termijn-verstreken"), subject: w.zaak, data: {} },
+    verstuur(w.zaak, "te-laat-" + tijd.datum(i.nu), "team:" + m.team, "Melding over de termijn",
+      `${CATEGORIE[m.categorie].naam} (${m.adres || w.zaak}) had ${tijd.leesbaar(m.streefdatum)} afgehandeld moeten zijn.`, i.nu),
+  ] };
+}
+
+function mogelijk(i) {
+  const m = i.stand;
+  if (!m) return [h("gedaan")];
+  if (m.status === "gekoppeld") return [];
+  if (m.status === "afgehandeld") return i.nu <= m.heropenbaarTot ? [h("heropend"), h("beoordeeld")] : [h("beoordeeld")];
+  if (!OPEN.includes(m.status)) return [];
+  const uit = [h("ingepland"), h("doorgestuurd"), h("afgehandeld")];
+  if (["gemeld", "heropend"].includes(m.status)) uit.push(h("opgepakt"));
+  if (m.status === "gemeld") uit.push(h("geannuleerd"));
+  return uit;
+}

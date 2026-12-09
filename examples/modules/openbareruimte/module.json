@@ -1,0 +1,10 @@
+{
+  "id": "openbareruimte",
+  "version": "0.1.0",
+  "title": "Meldingen openbare ruimte",
+  "description": "Een melding over een losse tegel, zwerfvuil of een kapotte lantaarnpaal: dubbele meldingen in de buurt worden gekoppeld, het team volgt uit het gebied, de afhandeltermijn uit de categorie (in werkdagen), en de melder hoort het resultaat en kan heropenen.",
+  "profile": "nl.vng.openbareruimte",
+  "reageert": ["nl.vng.openbareruimte.melding."],
+  "actor": "urn:openevents:module:openbareruimte",
+  "claims": { "rol": "systeem" }
+}

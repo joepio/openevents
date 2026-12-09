@@ -31,7 +31,7 @@
     "openevents.bericht": {
       "title": "Bericht",
       "description": "Een bericht van de gemeente aan een inwoner of een team: ontvangstbevestiging, besluit, herinnering. Een consumer kan het mailen of in de berichtenbox zetten.",
-      "queryable": ["aan", "zaak", "soort", "module", "verstuurd"],
+      "queryable": ["aan", "zaak", "soort", "module", "verstuurd", "onderwerp"],
       "references": ["zaak"],
       "schema": {
         "type": "object",
