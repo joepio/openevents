@@ -1,0 +1,168 @@
+{
+  "id": "nl.vng.betalingen",
+  "version": "0.1.0",
+  "title": "Betalingen",
+  "description": "Een betaalverzoek bij een zaak (leges, vergunningsgeld). De module betaling beslist; andere modules vragen erom en reageren op voldaan.",
+  "types": {
+    "nl.vng.betalingen.betaling": {
+      "title": "Betaling",
+      "queryable": [
+        "zaak",
+        "voor",
+        "status",
+        "door",
+        "vervalt"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "voor",
+          "bedrag",
+          "omschrijving",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "door": {
+            "type": "string",
+            "description": "wie om de betaling vroeg (meestal een module)"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "in centen"
+          },
+          "omschrijving": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "betaald",
+              "verlopen",
+              "geannuleerd",
+              "terugbetaald"
+            ]
+          },
+          "vervalt": {
+            "type": "string"
+          },
+          "betaaldOp": {
+            "type": "string"
+          },
+          "transactie": {
+            "type": "string"
+          },
+          "terugbetaald": {
+            "type": "integer"
+          }
+        }
+      },
+      "rules": {
+        "read": "voor = actor() OR actor('rol') IN ('medewerker', 'systeem', 'kcc', 'psp')",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.betalingen.betaling.gevraagd": {
+      "title": "Betaling vragen",
+      "module": "betaling",
+      "rule": "actor('rol') IN ('systeem', 'medewerker')",
+      "input": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "voor",
+          "bedrag",
+          "omschrijving"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "omschrijving": {
+            "type": "string",
+            "minLength": 1
+          },
+          "termijnDagen": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "nl.vng.betalingen.betaling.voldaan": {
+      "title": "Betalen",
+      "module": "betaling",
+      "rule": "voor = actor() OR actor('rol') = 'psp'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "transactie": {
+            "type": "string",
+            "title": "Transactiekenmerk"
+          }
+        }
+      }
+    },
+    "nl.vng.betalingen.betaling.geannuleerd": {
+      "title": "Betaling annuleren",
+      "module": "betaling",
+      "rule": "actor('rol') IN ('systeem', 'medewerker')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "reden": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.betalingen.betaling.terugbetaald": {
+      "title": "Terugbetalen",
+      "module": "betaling",
+      "rule": "actor('rol') IN ('systeem', 'medewerker')",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag",
+          "reden"
+        ],
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reden": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.betalingen.betaling.verlopen": {
+      "title": "Betaaltermijn verlopen",
+      "module": "betaling",
+      "rule": "actor('rol') = 'systeem'"
+    }
+  }
+}

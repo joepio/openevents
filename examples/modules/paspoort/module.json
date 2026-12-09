@@ -1,0 +1,13 @@
+{
+  "id": "paspoort",
+  "version": "0.1.0",
+  "title": "Paspoort of identiteitskaart aanvragen",
+  "description": "Online voorbereiden, leges betalen (module betaling), aan de balie identiteit en biometrie vastleggen, de producent levert, ophalen binnen drie maanden of het document wordt vernietigd.",
+  "profile": "nl.vng.reisdocumenten",
+  "reageert": [
+    "nl.vng.reisdocumenten.aanvraag.",
+    "nl.vng.betalingen.betaling.voldaan"
+  ],
+  "actor": "urn:openevents:module:paspoort",
+  "claims": { "rol": "systeem" }
+}

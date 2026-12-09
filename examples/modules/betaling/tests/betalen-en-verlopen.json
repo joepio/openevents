@@ -1,0 +1,40 @@
+{
+  "naam": "Een betaling vragen, betalen, en een die verloopt",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "karel": { "rol": "inwoner" },
+    "ilse": { "rol": "medewerker", "team": "burgerzaken" },
+    "psp": { "rol": "psp", "id": "urn:psp:demo" }
+  },
+  "stappen": [
+    { "nu": "2027-02-01T10:00:00Z" },
+    { "door": "jan", "doe": "nl.vng.betalingen.betaling.gevraagd", "subject": "urn:zaak:1/betaling/leges",
+      "data": { "zaak": "urn:zaak:1", "voor": "https://id.example.nl/jan", "bedrag": 8470, "omschrijving": "leges" }, "verwacht": "verboden" },
+    { "door": "ilse", "doe": "nl.vng.betalingen.betaling.gevraagd", "subject": "urn:zaak:1/betaling/leges",
+      "data": { "zaak": "urn:zaak:1", "voor": "https://id.example.nl/jan", "bedrag": 0, "omschrijving": "leges" }, "verwacht": "ongeldig" },
+    { "door": "ilse", "doe": "nl.vng.betalingen.betaling.gevraagd", "subject": "urn:zaak:1/betaling/leges",
+      "data": { "zaak": "urn:zaak:1", "voor": "https://id.example.nl/jan", "bedrag": 8470, "omschrijving": "leges paspoort", "termijnDagen": 7 } },
+    { "query": { "type": "openevents.taak", "mine": true }, "door": "jan", "aantal": 1, "bevat": [ { "titel": "~€ 84,70", "status": "open" } ] },
+    { "handelingen": "urn:zaak:1/betaling/leges", "door": "jan", "wel": ["voldaan"], "niet": ["geannuleerd", "terugbetaald"] },
+    { "handelingen": "urn:zaak:1/betaling/leges", "door": "karel", "niet": ["voldaan"] },
+    { "door": "karel", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:zaak:1/betaling/leges", "verwacht": "verboden" },
+    { "door": "psp", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:zaak:1/betaling/leges", "data": { "transactie": "tr_123" } },
+    { "stand": "urn:zaak:1/betaling/leges", "door": "jan", "bevat": { "status": "betaald", "transactie": "tr_123" } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "jan", "aantal": 0 },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "jan", "bevat": [ { "onderwerp": "Betaling ontvangen" } ] },
+    { "door": "jan", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:zaak:1/betaling/leges", "verwacht": "geweigerd", "reden": "al voldaan" },
+    { "door": "psp", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:zaak:1/betaling/leges", "verwacht": "geweigerd", "reden": "al voldaan" },
+    { "door": "ilse", "doe": "nl.vng.betalingen.betaling.terugbetaald", "subject": "urn:zaak:1/betaling/leges", "data": { "bedrag": 9000, "reden": "x" }, "verwacht": "geweigerd" },
+    { "door": "ilse", "doe": "nl.vng.betalingen.betaling.terugbetaald", "subject": "urn:zaak:1/betaling/leges", "data": { "bedrag": 8470, "reden": "aanvraag ingetrokken" } },
+    { "stand": "urn:zaak:1/betaling/leges", "door": "jan", "bevat": { "status": "terugbetaald" } },
+
+    { "door": "ilse", "doe": "nl.vng.betalingen.betaling.gevraagd", "subject": "urn:zaak:2/betaling/leges",
+      "data": { "zaak": "urn:zaak:2", "voor": "https://id.example.nl/karel", "bedrag": 2500, "omschrijving": "parkeervergunning" } },
+    { "wekkers": "2027-02-14T12:00:00Z" },
+    { "stand": "urn:zaak:2/betaling/leges", "door": "karel", "bevat": { "status": "open" } },
+    { "wekkers": "2027-02-16T00:00:00Z" },
+    { "stand": "urn:zaak:2/betaling/leges", "door": "karel", "bevat": { "status": "verlopen" } },
+    { "query": { "type": "openevents.taak", "mine": true }, "door": "karel", "bevat": [ { "status": "vervallen" } ] },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "karel", "bevat": [ { "onderwerp": "Betaling niet ontvangen" } ] }
+  ]
+}

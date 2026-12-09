@@ -1,0 +1,21 @@
+{
+  "naam": "Paspoort: intrekken na betalen geeft geld terug; niet verschijnen laat de aanvraag verlopen",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "psp": { "rol": "psp", "id": "urn:psp:demo" }
+  },
+  "stappen": [
+    { "nu": "2027-04-05T09:00:00Z" },
+    { "gegeven": [ { "id": "urn:brp:jan", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/jan", "naam": "Jan Jansen", "geboortedatum": "1980-05-01" } ] },
+    { "door": "jan", "doe": "nl.vng.reisdocumenten.aanvraag.voorbereid", "subject": "urn:rd:1", "data": { "soort": "paspoort", "afspraak": "2027-04-07T10:00:00Z" } },
+    { "door": "psp", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:rd:1/betaling/leges" },
+    { "door": "jan", "doe": "nl.vng.reisdocumenten.aanvraag.ingetrokken", "subject": "urn:rd:1" },
+    { "stand": "urn:rd:1/betaling/leges", "door": "jan", "bevat": { "status": "terugbetaald", "terugbetaald": 8470 } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "jan", "bevat": [ { "onderwerp": "Terugbetaling", "tekst": "~€ 84,70" } ] },
+
+    { "door": "jan", "doe": "nl.vng.reisdocumenten.aanvraag.voorbereid", "subject": "urn:rd:2", "data": { "soort": "identiteitskaart", "afspraak": "2027-04-08T10:00:00Z" } },
+    { "wekkers": "2027-04-09T12:00:00Z" },
+    { "stand": "urn:rd:2", "door": "jan", "bevat": { "status": "verlopen" } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "jan", "bevat": [ { "onderwerp": "U was niet bij uw afspraak" } ] }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "nl.vng.basisregistraties",
+  "version": "0.1.0",
+  "title": "Basisregistraties (demo)",
+  "description": "Stand-in voor BRP (personen), BAG (adressen) en RDW (voertuigen). Lezen mag de persoon zelf en de gemeente; schrijven alleen beheer en modules met recht (verhuizing).",
+  "types": {
+    "nl.vng.basisregistraties.persoon": {
+      "title": "Persoon (BRP)",
+      "queryable": ["actor", "adres", "bsn", "geboortedatum"],
+      "references": ["adres"],
+      "schema": {
+        "type": "object",
+        "required": ["actor", "naam"],
+        "properties": {
+          "actor": { "type": "string", "description": "id van de persoon als actor (DigiD-identiteit)" },
+          "bsn": { "type": "string" },
+          "naam": { "type": "string" },
+          "geboortedatum": { "type": "string", "format": "date" },
+          "adres": { "type": "string" },
+          "sinds": { "type": "string" },
+          "partner": { "type": "string" },
+          "kinderen": { "type": "array", "items": { "type": "string" } },
+          "inOnderzoek": { "type": "boolean" }
+        }
+      },
+      "rules": {
+        "read": "actor = actor() OR actor('rol') IN ('medewerker', 'systeem', 'kcc')",
+        "create": "false",
+        "write": "false",
+        "mine": "actor = actor()"
+      }
+    },
+    "nl.vng.basisregistraties.adres": {
+      "title": "Adres (BAG)",
+      "queryable": ["postcode", "huisnummer", "parkeergebied", "wijk"],
+      "schema": {
+        "type": "object",
+        "required": ["straat", "huisnummer", "postcode", "woonplaats"],
+        "properties": {
+          "straat": { "type": "string" },
+          "huisnummer": { "type": "string" },
+          "postcode": { "type": "string" },
+          "woonplaats": { "type": "string" },
+          "wijk": { "type": "string" },
+          "parkeergebied": { "type": "string" },
+          "gebruiksdoel": { "type": "string" },
+          "oppervlakte": { "type": "number" },
+          "punt": { "type": "array", "items": { "type": "number" } }
+        }
+      },
+      "rules": { "read": "true", "create": "false", "write": "false" }
+    },
+    "nl.vng.basisregistraties.voertuig": {
+      "title": "Voertuig (RDW)",
+      "queryable": ["kenteken", "houder"],
+      "schema": {
+        "type": "object",
+        "required": ["kenteken"],
+        "properties": {
+          "kenteken": { "type": "string" },
+          "houder": { "type": "string" },
+          "berijder": { "type": "string" },
+          "soort": { "type": "string" }
+        }
+      },
+      "rules": { "read": "houder = actor() OR actor('rol') IN ('medewerker', 'systeem')", "create": "false", "write": "false" }
+    }
+  },
+  "actions": {
+    "nl.vng.basisregistraties.ingeschreven": {
+      "title": "Inschrijven of bijwerken (beheer)",
+      "commits": [
+        { "type": "nl.vng.basisregistraties.persoon", "op": "create", "rule": "false" },
+        { "type": "nl.vng.basisregistraties.persoon", "op": "update", "rule": "false" },
+        { "type": "nl.vng.basisregistraties.adres", "op": "create", "rule": "false" },
+        { "type": "nl.vng.basisregistraties.voertuig", "op": "create", "rule": "false" },
+        { "type": "nl.vng.basisregistraties.voertuig", "op": "update", "rule": "false" }
+      ]
+    }
+  }
+}

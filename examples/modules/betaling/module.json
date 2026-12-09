@@ -1,0 +1,10 @@
+{
+  "id": "betaling",
+  "version": "0.1.0",
+  "title": "Betalen: leges en andere bedragen",
+  "description": "Een gedeelde module: een andere module vraagt een betaling, de inwoner krijgt een taak om te betalen, de betaalprovider (of de inwoner in de demo) meldt de betaling, en wie erom vroeg reageert op betaling.voldaan. Na de vervaldatum vervalt het verzoek.",
+  "profile": "nl.vng.betalingen",
+  "reageert": ["nl.vng.betalingen.betaling.voldaan", "nl.vng.betalingen.betaling.terugbetaald"],
+  "actor": "urn:openevents:module:betaling",
+  "claims": { "rol": "systeem" }
+}

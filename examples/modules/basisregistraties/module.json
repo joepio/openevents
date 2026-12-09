@@ -1,0 +1,9 @@
+{
+  "id": "basisregistraties",
+  "version": "0.1.0",
+  "title": "Basisregistraties (demo): personen, adressen en voertuigen",
+  "description": "Geen logica, alleen een profiel: een kleine stand-in voor BRP, BAG en RDW, zodat andere modules er met stand() en query() in kunnen kijken. In het echt komen deze gegevens via een bevraging (Haal Centraal) of een fetch-allowlist.",
+  "profile": "nl.vng.basisregistraties",
+  "actor": "urn:openevents:module:basisregistraties",
+  "claims": { "rol": "systeem" }
+}

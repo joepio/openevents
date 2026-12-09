@@ -1,0 +1,113 @@
+{
+  "id": "nl.vng.reisdocumenten",
+  "version": "0.1.0",
+  "title": "Reisdocumenten (paspoort en identiteitskaart)",
+  "description": "Aanvraag van een reisdocument. Wie mag wat staat hier; de volgorde, termijnen en leges in de module paspoort.",
+  "types": {
+    "nl.vng.reisdocumenten.aanvraag": {
+      "title": "Aanvraag reisdocument",
+      "queryable": ["aanvrager", "status", "soort", "afspraak", "levering"],
+      "schema": {
+        "type": "object",
+        "required": ["aanvrager", "soort", "status"],
+        "properties": {
+          "aanvrager": { "type": "string" },
+          "soort": { "enum": ["paspoort", "identiteitskaart"] },
+          "spoed": { "type": "boolean" },
+          "minderjarig": { "type": "boolean" },
+          "status": { "enum": ["voorbereid", "betaald", "aangevraagd", "geleverd", "uitgereikt", "vernietigd", "ingetrokken", "verlopen"] },
+          "leges": { "type": "integer" },
+          "afspraak": { "type": "string" },
+          "geldigTot": { "type": "string" },
+          "levering": { "type": "string" },
+          "documentnummer": { "type": "string" },
+          "ophalenVoor": { "type": "string" },
+          "biometrie": { "type": "object" },
+          "uitgereikt": { "type": "string" },
+          "team": { "type": "string" }
+        }
+      },
+      "rules": {
+        "read": "aanvrager = actor() OR actor('team') = 'burgerzaken' OR actor('rol') IN ('systeem', 'kcc') OR (actor('rol') = 'producent' AND status = 'aangevraagd')",
+        "create": "false",
+        "write": "false",
+        "mine": "aanvrager = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          { "when": "actor('rol') = 'producent'", "show": ["soort", "spoed", "status", "levering", "geldigTot"] },
+          { "when": "actor('rol') = 'kcc'", "show": ["soort", "spoed", "status", "afspraak", "levering", "ophalenVoor"] }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.reisdocumenten.aanvraag.voorbereid": {
+      "title": "Paspoort of ID-kaart aanvragen (voorbereiden en afspraak maken)",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": ["soort", "afspraak"],
+        "properties": {
+          "soort": { "enum": ["paspoort", "identiteitskaart"], "title": "Welk document" },
+          "spoed": { "type": "boolean", "title": "Spoedaanvraag (volgende werkdag klaar)" },
+          "afspraak": { "type": "string", "format": "date-time", "title": "Afspraak aan de balie" }
+        }
+      }
+    },
+    "nl.vng.reisdocumenten.aanvraag.betaald": {
+      "title": "Leges betaald",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.reisdocumenten.aanvraag.aangevraagd": {
+      "title": "Identiteit vastgesteld en aanvragen bij de producent",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": ["identiteitVastgesteld", "pasfotoGoedgekeurd"],
+        "properties": {
+          "identiteitVastgesteld": { "type": "boolean", "title": "Identiteit vastgesteld" },
+          "pasfotoGoedgekeurd": { "type": "boolean", "title": "Pasfoto goedgekeurd" },
+          "vingerafdrukken": { "type": "boolean", "title": "Vingerafdrukken genomen" },
+          "handtekening": { "type": "boolean", "title": "Handtekening gezet" }
+        }
+      }
+    },
+    "nl.vng.reisdocumenten.aanvraag.geleverd": {
+      "title": "Document geleverd (producent)",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'producent'",
+      "input": { "type": "object", "required": ["documentnummer"], "properties": { "documentnummer": { "type": "string", "pattern": "^[A-Z0-9]{9}$", "title": "Documentnummer" } } }
+    },
+    "nl.vng.reisdocumenten.aanvraag.uitgereikt": {
+      "title": "Document uitreiken",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": ["identiteitGecontroleerd"],
+        "properties": {
+          "identiteitGecontroleerd": { "type": "boolean", "title": "Identiteit gecontroleerd bij uitreiken" },
+          "oudDocumentIngeleverd": { "type": "boolean", "title": "Oud document ingeleverd en ongeldig gemaakt" }
+        }
+      }
+    },
+    "nl.vng.reisdocumenten.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "paspoort",
+      "rule": "aanvrager = actor() OR actor('team') = 'burgerzaken'"
+    },
+    "nl.vng.reisdocumenten.aanvraag.vernietigd": {
+      "title": "Niet opgehaald: document vernietigd",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.reisdocumenten.aanvraag.verlopen": {
+      "title": "Niet betaald of niet verschenen",
+      "module": "paspoort",
+      "rule": "actor('rol') = 'systeem'"
+    }
+  }
+}

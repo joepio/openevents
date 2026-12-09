@@ -9,6 +9,7 @@
 //!   "personen": { "jan": { "rol": "inwoner" }, "bram": { "rol": "medewerker", "team": "bezwaar" } },
 //!   "stappen": [
 //!     { "nu": "2027-01-04T09:00:00Z" },
+//!     { "gegeven": [ { "id": "urn:brp:jan", "type": "nl.vng.basisregistraties.persoon", "naam": "Jan", ... } ] },
 //!     { "door": "jan", "doe": "nl.vng.bezwaar.bezwaar.ingediend", "subject": "urn:b:1",
 //!       "data": { ... }, "verwacht": "ok" | "geweigerd" | "verboden" | "ongeldig", "reden": "deel van de reden" },
 //!     { "wekkers": "2027-03-01T00:00:00Z" },
@@ -129,6 +130,34 @@ impl Run {
                 .with_timezone(&Utc);
         }
         let door = s["door"].as_str().unwrap_or("admin");
+        // Gegeven: resources die er al zijn (basisregistraties, eerdere besluiten),
+        // als één transactie, op gezag van hun profielen.
+        if let Some(list) = s["gegeven"].as_array() {
+            self.n += 1;
+            let mut commits = Vec::new();
+            let mut trust = Vec::new();
+            for r in list {
+                let mut data = r.clone();
+                let o = data.as_object_mut().ok_or("gegeven: objecten")?;
+                let id = o.remove("id").ok_or("gegeven: id ontbreekt")?;
+                let ty = o.remove("type").ok_or("gegeven: type ontbreekt")?;
+                if let Some(p) = self.state.register.profile_of_type(ty.as_str().unwrap_or("")) {
+                    trust.push(p);
+                }
+                commits.push(json!({ "resourceId": id, "type": ty, "resourceData": data }));
+            }
+            let ev = json!({
+                "specversion": "1.0", "id": format!("gegeven-{}", self.n), "source": "urn:scenario",
+                "type": "json.commit.transaction", "subject": "urn:scenario:gegeven",
+                "time": modules::iso(self.nu), "data": { "commits": commits },
+            });
+            self.state
+                .register
+                .submit_with(&self.actor("admin"), ev, &trust)
+                .await
+                .map_err(|e| format!("gegeven: {e:?}"))?;
+            settle(&self.state).await;
+        }
         if let Some(ty) = s["doe"].as_str() {
             self.n += 1;
             let a = self.actor(door);
@@ -249,9 +278,12 @@ impl Run {
         };
         if let Some((subject, profile)) = wat {
             let a = self.actor(door);
-            let list = modules::mogelijke(&self.state, &a, subject, profile)
-                .await
-                .map_err(|r| format!("handelingen: {}", r.status()))?;
+            // Wie het onderwerp niet mag zien, kan er ook niets mee.
+            let list = match modules::mogelijke(&self.state, &a, subject, profile).await {
+                Ok(l) => l,
+                Err(r) if r.status() == 404 => vec![],
+                Err(r) => return Err(format!("handelingen: {}", r.status())),
+            };
             let types: Vec<&str> = list.iter().filter_map(|h| h["type"].as_str()).collect();
             for w in s["wel"].as_array().into_iter().flatten() {
                 let w = w.as_str().unwrap_or("");
