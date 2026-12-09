@@ -129,3 +129,7 @@ curl -s localhost:8080/query -H "$T" -H 'content-type: application/json' \
 - [ketenscenario's](ketentests/): dezelfde flows op OpenEvents en op de klassieke stack
 
 Nog niet: views, crypto-shredding voor backups.
+
+[Uitvoerbaar procespakket: ontvangst van een bezwaar](processen/bezwaar/v1/).
+Dit voorbeeld koppelt een leesbare werkafspraak aan de bestaande module en aan
+scenario's met een testklok, inclusief een mislukte verzending.

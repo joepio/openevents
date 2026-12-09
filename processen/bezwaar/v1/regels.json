@@ -1,0 +1,16 @@
+{
+  "pakket": "bezwaar-ontvangst",
+  "versie": "1.0.0",
+  "geldigVanaf": "2030-01-01",
+  "module": {"id": "bezwaar", "versie": "0.2.0"},
+  "regels": [
+    {
+      "id": "BZ-DEMO-SLA-01",
+      "soort": "fictieve-serviceafspraak",
+      "bron": "README.md#werkafspraak",
+      "juridischeReview": "niet-beoordeeld",
+      "urenTotUitersteVerzending": 336,
+      "urenWaarschuwingVoorDeadline": 24
+    }
+  ]
+}
