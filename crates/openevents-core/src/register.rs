@@ -1818,6 +1818,31 @@ impl Register {
                 Some(Value::Object(d)) => {
                     // One commit: it is about the subject of the event.
                     let mut d = d.clone();
+                    // Plain form data for a handeling (its `input`): the action's own
+                    // commit spec says whether it updates the subject or creates it.
+                    let plain = !["resourceData", "patch", "deleted"]
+                        .iter()
+                        .any(|k| d.contains_key(*k));
+                    if let (true, Some(a)) = (plain, action) {
+                        let exists = self.load_record(&subject)?.is_some_and(|r| !r.deleted);
+                        let want = if exists {
+                            CommitOp::Update
+                        } else {
+                            CommitOp::Create
+                        };
+                        if let Some(spec) = a.commits.iter().find(|c| c.op == want) {
+                            let form = Value::Object(std::mem::take(&mut d));
+                            match want {
+                                CommitOp::Update => {
+                                    d.insert("patch".into(), form);
+                                }
+                                _ => {
+                                    d.insert("type".into(), json!(spec.type_name));
+                                    d.insert("resourceData".into(), form);
+                                }
+                            }
+                        }
+                    }
                     d.entry("resourceId")
                         .or_insert_with(|| Value::String(subject.clone()));
                     vec![("/data".into(), Value::Object(d))]

@@ -1,0 +1,33 @@
+{
+  "naam": "Werkvoorraad (basisprofiel, voor elke module): taak oppakken, niet dubbel, toewijzen aan een collega, teruggeven, prioriteit; interne notitie die de melder niet ziet",
+  "personen": {
+    "priya": { "rol": "inwoner" },
+    "ahmed": { "rol": "medewerker", "team": "buitenruimte" },
+    "joost": { "rol": "medewerker", "team": "buitenruimte" },
+    "noor": { "rol": "medewerker", "team": "afval" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "door": "priya", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:1", "data": { "categorie": "losse-tegel", "lon": 5.15, "lat": 52.1 } },
+    { "handelingen": "urn:mor:1/taak/afhandelen", "door": "ahmed", "wel": ["taak.opgepakt", "taak.toegewezen", "taak.geprioriteerd"], "niet": ["taak.teruggegeven"] },
+    { "handelingen": "urn:mor:1/taak/afhandelen", "door": "noor", "niet": ["taak.opgepakt"] },
+    { "door": "noor", "doe": "openevents.taak.opgepakt", "subject": "urn:mor:1/taak/afhandelen", "data": {}, "verwacht": "verboden" },
+    { "door": "ahmed", "doe": "openevents.taak.opgepakt", "subject": "urn:mor:1/taak/afhandelen", "data": {} },
+    { "stand": "urn:mor:1/taak/afhandelen", "door": "ahmed", "bevat": { "behandelaar": "https://id.example.nl/ahmed", "opgepaktOp": "2027-03-01T09:00:00.000Z" } },
+    { "door": "joost", "doe": "openevents.taak.opgepakt", "subject": "urn:mor:1/taak/afhandelen", "data": {}, "verwacht": "verboden" },
+    { "door": "ahmed", "doe": "openevents.taak.toegewezen", "subject": "urn:mor:1/taak/afhandelen", "data": { "behandelaar": "https://id.example.nl/joost" } },
+    { "query": { "type": "openevents.taak", "filter": "behandelaar = 'https://id.example.nl/joost' AND status = 'open'" }, "door": "joost", "aantal": 1 },
+    { "door": "ahmed", "doe": "openevents.taak.geprioriteerd", "subject": "urn:mor:1/taak/afhandelen", "data": { "prioriteit": "urgent" }, "verwacht": "ongeldig" },
+    { "door": "ahmed", "doe": "openevents.taak.geprioriteerd", "subject": "urn:mor:1/taak/afhandelen", "data": { "prioriteit": "hoog" } },
+    { "door": "joost", "doe": "openevents.taak.teruggegeven", "subject": "urn:mor:1/taak/afhandelen", "data": {} },
+    { "stand": "urn:mor:1/taak/afhandelen", "door": "ahmed", "bevat": { "prioriteit": "hoog", "status": "open" }, "zonder": ["behandelaar"] },
+
+    { "door": "ahmed", "doe": "openevents.notitie.geplaatst", "subject": "urn:mor:1/notitie/1", "data": { "zaak": "urn:mor:1", "tekst": "Aannemer is gebeld, komt donderdag." } },
+    { "stand": "urn:mor:1/notitie/1", "door": "joost", "bevat": { "auteur": "https://id.example.nl/ahmed", "tekst": "~donderdag" } },
+    { "stand": "urn:mor:1/notitie/1", "door": "priya", "verwacht": "onzichtbaar" },
+    { "door": "priya", "doe": "openevents.notitie.geplaatst", "subject": "urn:mor:1/notitie/2", "data": { "zaak": "urn:mor:1", "tekst": "hallo" }, "verwacht": "verboden" },
+
+    { "door": "ahmed", "doe": "nl.vng.openbareruimte.melding.afgehandeld", "subject": "urn:mor:1", "data": { "resultaat": "opgelost" } },
+    { "handelingen": "urn:mor:1/taak/afhandelen", "door": "ahmed", "niet": ["taak.opgepakt", "taak.toegewezen"] }
+  ]
+}

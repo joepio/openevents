@@ -108,22 +108,143 @@ async function laadProfielen() {
 }
 
 // ---------- werkvoorraad ----------
+// Filters, sorteren en opgeslagen weergaven zitten in de browser; oppakken, toewijzen,
+// teruggeven en prioriteit zijn handelingen van het basisprofiel, dus voor elke module.
+// Bulk: kies taken, en dan een handeling die op al hun zaken (of taken) kan.
+
+const T = "openevents.taak.";
+const PRIO = { hoog: 0, normaal: 1, laag: 2 };
+const standaard = { bak: "team", zoek: "", module: "", prioriteit: "", termijn: "", sort: "deadline" };
+let F = { ...standaard, ...(stored("werkplek-filter") || {}) };
+const weergaven = () => stored("werkplek-weergaven") || {};
 
 async function taken() {
-  $("view").innerHTML = `<h1>Werkvoorraad</h1><p class="muted">Open taken voor ${esc(S.me.claims?.team ? "team " + S.me.claims.team : "u")}, uit alle modules.</p><div id="lijst">Laden...</div>`;
-  const lijst = await query("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] });
-  lijst.sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"));
-  const nu = new Date().toISOString();
-  $("lijst").innerHTML = lijst.length ? `<table><thead><tr><th>Taak</th><th>Zaak</th><th>Module</th><th>Team</th><th>Deadline</th></tr></thead><tbody>
-    ${lijst.map((t) => `<tr class="klik" data-zaak="${esc(t.zaak)}"><td><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div class="muted">${esc(t.toelichting)}</div>` : ""}</td>
-      <td>${esc(kort(t.zaak))}</td><td>${esc(t.module || "")}</td><td>${esc(t.team || "")}</td>
-      <td>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${dag(t.deadline)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`
-    : `<p class="muted">Geen open taken.</p>`;
-  klikbaar();
+  const team = S.me.claims?.team;
+  const naam = (id) => (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
+  $("view").innerHTML = `<h1>Werkvoorraad</h1>
+    <div class="filters">
+      <select id="f-bak" class="veld" style="width:auto">
+        <option value="mijn">Mijn taken</option><option value="team">${esc(team ? "Team " + team : "Mijn team")}</option><option value="vrij">Nog niet opgepakt</option><option value="alle">Alles wat ik zie</option></select>
+      <input id="f-zoek" type="text" placeholder="Zoeken" style="width:200px" value="${esc(F.zoek)}">
+      <select id="f-module" class="veld" style="width:auto"><option value="">Alle modules</option>${S.modules.map((m) => `<option>${esc(m.id)}</option>`).join("")}</select>
+      <select id="f-prioriteit" class="veld" style="width:auto"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
+      <select id="f-termijn" class="veld" style="width:auto"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
+      <select id="f-sort" class="veld" style="width:auto"><option value="deadline">Op deadline</option><option value="prioriteit">Op prioriteit</option><option value="aangemaakt">Nieuwste eerst</option></select>
+      <select id="f-weergave" class="veld" style="width:auto"><option value="">Weergaven...</option>${Object.keys(weergaven()).map((n) => `<option>${esc(n)}</option>`).join("")}<option value="+">Deze bewaren...</option></select>
+    </div>
+    <div id="bulk" class="kaart" hidden></div>
+    <div id="lijst">Laden...</div>`;
+  for (const k of ["bak", "module", "prioriteit", "termijn", "sort"]) { $("f-" + k).value = F[k]; $("f-" + k).onchange = (e) => { F[k] = e.target.value; bewaarFilter(); toonTaken(); }; }
+  $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonTaken(); };
+  $("f-weergave").onchange = (e) => {
+    const v = e.target.value;
+    if (v === "+") {
+      e.target.insertAdjacentHTML("afterend", `<input id="f-naam" type="text" placeholder="Naam van de weergave" style="width:180px"> <button class="knop klein" id="f-bewaar">Bewaren</button>`);
+      $("f-bewaar").onclick = () => { const n = $("f-naam").value.trim(); if (n) store("werkplek-weergaven", { ...weergaven(), [n]: F }); taken(); };
+      return;
+    }
+    if (v) { F = { ...standaard, ...weergaven()[v] }; bewaarFilter(); }
+    taken();
+  };
+  S.taken = await query("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] });
+  S.naam = naam;
+  toonTaken();
 }
+const bewaarFilter = () => store("werkplek-filter", F);
 
 function klikbaar() {
   for (const tr of document.querySelectorAll("tr[data-zaak]")) tr.onclick = () => (location.hash = "zaak/" + encodeURIComponent(tr.dataset.zaak));
+}
+
+function toonTaken() {
+  const nu = new Date().toISOString(), week = new Date(Date.now() + 7 * 864e5).toISOString();
+  const z = F.zoek.toLowerCase();
+  let lijst = S.taken.filter((t) =>
+    (F.bak !== "mijn" || t.behandelaar === S.me.id) &&
+    (F.bak !== "team" || t.team === S.me.claims?.team || t.behandelaar === S.me.id) &&
+    (F.bak !== "vrij" || !t.behandelaar) &&
+    (!F.module || t.module === F.module) &&
+    (!F.prioriteit || (t.prioriteit || "normaal") === F.prioriteit) &&
+    (F.termijn !== "laat" || (t.deadline && t.deadline < nu)) &&
+    (F.termijn !== "week" || (t.deadline && t.deadline < week)) &&
+    (!z || [t.titel, t.toelichting, t.zaak, t.team].some((x) => String(x || "").toLowerCase().includes(z))));
+  const op = { deadline: (a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"),
+    prioriteit: (a, b) => PRIO[a.prioriteit || "normaal"] - PRIO[b.prioriteit || "normaal"] || (a.deadline || "9").localeCompare(b.deadline || "9"),
+    aangemaakt: (a, b) => (b.aangemaakt || b._meta.created || "").localeCompare(a.aangemaakt || a._meta.created || "") }[F.sort];
+  lijst.sort(op);
+  $("lijst").innerHTML = lijst.length ? `<p class="muted">${lijst.length} van ${S.taken.length} open taken</p><table><thead><tr><th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th><th>Taak</th><th>Zaak</th><th>Module</th><th>Behandelaar</th><th>Prio</th><th>Deadline</th><th></th></tr></thead><tbody>
+    ${lijst.map((t) => `<tr class="klik" data-zaak="${esc(t.zaak)}" data-taak="${esc(t._meta.subject)}">
+      <td><input type="checkbox" class="kies" aria-label="Kiezen"></td>
+      <td><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div class="muted">${esc(t.toelichting)}</div>` : ""}</td>
+      <td>${esc(kort(t.zaak))}</td><td>${esc(t.module || "")}</td>
+      <td>${t.behandelaar ? esc(t.behandelaar === S.me.id ? "ik" : S.naam(t.behandelaar)) : `<span class="muted">${esc(t.team || "")}</span>`}</td>
+      <td>${t.prioriteit && t.prioriteit !== "normaal" ? `<span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}</td>
+      <td>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${dag(t.deadline)}</span>` : ""}</td>
+      <td>${!t.behandelaar ? `<button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">Geen taken${S.taken.length ? " met deze filters" : ""}.</p>`;
+  klikbaar();
+  for (const b of document.querySelectorAll("[data-doe]")) b.onclick = async (e) => {
+    e.stopPropagation();
+    try { await doe(T + b.dataset.doe, b.closest("tr").dataset.taak, {}); await taken(); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
+  };
+  for (const c of document.querySelectorAll("input.kies")) { c.onclick = (e) => e.stopPropagation(); c.onchange = bulk; }
+  if ($("alles")) $("alles").onchange = (e) => { for (const c of document.querySelectorAll("input.kies")) c.checked = e.target.checked; bulk(); };
+}
+
+const doe = (type, subject, data) => post("/events", { specversion: "1.0", id: crypto.randomUUID(), source: "urn:openevents:werkplek", type, subject, data });
+const handelingenOp = async (subject) => (S.hcache ||= {})[subject] ||= (await api("/handelingen?subject=" + encodeURIComponent(subject))).handelingen;
+
+// Wat kan op alle gekozen taken? Handelingen op de taak (oppakken, toewijzen...) en op
+// hun zaken (doorsturen, afhandelen...): alleen wat bij elk ervan mag.
+async function bulk() {
+  S.hcache = {};
+  const rijen = [...document.querySelectorAll("tr[data-taak]")].filter((r) => r.querySelector("input.kies").checked);
+  const vak = $("bulk");
+  if (!rijen.length) { vak.hidden = true; return; }
+  vak.hidden = false;
+  vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Even kijken wat op allemaal kan...</p>`;
+  const opTaak = await Promise.all(rijen.map((r) => handelingenOp(r.dataset.taak)));
+  const opZaak = await Promise.all(rijen.map((r) => handelingenOp(r.dataset.zaak)));
+  const gemeen = (lijsten) => lijsten.reduce((acc, l) => acc.filter((h) => l.some((x) => x.type === h.type)));
+  const kandidaten = [
+    ...gemeen(opTaak).filter((h) => h.type.startsWith(T)).map((h) => ({ ...h, op: "taak" })),
+    ...gemeen(opZaak).filter((h) => !h.type.startsWith("openevents.")).map((h) => ({ ...h, op: "zaak" })),
+  ];
+  if (!kandidaten.length) { vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Er is geen handeling die op allemaal kan.</p>`; return; }
+  vak.innerHTML = `<strong>${rijen.length} gekozen</strong>
+    <select id="b-h" class="veld">${kandidaten.map((h, i) => `<option value="${i}">${esc(h.title || actieTitel(h.type))}${h.op === "zaak" ? " (op de zaak)" : ""}</option>`).join("")}</select>
+    <form id="b-form"></form><div id="b-uit"></div>`;
+  const toon = () => {
+    const h = kandidaten[$("b-h").value];
+    $("b-form").innerHTML = `${formulier(h.input, "b")}<button class="knop">Op alle ${rijen.length} doen</button>`;
+    teamKeuze($("b-form"));
+    $("b-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const data = lees($("b-form"), h.input), uit = [];
+      for (const r of rijen) {
+        const subject = h.op === "taak" ? r.dataset.taak : r.dataset.zaak;
+        try { await doe(h.type, subject, data); uit.push(`<li>${esc(kort(subject))}: gedaan</li>`); }
+        catch (err) { uit.push(`<li class="err">${esc(kort(subject))}: ${esc(err.message)}</li>`); }
+      }
+      $("b-uit").innerHTML = `<ul>${uit.join("")}</ul><button class="knop klein" id="b-klaar">Lijst vernieuwen</button>`;
+      $("b-klaar").onclick = taken;
+    };
+  };
+  $("b-h").onchange = toon;
+  toon();
+}
+
+// Een veld "behandelaar" krijgt de collega's uit het team als keuze (bekend uit de personas;
+// met een echte IdP zou dit een lijst uit de organisatie zijn).
+function teamKeuze(el) {
+  const f = el.querySelector('[name="behandelaar"]');
+  if (!f) return;
+  const team = (S.cfg.personas || []).filter((p) => p.claims?.team && p.claims.team === S.me.claims?.team);
+  if (!team.length) return;
+  const sel = document.createElement("select");
+  sel.name = "behandelaar"; sel.className = "veld"; sel.required = true;
+  sel.innerHTML = team.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+  f.replaceWith(sel);
 }
 
 // ---------- zaken per soort ----------
@@ -173,7 +294,9 @@ async function zaak(subject) {
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
   const taakHandelingen = new Set(open.map((t) => t.handeling));
   const groepen = {};
-  for (const r of erbij) if (!["openevents.taak", "openevents.wekker"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
+  for (const r of erbij) if (!["openevents.taak", "openevents.wekker", "openevents.notitie"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
+  const notities = erbij.filter((r) => r._meta.type === "openevents.notitie").sort((a, b) => (a.geplaatst || "").localeCompare(b.geplaatst || ""));
+  const naam = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
   const wekkers = erbij.filter((r) => r._meta.type === "openevents.wekker" && r.status === "gepland");
   // Een handeling met meerdere commits is opgeslagen als een event per resource: een regel.
   const gezien = new Set();
@@ -186,17 +309,30 @@ async function zaak(subject) {
       <h2>Gegevens</h2>
       <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>
       ${Object.entries(groepen).map(([t, lijst]) => `<h2>${esc(typeTitel(t))} (${lijst.length})</h2>${lijst.map((r) => onderdeel(t, r)).join("")}`).join("")}
+      <h2>Notities <small class="muted">(intern)</small></h2>
+      ${notities.map((n) => `<div class="kaart notitie"><div class="muted">${esc(naam(n.auteur))} · ${moment(n.geplaatst)}</div>${esc(n.tekst)}</div>`).join("") || `<p class="muted">Nog geen notities.</p>`}
+      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Notitie toevoegen</label><textarea id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err"></span></form>` : ""}
       <h2>Wat er gebeurde</h2>
       <ol class="tijdlijn">${events.map((e) => `<li><strong>${esc(actieTitel(e.type))}</strong> <span class="wie">${moment(e.time)} · ${esc(kort(e.actor || e.source))}${(e.transactionsubject || e.subject) !== subject ? ` · ${esc(kort(e.transactionsubject || e.subject))}` : ""}</span></li>`).join("") || `<li class="muted">Niets te zien.</li>`}</ol>
     </div><aside>
       <h2>Te doen</h2>
-      ${open.map((t) => `<div class="kaart taak"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
+      ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
+        <div>${t.behandelaar ? `Behandelaar: <strong class="behandelaar">${esc(naam(t.behandelaar))}</strong>` : `<span class="muted">Nog niet opgepakt</span>`}
+        ${t.team && t.team === S.me.claims?.team ? (!t.behandelaar ? ` <button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? ` <button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "") : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
       ${wekkers.length ? `<p class="muted">Termijnen: ${wekkers.map((w) => `${esc(w.naam)} ${dag(w.op)}`).join(", ")}</p>` : ""}
       <h2>Handelingen</h2>
       ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
         <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
   koppelFormulieren(handelingen, () => subject, () => zaak(subject));
+  for (const b of document.querySelectorAll("[data-doe]")) b.onclick = async () => {
+    try { await doe(T + b.dataset.doe, b.closest("[data-taak]").dataset.taak, {}); zaak(subject); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
+  };
+  if ($("notitie")) $("notitie").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await doe("openevents.notitie.geplaatst", `${subject}/notitie/${crypto.randomUUID()}`, { zaak: subject, tekst: $("notitie-tekst").value }); zaak(subject); }
+    catch (err) { $("notitie").querySelector(".err").textContent = err.message; }
+  };
 }
 
 function onderdeel(type, r) {
@@ -348,6 +484,33 @@ async function start(token) {
   S.me = await api("/me");
   if (!Object.keys(S.profielen).length) await laadProfielen();
   render();
+  live();
+}
+
+// ---------- live ----------
+// De stroom (GET /events) met dezelfde rechten. Wat verandert, ververst de lijst of de zaak;
+// is iemand iets aan het invullen of kiezen, dan eerst een melding in plaats van verversen.
+async function live() {
+  if (S.stroom) S.stroom.close();
+  const na = S.na ?? (await post("/query", { type: "openevents.taak", pageSize: 1 })).feedCursor ?? 0;
+  const { ticket } = await api("/events/tickets", { method: "POST" });
+  const es = new EventSource(`/events?ticket=${encodeURIComponent(ticket)}&after=${na}`);
+  S.stroom = es;
+  es.onmessage = (m) => { const e = JSON.parse(m.data); S.na = +e.sequence || S.na; veranderd(e); };
+  es.onerror = () => { es.close(); setTimeout(() => S.stroom === es && live(), 3000); };
+}
+let ververs;
+function veranderd(e) {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const raakt = (s) => [e.subject, e.transactionsubject, e.data?.resourceData?.zaak, ...(e.data?.commits || []).flatMap((c) => [c.resourceId, c.resourceData?.zaak])].some((x) => x && (x === s || String(x).startsWith(s + "/")));
+  if (h.startsWith("zaak/") && !raakt(h.slice(5))) return;
+  if (h === "nieuw" || h === "zaken") return;
+  clearTimeout(ververs);
+  ververs = setTimeout(() => {
+    const bezig = [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked");
+    if (!bezig) return render();
+    if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`);
+  }, 400);
 }
 
 (async () => {

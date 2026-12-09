@@ -72,6 +72,61 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   await page.waitForFunction(() => document.querySelector("main").textContent.includes("5.1 lid 1 onder c"));
   ok((await page.textContent("main")).includes("5.1 lid 1 onder c"), "beoordeling opgeslagen, met grond");
   await page.screenshot({ path: process.env.SHOT || "/tmp/werkplek.png", fullPage: true });
+
+  // Werkvoorraad zoals in andere tools: oppakken, filteren, bulk, notities, live.
+  const meldingen = [];
+  for (let i = 0; i < 3; i++) {
+    const s = "urn:uuid:" + crypto.randomUUID();
+    meldingen.push(s);
+    await handeling("dev:https://id.example.nl/priya|rol=inwoner", "nl.vng.openbareruimte.melding.gedaan", s, { categorie: "graffiti", lon: 5.05 + i * 0.01, lat: 52.12, omschrijving: "Graffiti op de muur " + i });
+  }
+  await als("Ahmed (buitenruimte noord)");
+  await page.selectOption("#f-bak", "team");
+  await page.fill("#f-zoek", "graffiti");
+  await page.waitForFunction(() => document.querySelectorAll("tr[data-taak]").length === 3);
+  ok(true, "zoeken: drie graffiti-taken");
+  await page.locator("tr[data-taak]").first().locator("[data-doe=opgepakt]").click();
+  await page.waitForFunction(() => [...document.querySelectorAll("tr[data-taak]")].some((r) => r.textContent.includes("ik")));
+  await page.selectOption("#f-bak", "mijn");
+  await page.waitForFunction(() => document.querySelectorAll("tr[data-taak]").length === 1);
+  ok(true, "oppakken: de taak staat bij Mijn taken");
+  await page.selectOption("#f-weergave", "+");
+  await page.fill("#f-naam", "Mijn graffiti");
+  await page.click("#f-bewaar");
+  await page.waitForSelector("#f-weergave option:has-text('Mijn graffiti')", { state: "attached" });
+  ok(true, "weergave bewaard");
+
+  await page.selectOption("#f-bak", "team");
+  await page.waitForFunction(() => document.querySelectorAll("tr[data-taak]").length === 3);
+  await page.check("#alles");
+  await page.waitForSelector("#b-h");
+  const opties = await page.locator("#b-h option").allTextContents();
+  ok(opties.some((o) => o.startsWith("Inplannen")) && opties.some((o) => o.startsWith("Prioriteit")), "bulk: wat op alle drie kan: " + opties.join(", "));
+  await page.selectOption("#b-h", { label: opties.find((o) => o.startsWith("Prioriteit")) });
+  await page.selectOption("#b-form select[name=prioriteit]", "hoog");
+  await page.click("#b-form button.knop");
+  await page.waitForFunction(() => document.querySelectorAll("#b-uit li").length === 3);
+  ok((await page.locator("#b-uit li.err").count()) === 0, "bulk: prioriteit hoog op drie taken");
+
+  await page.goto(OE + "/werkplek#zaak/" + encodeURIComponent(meldingen[1]));
+  await page.waitForSelector("#notitie");
+  await page.fill("#notitie-tekst", "Eigenaar van het pand gebeld");
+  await page.click("#notitie button");
+  await page.waitForSelector(".notitie");
+  ok((await page.textContent(".notitie")).includes("Eigenaar van het pand gebeld"), "notitie geplaatst");
+  const st = await fetch(OE + "/subjects/" + encodeURIComponent(meldingen[1]) + "/related", { headers: { authorization: "Bearer dev:https://id.example.nl/priya|rol=inwoner" } }).then((r) => r.json());
+  ok(!(st.results || []).some((r) => r._meta.type === "openevents.notitie"), "de melder ziet de notitie niet");
+
+  // Live: iemand anders handelt af terwijl Ahmed kijkt.
+  await handeling("dev:https://id.example.nl/joost|rol=medewerker|team=buitenruimte-noord", "nl.vng.openbareruimte.melding.afgehandeld", meldingen[1], { resultaat: "opgelost" });
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent === "afgehandeld", null, { timeout: 10000 });
+  ok(true, "live: de zaak ververst zelf na de handeling van een collega");
+  await page.screenshot({ path: (process.env.SHOT || "/tmp/werkplek.png").replace(".png", "-zaak.png"), fullPage: true });
+  await page.goto(OE + "/werkplek#");
+  await page.selectOption("#f-bak", "team");
+  await page.fill("#f-zoek", "");
+  await page.waitForSelector("tr[data-taak]");
+  await page.screenshot({ path: (process.env.SHOT || "/tmp/werkplek.png").replace(".png", "-voorraad.png"), fullPage: true });
   await browser.close();
   console.log("klaar");
 })().catch((e) => { console.error("FOUT", e.message); process.exit(1); });
