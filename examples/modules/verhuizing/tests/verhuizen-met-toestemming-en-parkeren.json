@@ -1,0 +1,65 @@
+{
+  "naam": "Verhuizen: gezin meeverhuizen, toestemming van de bewoner, verwerken in de BRP; de parkeervergunning vervalt met teruggave en de wachtlijst schuift door",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "mira": { "rol": "inwoner" },
+    "kees": { "rol": "inwoner" },
+    "els": { "rol": "inwoner" },
+    "psp": { "rol": "psp", "id": "urn:psp:demo" },
+    "ilse": { "rol": "medewerker", "team": "burgerzaken" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "gegeven": [
+      { "id": "urn:pg:centrum", "type": "nl.vng.parkeren.gebied", "naam": "Centrum", "plafond": 1, "perAdres": 1, "jaartarief": 12000 },
+      { "id": "urn:bag:a1", "type": "nl.vng.basisregistraties.adres", "straat": "Kerkstraat", "huisnummer": "1", "postcode": "1234AB", "woonplaats": "Demodam", "parkeergebied": "urn:pg:centrum" },
+      { "id": "urn:bag:a2", "type": "nl.vng.basisregistraties.adres", "straat": "Molenweg", "huisnummer": "8", "postcode": "1235CD", "woonplaats": "Demodam" },
+      { "id": "urn:bag:a3", "type": "nl.vng.basisregistraties.adres", "straat": "Kerkstraat", "huisnummer": "3", "postcode": "1234AB", "woonplaats": "Demodam", "parkeergebied": "urn:pg:centrum" },
+      { "id": "urn:brp:jan", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/jan", "naam": "Jan Jansen", "geboortedatum": "1980-05-01", "adres": "urn:bag:a1", "partner": "urn:brp:mira", "kinderen": ["urn:brp:tim"] },
+      { "id": "urn:brp:mira", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/mira", "naam": "Mira Jansen", "geboortedatum": "1982-02-11", "adres": "urn:bag:a1", "partner": "urn:brp:jan" },
+      { "id": "urn:brp:tim", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:geen-digid:tim", "naam": "Tim Jansen", "geboortedatum": "2015-09-30", "adres": "urn:bag:a1" },
+      { "id": "urn:brp:kees", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/kees", "naam": "Kees de Wit", "geboortedatum": "1950-01-01", "adres": "urn:bag:a2" },
+      { "id": "urn:brp:els", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/els", "naam": "Els Bakker", "geboortedatum": "1990-01-01", "adres": "urn:bag:a3" },
+      { "id": "urn:rdw:1", "type": "nl.vng.basisregistraties.voertuig", "kenteken": "AB-123-C", "houder": "https://id.example.nl/jan" },
+      { "id": "urn:rdw:2", "type": "nl.vng.basisregistraties.voertuig", "kenteken": "ZZ-999-Z", "houder": "https://id.example.nl/els" },
+      { "id": "urn:rdw:3", "type": "nl.vng.basisregistraties.voertuig", "kenteken": "XX-111-X", "houder": "https://id.example.nl/kees" }
+    ] },
+
+    { "door": "jan", "doe": "nl.vng.parkeren.vergunning.aangevraagd", "subject": "urn:pv:jan", "data": { "kenteken": "XX-111-X" }, "verwacht": "geweigerd", "reden": "niet op uw naam" },
+    { "door": "kees", "doe": "nl.vng.parkeren.vergunning.aangevraagd", "subject": "urn:pv:kees", "data": { "kenteken": "XX-111-X" }, "verwacht": "geweigerd", "reden": "niet in een vergunningsgebied" },
+    { "door": "jan", "doe": "nl.vng.parkeren.vergunning.aangevraagd", "subject": "urn:pv:jan", "data": { "kenteken": "AB-123-C" } },
+    { "stand": "urn:pv:jan", "door": "jan", "bevat": { "status": "wacht-op-betaling", "bedrag": 10000, "geldigTot": "2027-12-31T23:59:59.000Z" } },
+    { "query": { "type": "nl.vng.betalingen.betaling", "mine": true }, "door": "jan", "aantal": 1, "bevat": [ { "bedrag": 10000 } ] },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.aangevraagd", "subject": "urn:pv:els", "data": { "kenteken": "ZZ-999-Z" } },
+    { "stand": "urn:pv:els", "door": "els", "bevat": { "status": "wachtlijst" } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "els", "bevat": [ { "onderwerp": "U staat op de wachtlijst", "tekst": "~plek 1" } ] },
+    { "query": { "type": "nl.vng.betalingen.betaling", "mine": true }, "door": "jan", "aantal": 1 },
+    { "door": "psp", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:pv:jan/betaling/2027-03-01" },
+    { "stand": "urn:pv:jan", "door": "jan", "bevat": { "status": "actief" } },
+
+    { "nu": "2027-04-20T09:00:00Z" },
+    { "start": "nl.vng.verhuizing", "door": "jan", "wel": ["verhuizing.aangegeven"] },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.aangegeven", "subject": "urn:vh:1", "data": { "naar": "urn:bag:a2", "datum": "2027-06-01" }, "verwacht": "geweigerd", "reden": "vier weken van tevoren" },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.aangegeven", "subject": "urn:vh:1", "data": { "naar": "urn:bag:a2", "datum": "2027-05-01", "meeverhuizers": ["urn:brp:els"] }, "verwacht": "geweigerd", "reden": "partner en kinderen" },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.aangegeven", "subject": "urn:vh:1", "data": { "naar": "urn:bag:a2", "datum": "2027-05-01", "meeverhuizers": ["urn:brp:mira", "urn:brp:tim"] } },
+    { "stand": "urn:vh:1", "door": "jan", "bevat": { "status": "wacht-op-toestemming", "toestemmingVan": "https://id.example.nl/kees" } },
+    { "stand": "urn:vh:1", "door": "kees", "bevat": { "status": "wacht-op-toestemming", "naar": "urn:bag:a2" }, "zonder": ["aangever", "van", "verhuizerActors"] },
+    { "query": { "type": "openevents.taak", "mine": true }, "door": "kees", "aantal": 1, "bevat": [ { "titel": "~Jan Jansen komt bij u wonen", "handeling": "nl.vng.verhuizing.verhuizing.toestemming-gegeven" } ] },
+    { "handelingen": "urn:vh:1", "door": "kees", "wel": ["toestemming-gegeven", "toestemming-geweigerd"], "niet": ["ingetrokken"] },
+    { "handelingen": "urn:vh:1", "door": "jan", "wel": ["ingetrokken"], "niet": ["toestemming-gegeven"] },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.toestemming-gegeven", "subject": "urn:vh:1", "verwacht": "verboden" },
+    { "door": "kees", "doe": "nl.vng.verhuizing.verhuizing.toestemming-gegeven", "subject": "urn:vh:1" },
+    { "stand": "urn:vh:1", "door": "jan", "bevat": { "status": "gepland" } },
+    { "stand": "urn:brp:jan", "door": "jan", "bevat": { "adres": "urn:bag:a1" } },
+
+    { "wekkers": "2027-05-01T00:00:00Z" },
+    { "stand": "urn:vh:1", "door": "jan", "bevat": { "status": "verwerkt" } },
+    { "stand": "urn:brp:jan", "door": "jan", "bevat": { "adres": "urn:bag:a2", "sinds": "2027-05-01" } },
+    { "stand": "urn:brp:tim", "door": "ilse", "bevat": { "adres": "urn:bag:a2" } },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "onderwerp = 'Uw nieuwe adres staat in de basisregistratie'" }, "door": "mira", "aantal": 1 },
+    { "stand": "urn:pv:jan", "door": "jan", "bevat": { "status": "vervallen", "teruggave": 7000 } },
+    { "query": { "type": "nl.vng.betalingen.betaling", "mine": true }, "door": "jan", "bevat": [ { "status": "betaald", "terugbetaald": 7000 } ] },
+    { "stand": "urn:pv:els", "door": "els", "bevat": { "status": "wacht-op-betaling", "bedrag": 8000 } },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "soort = 'aangeboden'" }, "door": "els", "aantal": 1 }
+  ]
+}

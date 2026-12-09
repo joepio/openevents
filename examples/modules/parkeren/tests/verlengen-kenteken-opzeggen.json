@@ -1,0 +1,45 @@
+{
+  "naam": "Parkeervergunning: maximum per adres, kenteken wijzigen, taak om te verlengen, verlengen voor een heel jaar, opzeggen; handhaving ziet alleen kenteken en geldigheid",
+  "personen": {
+    "els": { "rol": "inwoner" },
+    "bas": { "rol": "inwoner" },
+    "psp": { "rol": "psp", "id": "urn:psp:demo" },
+    "boa": { "rol": "handhaving" }
+  },
+  "stappen": [
+    { "nu": "2027-01-15T09:00:00Z" },
+    { "gegeven": [
+      { "id": "urn:pg:oost", "type": "nl.vng.parkeren.gebied", "naam": "Oost", "plafond": 100, "perAdres": 1, "jaartarief": 6000 },
+      { "id": "urn:bag:b1", "type": "nl.vng.basisregistraties.adres", "straat": "Oostweg", "huisnummer": "2", "postcode": "1236EF", "woonplaats": "Demodam", "parkeergebied": "urn:pg:oost" },
+      { "id": "urn:brp:els", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/els", "naam": "Els Bakker", "geboortedatum": "1990-01-01", "adres": "urn:bag:b1" },
+      { "id": "urn:brp:bas", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/bas", "naam": "Bas Bakker", "geboortedatum": "1989-01-01", "adres": "urn:bag:b1" },
+      { "id": "urn:rdw:1", "type": "nl.vng.basisregistraties.voertuig", "kenteken": "ZZ-999-Z", "houder": "https://id.example.nl/els" },
+      { "id": "urn:rdw:2", "type": "nl.vng.basisregistraties.voertuig", "kenteken": "KL-55-MN", "houder": "urn:lease:bedrijf", "berijder": "https://id.example.nl/els" },
+      { "id": "urn:rdw:3", "type": "nl.vng.basisregistraties.voertuig", "kenteken": "BB-22-BB", "houder": "https://id.example.nl/bas" }
+    ] },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.aangevraagd", "subject": "urn:pv:1", "data": { "kenteken": "ZZ-999-Z" } },
+    { "stand": "urn:pv:1", "door": "els", "bevat": { "bedrag": 6000 } },
+    { "door": "psp", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:pv:1/betaling/2027-01-15" },
+    { "door": "bas", "doe": "nl.vng.parkeren.vergunning.aangevraagd", "subject": "urn:pv:2", "data": { "kenteken": "BB-22-BB" }, "verwacht": "geweigerd", "reden": "maximum in Oost is 1" },
+    { "stand": "urn:pv:1", "door": "boa", "bevat": { "kenteken": "ZZ-999-Z", "status": "actief" }, "zonder": ["houder", "adres", "persoon", "bedrag"] },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.kenteken-gewijzigd", "subject": "urn:pv:1", "data": { "kenteken": "BB-22-BB" }, "verwacht": "geweigerd", "reden": "niet op uw naam" },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.kenteken-gewijzigd", "subject": "urn:pv:1", "data": { "kenteken": "KL-55-MN" } },
+    { "stand": "urn:pv:1", "door": "els", "bevat": { "kenteken": "KL-55-MN" } },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.verlengd", "subject": "urn:pv:1", "verwacht": "geweigerd", "reden": "Verlengen kan vanaf" },
+    { "handelingen": "urn:pv:1", "door": "els", "wel": ["kenteken-gewijzigd", "opgezegd"], "niet": ["verlengd"] },
+    { "wekkers": "2027-12-04T00:00:00Z" },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "els", "aantal": 1, "bevat": [ { "titel": "~Verleng uw parkeervergunning" } ] },
+    { "handelingen": "urn:pv:1", "door": "els", "wel": ["verlengd"] },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.verlengd", "subject": "urn:pv:1" },
+    { "stand": "urn:pv:1", "door": "els", "bevat": { "status": "wacht-op-betaling", "bedrag": 6000, "geldigTot": "2028-12-31T23:59:59.000Z" } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "els", "aantal": 1, "bevat": [ { "naam": "~betalen" } ] },
+    { "door": "psp", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:pv:1/betaling/2027-12-04" },
+    { "stand": "urn:pv:1", "door": "els", "bevat": { "status": "actief" } },
+    { "wekkers": "2028-01-02T00:00:00Z" },
+    { "stand": "urn:pv:1", "door": "els", "bevat": { "status": "actief" } },
+    { "nu": "2028-06-10T09:00:00Z" },
+    { "door": "els", "doe": "nl.vng.parkeren.vergunning.opgezegd", "subject": "urn:pv:1" },
+    { "stand": "urn:pv:1", "door": "els", "bevat": { "status": "beeindigd", "teruggave": 3000 } },
+    { "stand": "urn:pv:1/betaling/2027-12-04", "door": "els", "bevat": { "terugbetaald": 3000 } }
+  ]
+}

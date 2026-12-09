@@ -12,12 +12,15 @@ function verwerk(i) {
   if (soort === "gevraagd") {
     if (b && b.status === "open") return weiger("Er staat al een betaling open.");
     const vervalt = tijd.eindeDag(tijd.dagen(nu, d.termijnDagen || 14));
+    // Een zaak kan meer betalingen hebben (verlengen, aanvullende leges): de taak
+    // hoort bij deze betaling.
+    const taakNaam = "betalen-" + id.split("/").pop();
     return klaar([
       maak(id, "nl.vng.betalingen.betaling", {
         zaak: d.zaak, voor: d.voor, door: i.actor.id, bedrag: d.bedrag,
-        omschrijving: d.omschrijving, status: "open", vervalt,
+        omschrijving: d.omschrijving, status: "open", vervalt, taak: taakNaam,
       }),
-      taak.open(d.zaak, "betalen", {
+      taak.open(d.zaak, taakNaam, {
         titel: `Betaal ${euro(d.bedrag)}: ${d.omschrijving}`, voor: d.voor,
         handeling: P + "voldaan", deadline: vervalt, betaling: id,
       }, nu),
@@ -31,17 +34,17 @@ function verwerk(i) {
     if (b.status !== "open") return weiger(`Deze betaling is ${b.status}.`);
     return klaar([
       wijzig(id, { status: "betaald", betaaldOp: nu, transactie: d.transactie || `demo-${nu}` }),
-      taak.klaar(b.zaak, "betalen", nu),
+      taak.klaar(b.zaak, b.taak, nu),
       wekkers.annuleer(id, "vervalt"),
     ]);
   }
   if (soort === "geannuleerd") {
     if (b.status !== "open") return weiger(`Deze betaling is ${b.status}; annuleren kan alleen een open betaling.`);
-    return klaar([wijzig(id, { status: "geannuleerd" }), taak.vervalt(b.zaak, "betalen"), wekkers.annuleer(id, "vervalt")]);
+    return klaar([wijzig(id, { status: "geannuleerd" }), taak.vervalt(b.zaak, b.taak), wekkers.annuleer(id, "vervalt")]);
   }
   if (soort === "verlopen") {
     if (b.status !== "open") return weiger("Niets te laten verlopen.");
-    return klaar([wijzig(id, { status: "verlopen" }), taak.vervalt(b.zaak, "betalen")]);
+    return klaar([wijzig(id, { status: "verlopen" }), taak.vervalt(b.zaak, b.taak)]);
   }
   if (soort === "terugbetaald") {
     if (b.status !== "betaald") return weiger("Terugbetalen kan alleen na betalen.");

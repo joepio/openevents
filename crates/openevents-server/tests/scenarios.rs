@@ -141,7 +141,11 @@ impl Run {
                 let o = data.as_object_mut().ok_or("gegeven: objecten")?;
                 let id = o.remove("id").ok_or("gegeven: id ontbreekt")?;
                 let ty = o.remove("type").ok_or("gegeven: type ontbreekt")?;
-                if let Some(p) = self.state.register.profile_of_type(ty.as_str().unwrap_or("")) {
+                if let Some(p) = self
+                    .state
+                    .register
+                    .profile_of_type(ty.as_str().unwrap_or(""))
+                {
                     trust.push(p);
                 }
                 commits.push(json!({ "resourceId": id, "type": ty, "resourceData": data }));
@@ -279,7 +283,7 @@ impl Run {
         if let Some((subject, profile)) = wat {
             let a = self.actor(door);
             // Wie het onderwerp niet mag zien, kan er ook niets mee.
-            let list = match modules::mogelijke(&self.state, &a, subject, profile).await {
+            let list = match modules::mogelijke(&self.state, &a, subject, profile, self.nu).await {
                 Ok(l) => l,
                 Err(r) if r.status() == 404 => vec![],
                 Err(r) => return Err(format!("handelingen: {}", r.status())),

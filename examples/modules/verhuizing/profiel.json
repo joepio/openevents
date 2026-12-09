@@ -1,0 +1,87 @@
+{
+  "id": "nl.vng.verhuizing",
+  "version": "0.1.0",
+  "title": "Verhuizing",
+  "types": {
+    "nl.vng.verhuizing.verhuizing": {
+      "title": "Aangifte verhuizing",
+      "queryable": ["aangever", "status", "naar", "datum", "toestemmingVan"],
+      "references": ["naar"],
+      "schema": {
+        "type": "object",
+        "required": ["aangever", "verhuizers", "naar", "datum", "status"],
+        "properties": {
+          "aangever": { "type": "string" },
+          "verhuizers": { "type": "array", "items": { "type": "string" } },
+          "verhuizerActors": { "type": "array", "items": { "type": "string" } },
+          "naar": { "type": "string" },
+          "datum": { "type": "string", "format": "date" },
+          "status": { "enum": ["aangegeven", "wacht-op-toestemming", "in-onderzoek", "gepland", "verwerkt", "afgewezen", "ingetrokken"] },
+          "toestemmingVan": { "type": "string" },
+          "reden": { "type": "string" },
+          "verwerkt": { "type": "string" }
+        }
+      },
+      "rules": {
+        "read": "aangever = actor() OR toestemmingVan = actor() OR actor('team') = 'burgerzaken' OR actor('rol') IN ('systeem', 'kcc')",
+        "create": "false",
+        "write": "false",
+        "mine": "aangever = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          { "when": "toestemmingVan = actor() AND NOT aangever = actor()", "show": ["naar", "datum", "status", "verhuizers"] }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.verhuizing.verhuizing.aangegeven": {
+      "title": "Verhuizing doorgeven",
+      "module": "verhuizing",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": ["naar", "datum"],
+        "properties": {
+          "naar": { "type": "string", "title": "Nieuw adres" },
+          "datum": { "type": "string", "format": "date", "title": "Verhuisdatum" },
+          "meeverhuizers": { "type": "array", "items": { "type": "string" }, "title": "Wie verhuizen er mee (partner, kinderen)" }
+        }
+      }
+    },
+    "nl.vng.verhuizing.verhuizing.toestemming-gegeven": {
+      "title": "Toestemming geven (ik woon al op dit adres)",
+      "module": "verhuizing",
+      "rule": "toestemmingVan = actor()"
+    },
+    "nl.vng.verhuizing.verhuizing.toestemming-geweigerd": {
+      "title": "Geen toestemming geven",
+      "module": "verhuizing",
+      "rule": "toestemmingVan = actor()",
+      "input": { "type": "object", "properties": { "reden": { "type": "string", "title": "Waarom niet?" } } }
+    },
+    "nl.vng.verhuizing.verhuizing.onderzocht": {
+      "title": "Adresonderzoek afronden",
+      "module": "verhuizing",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": ["uitkomst"],
+        "properties": {
+          "uitkomst": { "enum": ["akkoord", "afgewezen"], "title": "Uitkomst" },
+          "toelichting": { "type": "string", "title": "Toelichting" }
+        }
+      }
+    },
+    "nl.vng.verhuizing.verhuizing.verwerkt": {
+      "title": "Verwerken in de basisregistratie",
+      "module": "verhuizing",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.verhuizing.verhuizing.ingetrokken": {
+      "title": "Aangifte intrekken",
+      "module": "verhuizing",
+      "rule": "aangever = actor()"
+    }
+  }
+}

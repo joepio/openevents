@@ -271,6 +271,8 @@ async fn act(state: &AppState, m: &Manifest, out: &Value, cause: &str, nu: DateT
             "source": m.source(),
             "type": h["type"],
             "subject": h["subject"],
+            // The module's clock goes along: whoever reacts to this sees the same moment.
+            "time": iso(nu),
             "data": h.get("data").cloned().unwrap_or(json!({})),
         });
         if let Err(e) = submit_by(state, &me, envelope, nu, Some(m)).await {
@@ -426,6 +428,7 @@ pub async fn fire_wekkers(state: &AppState, nu: DateTime<Utc>) -> Vec<String> {
                         "source": m.source(),
                         "type": "openevents.wekker.afgegaan",
                         "subject": subject,
+                        "time": iso(nu),
                         "data": { "commits": [ { "resourceId": subject,
                             "patch": { "status": "afgegaan", "afgegaanOp": iso(nu) } } ] },
                     });
@@ -531,7 +534,15 @@ pub async fn handelingen(
         Ok(a) => a,
         Err(r) => return r,
     };
-    match mogelijke(&state, &a, w.subject.as_deref(), w.profile.as_deref()).await {
+    match mogelijke(
+        &state,
+        &a,
+        w.subject.as_deref(),
+        w.profile.as_deref(),
+        Utc::now(),
+    )
+    .await
+    {
         Ok(list) => Json(json!({ "subject": w.subject, "handelingen": list })).into_response(),
         Err(r) => r,
     }
@@ -543,6 +554,7 @@ pub async fn mogelijke(
     a: &Actor,
     subject: Option<&str>,
     profile: Option<&str>,
+    nu: DateTime<Utc>,
 ) -> Result<Vec<Value>, Response> {
     let subject = subject.unwrap_or_default().to_string();
     let record = state
@@ -592,9 +604,9 @@ pub async fn mogelijke(
         for mid in deciders {
             let input = json!({
                 "actor": { "id": a.id, "claims": a.claims },
-                "stand": stand, "subject": subject, "nu": iso(Utc::now()),
+                "stand": stand, "subject": subject, "nu": iso(nu),
             });
-            match call(state, host, &mid, "mogelijk", input, Utc::now()).await {
+            match call(state, host, &mid, "mogelijk", input, nu).await {
                 Ok(Value::Array(ok)) => {
                     let ok: Vec<&str> = ok.iter().filter_map(|v| v.as_str()).collect();
                     list.retain(|h| {

@@ -94,8 +94,12 @@ const verwijder = (id) => ({ resourceId: id, deleted: true });
 
 const wekkers = {
   id: (zaak, naam) => `${zaak}/wekker/${naam}`,
-  zet: (zaak, naam, op, gegevens) => maak(wekkers.id(zaak, naam), "openevents.wekker",
-    { module: MODULE, zaak, naam, op, status: "gepland", ...(gegevens ? { gegevens } : {}) }),
+  // Zet de wekker; bestaat hij al (een eerdere ronde), dan wordt hij opnieuw gepland.
+  zet: (zaak, naam, op, gegevens) => {
+    const id = wekkers.id(zaak, naam);
+    const data = { module: MODULE, zaak, naam, op, status: "gepland", ...(gegevens ? { gegevens } : {}) };
+    return bestaat(id) ? wijzig(id, { ...data, afgegaanOp: null }) : maak(id, "openevents.wekker", data);
+  },
   verzet: (zaak, naam, op) => wijzig(wekkers.id(zaak, naam), { op, status: "gepland" }),
   annuleer: (zaak, naam) => wijzig(wekkers.id(zaak, naam), { status: "geannuleerd" }),
 };
@@ -117,8 +121,12 @@ const verstuur = (zaak, soort, aan, onderwerp, tekst, nu) => ({
 
 const taak = {
   id: (zaak, naam) => `${zaak}/taak/${naam}`,
-  open: (zaak, naam, t, nu) => maak(taak.id(zaak, naam), "openevents.taak",
-    { module: MODULE, zaak, naam, status: "open", aangemaakt: nu, ...t }),
+  // Open de taak; bestaat ze al (afgerond of vervallen), dan gaat ze weer open.
+  open: (zaak, naam, t, nu) => {
+    const id = taak.id(zaak, naam);
+    const data = { module: MODULE, zaak, naam, status: "open", aangemaakt: nu, ...t };
+    return bestaat(id) ? wijzig(id, { ...data, afgerond: null }) : maak(id, "openevents.taak", data);
+  },
   klaar: (zaak, naam, nu) => wijzig(taak.id(zaak, naam), { status: "afgerond", afgerond: nu }),
   vervalt: (zaak, naam) => wijzig(taak.id(zaak, naam), { status: "vervallen" }),
   // Als handeling, voor reageer en wekker.
@@ -138,6 +146,7 @@ function vraag(v) {
 
 // De stand van een resource, of null.
 const stand = (subject) => vraag({ op: "stand", subject }).stand;
+const bestaat = (subject) => stand(subject) != null;
 
 // Resultaten van een query: filter in CQL2-tekst of -JSON. opties: { sort, pageSize, fields }.
 const query = (type, filter, opties) => vraag({ op: "query", type, filter, ...(opties || {}) }).results;

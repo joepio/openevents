@@ -1,0 +1,11 @@
+{
+  "id": "verhuizing",
+  "version": "0.1.0",
+  "title": "Verhuizing doorgeven (adreswijziging BRP)",
+  "description": "Aangifte van verhuizing volgens de Wet BRP: binnen vier weken voor tot vijf dagen na de verhuisdatum, voor jezelf en je gezin, met toestemming van wie er al woont, en een adresonderzoek als er te veel mensen op een adres komen. Bij verwerken past de module de basisregistratie aan; andere modules (parkeren) reageren daarop.",
+  "profile": "nl.vng.verhuizing",
+  "schrijft": ["nl.vng.basisregistraties"],
+  "reageert": ["nl.vng.verhuizing.verhuizing."],
+  "actor": "urn:openevents:module:verhuizing",
+  "claims": { "rol": "systeem" }
+}

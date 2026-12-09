@@ -1,0 +1,38 @@
+{
+  "naam": "Verhuizing: te veel bewoners geeft een adresonderzoek; te laat doorgeven wordt geweigerd; geen antwoord van de bewoner leidt ook tot onderzoek",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "kees": { "rol": "inwoner" },
+    "ilse": { "rol": "medewerker", "team": "burgerzaken" }
+  },
+  "stappen": [
+    { "nu": "2027-03-10T09:00:00Z" },
+    { "gegeven": [
+      { "id": "urn:bag:a1", "type": "nl.vng.basisregistraties.adres", "straat": "Kerkstraat", "huisnummer": "1", "postcode": "1234AB", "woonplaats": "Demodam" },
+      { "id": "urn:bag:vol", "type": "nl.vng.basisregistraties.adres", "straat": "Havenweg", "huisnummer": "77", "postcode": "1239ZZ", "woonplaats": "Demodam" },
+      { "id": "urn:bag:a2", "type": "nl.vng.basisregistraties.adres", "straat": "Molenweg", "huisnummer": "8", "postcode": "1235CD", "woonplaats": "Demodam" },
+      { "id": "urn:brp:jan", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/jan", "naam": "Jan Jansen", "geboortedatum": "1980-05-01", "adres": "urn:bag:a1" },
+      { "id": "urn:brp:kees", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/kees", "naam": "Kees de Wit", "geboortedatum": "1950-01-01", "adres": "urn:bag:a2" },
+      { "id": "urn:brp:w1", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:x:1", "naam": "W1", "geboortedatum": "1990-01-01", "adres": "urn:bag:vol" },
+      { "id": "urn:brp:w2", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:x:2", "naam": "W2", "geboortedatum": "1990-01-01", "adres": "urn:bag:vol" },
+      { "id": "urn:brp:w3", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:x:3", "naam": "W3", "geboortedatum": "1990-01-01", "adres": "urn:bag:vol" },
+      { "id": "urn:brp:w4", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:x:4", "naam": "W4", "geboortedatum": "1990-01-01", "adres": "urn:bag:vol" },
+      { "id": "urn:brp:w5", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:x:5", "naam": "W5", "geboortedatum": "1990-01-01", "adres": "urn:bag:vol" },
+      { "id": "urn:brp:w6", "type": "nl.vng.basisregistraties.persoon", "actor": "urn:x:6", "naam": "W6", "geboortedatum": "1990-01-01", "adres": "urn:bag:vol" }
+    ] },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.aangegeven", "subject": "urn:vh:1", "data": { "naar": "urn:bag:a2", "datum": "2027-03-01" }, "verwacht": "geweigerd", "reden": "uiterlijk vijf dagen" },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.aangegeven", "subject": "urn:vh:1", "data": { "naar": "urn:bag:vol", "datum": "2027-03-08" } },
+    { "stand": "urn:vh:1", "door": "jan", "bevat": { "status": "in-onderzoek", "reden": "~7 bewoners" } },
+    { "query": { "type": "openevents.taak", "filter": "status = 'open'" }, "door": "ilse", "aantal": 1, "bevat": [ { "titel": "~Havenweg 77" } ] },
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.onderzocht", "subject": "urn:vh:1", "data": { "uitkomst": "akkoord" }, "verwacht": "verboden" },
+    { "door": "ilse", "doe": "nl.vng.verhuizing.verhuizing.onderzocht", "subject": "urn:vh:1", "data": { "uitkomst": "akkoord", "toelichting": "Studentenhuis, klopt." } },
+    { "stand": "urn:vh:1", "door": "jan", "bevat": { "status": "verwerkt" } },
+    { "stand": "urn:brp:jan", "door": "jan", "bevat": { "adres": "urn:bag:vol", "sinds": "2027-03-08" } },
+
+    { "door": "jan", "doe": "nl.vng.verhuizing.verhuizing.aangegeven", "subject": "urn:vh:2", "data": { "naar": "urn:bag:a2", "datum": "2027-03-20" } },
+    { "stand": "urn:vh:2", "door": "jan", "bevat": { "status": "wacht-op-toestemming" } },
+    { "wekkers": "2027-03-25T00:00:00Z" },
+    { "stand": "urn:vh:2", "door": "jan", "bevat": { "status": "in-onderzoek", "reden": "~geen antwoord" } },
+    { "query": { "type": "openevents.taak", "mine": true }, "door": "kees", "bevat": [ { "status": "afgerond" } ] }
+  ]
+}

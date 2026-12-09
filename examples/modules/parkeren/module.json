@@ -1,0 +1,14 @@
+{
+  "id": "parkeren",
+  "version": "0.1.0",
+  "title": "Bewonersparkeervergunning",
+  "description": "Aanvragen voor een kenteken op je naam, een plafond per gebied met wachtlijst, een maximum per adres, betalen naar rato van het jaar, verlengen, kenteken wijzigen, opzeggen met teruggave, en vervallen bij een verhuizing naar buiten het gebied.",
+  "profile": "nl.vng.parkeren",
+  "reageert": [
+    "nl.vng.parkeren.vergunning.",
+    "nl.vng.betalingen.betaling.voldaan",
+    "nl.vng.verhuizing.verhuizing.verwerkt"
+  ],
+  "actor": "urn:openevents:module:parkeren",
+  "claims": { "rol": "systeem" }
+}

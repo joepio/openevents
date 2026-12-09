@@ -22,7 +22,7 @@
     { "door": "jan", "doe": "nl.vng.reisdocumenten.aanvraag.voorbereid", "subject": "urn:rd:1", "data": { "soort": "paspoort", "afspraak": "2027-03-03T10:00:00Z" } },
     { "stand": "urn:rd:1", "door": "jan", "bevat": { "status": "voorbereid", "leges": 8470, "minderjarig": false, "geldigTot": "2037-03-01" } },
     { "door": "jan", "doe": "nl.vng.reisdocumenten.aanvraag.voorbereid", "subject": "urn:rd:2", "data": { "soort": "paspoort", "afspraak": "2027-03-04T10:00:00Z" }, "verwacht": "geweigerd", "reden": "al een lopende aanvraag" },
-    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "jan", "aantal": 2, "bevat": [ { "naam": "betalen", "titel": "~€ 84,70" }, { "naam": "afspraak", "toelichting": "~pasfoto" } ] },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "jan", "aantal": 2, "bevat": [ { "naam": "~betalen", "titel": "~€ 84,70" }, { "naam": "afspraak", "toelichting": "~pasfoto" } ] },
     { "door": "ilse", "doe": "nl.vng.reisdocumenten.aanvraag.aangevraagd", "subject": "urn:rd:1", "data": { "identiteitVastgesteld": true, "pasfotoGoedgekeurd": true, "vingerafdrukken": true }, "verwacht": "geweigerd", "reden": "nog niet betaald" },
     { "door": "jan", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:rd:1/betaling/leges", "data": { "transactie": "ideal-1" } },
     { "stand": "urn:rd:1", "door": "jan", "bevat": { "status": "betaald" } },
