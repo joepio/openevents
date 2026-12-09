@@ -4,42 +4,66 @@ Een module is een klein, open pakket met de logica van één domein: bezwaar, me
 
 ## Wat er nu werkt (december 2026)
 
-De eerste versie draait, met bezwaar als eerste module. Ze wijkt op een paar punten af van het ontwerp hieronder; dit is wat er nu is.
+Tien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
+
+| Module | Profiel | Wat erin zit |
+|---|---|---|
+| `bezwaar` | `nl.vng.bezwaar` | Awb: termijnen, herstel verzuim, horen, verdagen, meerdere besluiten per zaak, dwangsom, vernietiging en nieuw besluit |
+| `betaling` | `nl.vng.betalingen` | betaalverzoek, voldaan, verlopen, geannuleerd, terugbetaald; andere modules vragen erom met een handeling |
+| `basisregistraties` | `nl.vng.basisregistraties` | persoon, adres, voertuig (alleen een profiel, geen haken): wat andere modules lezen en verhuizing schrijft |
+| `paspoort` | `nl.vng.reisdocumenten` | aanvraag, leges via betaling, afspraak, vingerafdrukken, productie, uitreiken, vermissing |
+| `openbareruimte` | `nl.vng.openbareruimte` | melding: dubbel binnen 25 m koppelen, team uit gebied, termijn in werkdagen, beheerder per plek (ProRail, Rijkswaterstaat: meteen door), heropenen, cijfer, melders zonder account (e-mail) |
+| `verhuizing` | `nl.vng.verhuizing` | toestemming hoofdbewoner, adresonderzoek bij meer dan 6 bewoners, schrijft in basisregistraties |
+| `parkeren` | `nl.vng.parkeren` | vergunning met wachtlijst, maximum per adres, naar rato, verlengen, opzeggen met teruggave, vervalt bij verhuizing (reageert op de verhuizingmodule) |
+| `omgevingsvergunning` | `nl.vng.omgevingsvergunning` | regulier en uitgebreid, aanvulling met opschorting, adviezen, zienswijzen, besluit, buiten behandeling |
+| `wmo` | `nl.vng.wmo` | melding, onderzoek binnen 6 weken, verslag, aanvraag, beschikking binnen 2 weken, zorg in natura of pgb, aanbieder start en stopt, herindicatie |
+| `woo` | `nl.vng.woo` | verzoek, beoordeling per document, zienswijze van derden met opschorting, verdagen, besluit en openbare publicatie |
+
+Een module is een map:
 
 ```
-examples/modules/bezwaar/
-  module.json          # id, versie, profiel, welke handelingen ze verwerkt en waarop ze reageert
-  module.js            # de logica: drie functies
-examples/profiles/bezwaar.json   # het profiel: bezwaar, bericht, wekker; wie wat mag
-modules/js-runner/     # de JavaScript-engine (boa) als WASM, gebouwd met build.sh
-crates/openevents-modules/       # de modulehost: wasmtime, sandbox, limieten
+examples/modules/<module>/
+  module.json     # id, versie, welke profielen ze schrijft, waarop ze reageert, welke vragen ze beantwoordt
+  profiel.json    # het contract: typen, wie welke handeling mag (rule), wat erin moet (input)
+  module.js       # het gedrag: haken
+  tests/*.json    # scenario's: gegeven, stappen, verwacht
 ```
 
-**Drie haken.** Een module is een JavaScript-bestand met drie functies. Elk krijgt JSON en geeft JSON.
+**Het profiel is het contract, de module het gedrag.** Een handeling in het profiel heeft een `rule` (CQL2 op de huidige stand, met `actor()`), een `input` (JSON Schema van wat de client meestuurt) en `module` (wie beslist). OpenEvents controleert rule en input voordat de module iets ziet. Wat de module teruggeeft, wordt op haar eigen gezag geschreven (`trust`): een client kan de commits van een modulehandeling niet zelf meesturen.
 
-| Haak | Wanneer | Krijgt | Geeft |
-|---|---|---|---|
-| `verwerk(i)` | een handeling die de module verwerkt, komt binnen via `POST /events` | `handeling`, `actor`, `stand` (de huidige resource), `nu` | `{ commits: [...] }` of `{ weiger: "reden" }` (dan 422 `geweigerd`) |
-| `reageer(i)` | een handeling waarop de module reageert, is opgeslagen | `event` (de hele handeling, met al haar commits in `data.commits`), `stand`, `nu` | `{ handelingen: [...] }`, die de host als de module indient |
-| `wekker(i)` | een wekker van de module is afgegaan | `wekker`, `stand`, `nu` | `{ handelingen: [...] }` |
+**Haken.** Elk krijgt JSON en geeft JSON.
 
-**Handelingen gaan gewoon via `POST /events`.** Er is geen apart `POST /commands`. Een client stuurt de handeling (bijvoorbeeld `nl.vng.bezwaar.bezwaar.ingediend` met de gegevens van de indiener); de module maakt er de commits van. Zo blijft er één schrijfingang en houdt het profiel de rechten.
+| Haak | Wanneer | Geeft |
+|---|---|---|
+| `verwerk(i)` | een handeling van deze module komt binnen via `POST /events` | `klaar([...commits])` of `weiger("reden")` (422 `geweigerd`) |
+| `reageer(i)` | een handeling waarop de module reageert, is opgeslagen (ook van andere modules) | `{ handelingen: [...] }`, ingediend als de module |
+| `wekker(i)` | een wekker van de module gaat af | `{ handelingen: [...] }` |
+| `mogelijk(i)` | `GET /handelingen`: welke handelingen kunnen nu, gezien de stand | lijst met typen |
+| `vraag(i)` | `POST /modules/{id}/vragen/{naam}`: een vraag zonder iets te veranderen | elk JSON-antwoord |
 
-**Wekkers zijn resources.** Een termijn is een resource van het type in `module.json` (`wekkers.type`), met `op` en `status` (`gepland`, `afgegaan`, `geannuleerd`). Daardoor zijn ze zichtbaar, staan ze in de audit trail en overleven ze een herstart. De host kijkt elke `OPENEVENTS_WEKKER_SECONDS` (standaard 30) welke wekkers af moeten. `POST /modules/wekkers?nu=2027-03-01T00:00:00Z` (alleen admin) laat ze afgaan alsof het dat moment is: handig voor demo's en tests.
+**Basisprofiel.** Elke module schrijft zonder eigen typen in `openevents.basis`: `openevents.wekker` (termijnen als resources, zichtbaar en in de audit trail), `openevents.bericht` (berichten aan een persoon, een team of `mailto:`) en `openevents.taak` (werkvoorraad: voor wie of welk team, met de handeling die de taak afrondt).
 
-**Sandbox.** Elke aanroep draait in een eigen wasmtime-instantie met fuel- en geheugenlimiet (2 miljard instructies, 128 MiB), een vaste klok (`Date.now()` is `i.nu`), deterministische willekeur en geen bestanden, netwerk of omgevingsvariabelen. Een oneindige lus stopt op fuel; een fout in de module wordt een 500, niet een half opgeslagen handeling. Zelfde invoer, zelfde uitkomst.
+**Standaardbibliotheek (prelude).** Elke module krijgt dezelfde hulpfuncties: `tijd` (dagen, weken, maanden, werkdagen met Nederlandse feestdagen, termijnen, leesbare datums), `euro`, `maak`/`wijzig`/`verwijder`, `wekkers.zet/verzet/annuleer`, `bericht`/`verstuur`, `taak.open/klaar/vervalt`, `stand(subject)` en `query(type, filter)` (lezen met de rechten van de module), `afstand` (haversine; CQL2 heeft hier nog geen ruimtelijke operatoren), `weiger`, `klaar`.
 
-**Een handeling, één reactie.** Een handeling met meerdere commits wordt opgeslagen als één event per resource (met een gedeeld `transactionid` en `transactionsubject`). De host zet ze voor `reageer` weer samen tot de handeling, zodat een module één keer reageert en alle commits ziet. Een module mag reageren op wat ze zelf deed (de dwangsom na een beslissing), tot drie stappen diep.
+**Samenwerken tussen modules gaat via handelingen.** Paspoort vraagt een betaling met `nl.vng.betalingen.betaling.gevraagd` en reageert op `voldaan`. Parkeren reageert op `nl.vng.verhuizing.verhuizing.verwerkt`. Bezwaar leest het besluit van een andere zaak met `stand()`. Er is per handeling precies één module die beslist.
 
-**Meerdere besluiten per zaak.** Een besluit is een eigen resource (`{zaak}/besluit/{n}`, type `nl.vng.bezwaar.besluit`), geen veld op de zaak. Zo kan één bezwaar er meerdere hebben: de beslissing op bezwaar (ook deels gegrond, met een oordeel per grond), een nieuw besluit na herroeping (art. 7:11, meteen of later), een dwangsombeschikking (art. 4:18, door de module uitgerekend) en, na vernietiging door de rechter, een nieuwe beslissing die de vernietigde vervangt (`vervangt`). Alle besluiten van een zaak zijn een query: `zaak = '...'` op het type besluit. Dit volgt de regel uit [ADR-0008](adr/0008-events-zijn-commits.md): een lijst die groeit, is een eigen resource.
+**Vragen.** `POST /modules/openbareruimte/vragen/voorstel` met een plek en een omschrijving geeft de categorie, wie erover gaat, het team, de streefdatum en of het er al gemeld is. Dezelfde code die bij het melden beslist, beantwoordt dus ook de vraag vooraf: een formulier of portaal hoeft de regels niet na te bouwen. Een vraag draait met de rechten van de module; de module geeft alleen terug wat de vrager mag weten.
 
-**Identiteit.** Wat een module schrijft, staat op naam van `module.json` `actor` (bijvoorbeeld `urn:openevents:module:bezwaar`, met claim `rol=systeem`). Het profiel bepaalt wat die rol mag, net als bij mensen. Ids van wat een reactie maakt, volgen uit de oorzaak, zodat een tweede keer niets dubbel opslaat.
+**Generieke apps.** `GET /handelingen?subject=...` geeft de handelingen die de vrager nu kan doen, met titel en invoerschema; `?profile=...` wat hij kan starten. Een portaal of werkvoorraad bouwt daar knoppen en formulieren van zonder code per domein. De meld-app [ontola/melden](https://github.com/ontola/melden) doet dat voor heropenen, intrekken en een cijfer geven.
 
-**Aanzetten.** `OPENEVENTS_MODULES=/modules` laadt alle mappen met een `module.json`; de engine komt uit `OPENEVENTS_JS_RUNNER` (standaard `/modules/js-runner.wasm`). Het Docker-image heeft beide al op `/modules`; het profiel moet geregistreerd zijn. `GET /modules` laat zien wat er geladen is.
+**Koppelingen.** `/signals/v1/public` is de publieke API van Signalen (categorieen, melding doen, status) op de module `openbareruimte`, zodat het meldformulier van Signalen naar OpenEvents kan melden. Bijlagen en de interne Signalen-API nog niet.
 
-**De bezwaarmodule** volgt de Awb: bezwaartermijn 6 weken (6:7) met verschoonbare termijnoverschrijding (6:11), herstel verzuim met wekker (6:6), ontvangstbevestiging (6:14), horen of gemotiveerd afzien (7:2, 7:3), beslistermijn 6 of 12 weken na afloop van de bezwaartermijn (7:10), verdagen één keer met 6 weken en daarna alleen met instemming, een wekker een week voor de termijn en bij het verstrijken een bericht over de dwangsom (4:17), een beslissing alleen met motivering (7:12), ingebrekestelling en dwangsom (4:17, 4:18), herroepen met een nieuw besluit (7:11) en opnieuw beslissen na vernietiging (8:72). De test `crates/openevents-server/tests/modules.rs` loopt de hele procedure door, inclusief weigeringen en wekkers.
+**Scenariotests.** `cargo test -p openevents-server --test scenarios` speelt alle `examples/modules/*/tests/*.json` af (`SCENARIO=woo` voor een deel). Een stap is een handeling (`door`, `doe`, `subject`, `data`, `verwacht`: ok, geweigerd, verboden, ongeldig), een klok (`nu`, `wekkers`), of een controle (`stand` met `bevat`/`zonder`/onzichtbaar, `query` met `aantal`/`bevat`, `handelingen` met `wel`/`niet`, `vraag`). Zo schrijft een domeinexpert de regels als voorbeelden.
 
-**Nog niet:** host-functies `query` en `fetch` (de module krijgt nu alleen de stand van het eigen onderwerp), formulieren uit de module, tests als `gegeven/bij/verwacht`-bestanden, een eigen cursor per module voor reacties (nu volgt de host de live stroom; wekkers zijn wel persistent), en WIT-componenten in andere talen. De engine is boa in plaats van QuickJS: puur Rust, zodat de build geen C-toolchain voor WASI nodig heeft.
+**Sandbox.** Elke aanroep draait in een eigen wasmtime-instantie met fuel- en geheugenlimiet, een vaste klok (`Date.now()` is `i.nu`), deterministische willekeur en geen bestanden, netwerk of omgevingsvariabelen. Hostaanroepen (`stand`, `query`) zijn de enige weg naar buiten, maximaal 100 per haak. Zelfde invoer, zelfde uitkomst.
+
+**Een handeling, één reactie.** Een handeling met meerdere commits wordt opgeslagen als één event per resource (met een gedeeld `transactionid` en `transactionsubject`). De host zet ze voor `reageer` weer samen. Een module mag reageren op wat ze zelf deed, tot drie stappen diep.
+
+**Aanzetten.** `OPENEVENTS_MODULES=/modules` laadt alle mappen met een `module.json` en registreert hun profielen en het basisprofiel; de engine komt uit `OPENEVENTS_JS_RUNNER` (standaard `/modules/js-runner.wasm`, bouwen met `modules/js-runner/build.sh`). `GET /modules` laat zien wat er geladen is. `POST /modules/wekkers?nu=...` (admin) laat wekkers afgaan alsof het dat moment is.
+
+**Gevonden en opgelost tijdens het uitwerken:** de klok van de handeling ging niet mee naar reacties en `mogelijk`; taken en wekkers botsten bij een tweede keer aanmaken (nu upsert); een module kon velden niet kwijt door veldregels; het oude bezwaarprofiel liet iedereen wekkers aanmaken (nu alleen de module, via `trust`).
+
+**Nog niet:** ruimtelijke filters in CQL2 (nu rechthoek plus afstand in de module), opslag voor bijlagen (foto's gaan als data-URL mee), een eigen cursor per module voor reacties, `fetch` naar buiten, governance van wie modulecode reviewt, en WIT-componenten in andere talen. De engine is boa in plaats van QuickJS: puur Rust, zodat de build geen C-toolchain voor WASI nodig heeft.
 
 Waarom een eigen klein contract en niet de plugin-abstractie van Atomic: Atomic-plugins zijn gemaakt voor een generieke datastore (klassen, endpoints, hooks per resource). Een module hier beslist over handelingen in een procedure en zet termijnen. Dat contract is kleiner en vraagt geen kennis van Atomic. De ideeën (wasmtime, JS-engine, fuel, vaste klok) komen wel uit atomic-server, en een adapter naar Atomic blijft mogelijk.
 
