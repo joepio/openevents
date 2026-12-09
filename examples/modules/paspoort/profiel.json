@@ -3,28 +3,88 @@
   "version": "0.1.0",
   "title": "Reisdocumenten (paspoort en identiteitskaart)",
   "description": "Aanvraag van een reisdocument. Wie mag wat staat hier; de volgorde, termijnen en leges in de module paspoort.",
+  "personas": [
+    {
+      "id": "https://id.example.nl/ilse",
+      "label": "Ilse (burgerzaken)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "burgerzaken"
+      }
+    }
+  ],
   "types": {
     "nl.vng.reisdocumenten.aanvraag": {
       "title": "Aanvraag reisdocument",
-      "queryable": ["aanvrager", "status", "soort", "afspraak", "levering"],
+      "queryable": [
+        "aanvrager",
+        "status",
+        "soort",
+        "afspraak",
+        "levering"
+      ],
       "schema": {
         "type": "object",
-        "required": ["aanvrager", "soort", "status"],
+        "required": [
+          "aanvrager",
+          "soort",
+          "status"
+        ],
         "properties": {
-          "aanvrager": { "type": "string" },
-          "soort": { "enum": ["paspoort", "identiteitskaart"] },
-          "spoed": { "type": "boolean" },
-          "minderjarig": { "type": "boolean" },
-          "status": { "enum": ["voorbereid", "betaald", "aangevraagd", "geleverd", "uitgereikt", "vernietigd", "ingetrokken", "verlopen"] },
-          "leges": { "type": "integer" },
-          "afspraak": { "type": "string" },
-          "geldigTot": { "type": "string" },
-          "levering": { "type": "string" },
-          "documentnummer": { "type": "string" },
-          "ophalenVoor": { "type": "string" },
-          "biometrie": { "type": "object" },
-          "uitgereikt": { "type": "string" },
-          "team": { "type": "string" }
+          "aanvrager": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "paspoort",
+              "identiteitskaart"
+            ]
+          },
+          "spoed": {
+            "type": "boolean"
+          },
+          "minderjarig": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "voorbereid",
+              "betaald",
+              "aangevraagd",
+              "geleverd",
+              "uitgereikt",
+              "vernietigd",
+              "ingetrokken",
+              "verlopen"
+            ]
+          },
+          "leges": {
+            "type": "integer"
+          },
+          "afspraak": {
+            "type": "string"
+          },
+          "geldigTot": {
+            "type": "string"
+          },
+          "levering": {
+            "type": "string"
+          },
+          "documentnummer": {
+            "type": "string"
+          },
+          "ophalenVoor": {
+            "type": "string"
+          },
+          "biometrie": {
+            "type": "object"
+          },
+          "uitgereikt": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          }
         }
       },
       "rules": {
@@ -34,8 +94,27 @@
         "mine": "aanvrager = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')",
         "fields": [
-          { "when": "actor('rol') = 'producent'", "show": ["soort", "spoed", "status", "levering", "geldigTot"] },
-          { "when": "actor('rol') = 'kcc'", "show": ["soort", "spoed", "status", "afspraak", "levering", "ophalenVoor"] }
+          {
+            "when": "actor('rol') = 'producent'",
+            "show": [
+              "soort",
+              "spoed",
+              "status",
+              "levering",
+              "geldigTot"
+            ]
+          },
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "soort",
+              "spoed",
+              "status",
+              "afspraak",
+              "levering",
+              "ophalenVoor"
+            ]
+          }
         ]
       }
     }
@@ -47,11 +126,27 @@
       "rule": "actor('rol') = 'inwoner'",
       "input": {
         "type": "object",
-        "required": ["soort", "afspraak"],
+        "required": [
+          "soort",
+          "afspraak"
+        ],
         "properties": {
-          "soort": { "enum": ["paspoort", "identiteitskaart"], "title": "Welk document" },
-          "spoed": { "type": "boolean", "title": "Spoedaanvraag (volgende werkdag klaar)" },
-          "afspraak": { "type": "string", "format": "date-time", "title": "Afspraak aan de balie" }
+          "soort": {
+            "enum": [
+              "paspoort",
+              "identiteitskaart"
+            ],
+            "title": "Welk document"
+          },
+          "spoed": {
+            "type": "boolean",
+            "title": "Spoedaanvraag (volgende werkdag klaar)"
+          },
+          "afspraak": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Afspraak aan de balie"
+          }
         }
       }
     },
@@ -66,12 +161,27 @@
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
       "input": {
         "type": "object",
-        "required": ["identiteitVastgesteld", "pasfotoGoedgekeurd"],
+        "required": [
+          "identiteitVastgesteld",
+          "pasfotoGoedgekeurd"
+        ],
         "properties": {
-          "identiteitVastgesteld": { "type": "boolean", "title": "Identiteit vastgesteld" },
-          "pasfotoGoedgekeurd": { "type": "boolean", "title": "Pasfoto goedgekeurd" },
-          "vingerafdrukken": { "type": "boolean", "title": "Vingerafdrukken genomen" },
-          "handtekening": { "type": "boolean", "title": "Handtekening gezet" }
+          "identiteitVastgesteld": {
+            "type": "boolean",
+            "title": "Identiteit vastgesteld"
+          },
+          "pasfotoGoedgekeurd": {
+            "type": "boolean",
+            "title": "Pasfoto goedgekeurd"
+          },
+          "vingerafdrukken": {
+            "type": "boolean",
+            "title": "Vingerafdrukken genomen"
+          },
+          "handtekening": {
+            "type": "boolean",
+            "title": "Handtekening gezet"
+          }
         }
       }
     },
@@ -79,7 +189,19 @@
       "title": "Document geleverd (producent)",
       "module": "paspoort",
       "rule": "actor('rol') = 'producent'",
-      "input": { "type": "object", "required": ["documentnummer"], "properties": { "documentnummer": { "type": "string", "pattern": "^[A-Z0-9]{9}$", "title": "Documentnummer" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "documentnummer"
+        ],
+        "properties": {
+          "documentnummer": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{9}$",
+            "title": "Documentnummer"
+          }
+        }
+      }
     },
     "nl.vng.reisdocumenten.aanvraag.uitgereikt": {
       "title": "Document uitreiken",
@@ -87,10 +209,18 @@
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
       "input": {
         "type": "object",
-        "required": ["identiteitGecontroleerd"],
+        "required": [
+          "identiteitGecontroleerd"
+        ],
         "properties": {
-          "identiteitGecontroleerd": { "type": "boolean", "title": "Identiteit gecontroleerd bij uitreiken" },
-          "oudDocumentIngeleverd": { "type": "boolean", "title": "Oud document ingeleverd en ongeldig gemaakt" }
+          "identiteitGecontroleerd": {
+            "type": "boolean",
+            "title": "Identiteit gecontroleerd bij uitreiken"
+          },
+          "oudDocumentIngeleverd": {
+            "type": "boolean",
+            "title": "Oud document ingeleverd en ongeldig gemaakt"
+          }
         }
       }
     },

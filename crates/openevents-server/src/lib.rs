@@ -78,6 +78,8 @@ pub fn router(state: AppState) -> Router {
         .route("/mijn/taken/taken/{uuid}", get(mijn::get_taak))
         .route("/mijnoverheid", get(mijnoverheid))
         .route("/mijnoverheid/", get(mijnoverheid))
+        .route("/werkplek", get(werkplek))
+        .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
         .route("/ui/", get(ui))
         .route("/ui/config", get(ui_config))
@@ -717,6 +719,17 @@ async fn put_profile(
 }
 
 // ---------- UI ----------
+
+/// One werkplek for medewerkers over all modules: werkvoorraad, zaak, handelingen with
+/// forms from the profiles. No code per domain.
+async fn werkplek() -> Response {
+    let mut res = include_str!("werkplek.html").into_response();
+    res.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    res
+}
 
 async fn mijnoverheid() -> Response {
     let mut res = include_str!("mijnoverheid.html").into_response();

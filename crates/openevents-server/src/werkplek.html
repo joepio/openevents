@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Werkplek</title>
+<style>
+:root { --bg: #fff; --ink: #1b1b1b; --muted: #555; --line: #d6d6d6; --soft: #f3f5f7; --link: #01689b; --brand: #154273;
+  --open-bg: #dcecf7; --open-ink: #0b4a73; --late-bg: #fde2e1; --late-ink: #8a1c13; --done-bg: #e5f1e0; --done-ink: #275c1a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141619; --ink: #ececec; --muted: #a8adb3; --line: #33373c; --soft: #1e2125; --link: #6fb6e6; --brand: #2a6aa8;
+  --open-bg: #1b3a52; --open-ink: #bfe0f7; --late-bg: #4d1f1c; --late-ink: #ffc9c4; --done-bg: #24391e; --done-ink: #c6e6b8; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 "Fira Sans", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+a { color: var(--link); }
+select, button, input, textarea { font: inherit; color: inherit; }
+header { background: var(--brand); color: #fff; }
+.bar { max-width: 1300px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.bar a { color: #fff; text-decoration: none; }
+.bar .brand { font-weight: 700; font-size: 20px; }
+.bar nav { display: flex; gap: 16px; flex: 1; }
+.bar nav a.on { text-decoration: underline; text-underline-offset: 6px; }
+.bar select { background: #fff; color: #1b1b1b; border-radius: 4px; border: 0; padding: 4px 6px; }
+main { max-width: 1300px; margin: 0 auto; padding: 8px 16px 48px; }
+h1 { font-size: 26px; margin: 16px 0 4px; } h2 { font-size: 18px; margin: 24px 0 8px; }
+.muted { color: var(--muted); } .err { color: #b3261e; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); font-weight: 600; }
+tr.klik { cursor: pointer; } tr.klik:hover { background: var(--soft); }
+.badge { font-size: 12px; font-weight: 700; border-radius: 3px; padding: 1px 7px; white-space: nowrap; background: var(--open-bg); color: var(--open-ink); }
+.badge.laat { background: var(--late-bg); color: var(--late-ink); } .badge.ok { background: var(--done-bg); color: var(--done-ink); }
+.filters { display: flex; gap: 12px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.zaak { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; }
+@media (max-width: 900px) { .zaak { grid-template-columns: 1fr; } }
+dl.stand { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+dl.stand dt { color: var(--muted); } dl.stand dd { margin: 0; overflow-wrap: anywhere; }
+dl.stand pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
+.kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
+.kaart.taak { border-left: 4px solid var(--brand); }
+details.handeling { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; }
+details.handeling > summary { padding: 8px 12px; cursor: pointer; font-weight: 600; }
+details.handeling[open] > summary { border-bottom: 1px solid var(--line); }
+details.handeling form { padding: 8px 12px 12px; }
+details.handeling.taak > summary::after { content: " (taak)"; color: var(--brand); font-weight: 400; }
+label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
+label small { font-weight: 400; color: var(--muted); }
+input[type=text], input[type=number], input[type=date], input[type=datetime-local], textarea, select.veld { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+textarea { min-height: 60px; }
+fieldset { border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; padding: 4px 10px 10px; }
+legend { font-size: 13px; color: var(--muted); }
+.knop { background: var(--brand); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; cursor: pointer; margin-top: 10px; }
+.knop.klein { background: none; color: var(--link); border: 1px solid var(--line); padding: 2px 8px; margin: 4px 0 0; font-size: 13px; }
+ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#">Werkplek</a>
+  <nav><a href="#" id="nav-taken">Werkvoorraad</a><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a></nav>
+  <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
+</div></header>
+<main id="view"><p class="muted">Laden...</p></main>
+<script>
+// Eén werkplek voor alle modules. Er staat hier geen regel domeincode in: welke zaken er
+// zijn, wat erin staat, welke handelingen nu kunnen en welke velden die vragen, komt uit
+// de profielen en de modules van OpenEvents:
+//   POST /query (openevents.taak)        de werkvoorraad van mij en mijn team
+//   GET  /modules, /profiles/{id}        welke domeinen er zijn, titels, invoerschema's
+//   GET  /subjects/{s}, /related, /audit de zaak, wat erbij hoort en wat er gebeurde
+//   GET  /handelingen?subject=|profile=  wat ik nu kan doen of starten
+//   POST /events                         de handeling; de module beslist
+const S = { token: "", me: {}, cfg: {}, profielen: {}, typen: {}, acties: {}, modules: [] };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const dag = (s) => s ? new Date(s).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
+const moment = (s) => s ? new Date(s).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+const store = (k, v) => v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
+const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+// Een leesbaar stukje van een id: urn:uuid:447d2369-... wordt 447d2369.
+const kort = (s) => String(s || "").split(/[\/:]/).filter(Boolean).slice(-2).map((x) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(x) ? x.slice(0, 8) : x).filter((x) => x !== "uuid").join("/");
+const typeTitel = (t) => S.typen[t]?.title || t.split(".").pop();
+const actieTitel = (t) => S.acties[t]?.title || t.split(".").pop().replace(/-/g, " ");
+const veldTitel = (type, k) => S.typen[type]?.schema?.properties?.[k]?.title || k;
+
+async function api(path, opts = {}) {
+  await fresh();
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + S.token, ...(opts.headers || {}) } });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(body?.invalidParams?.map((p) => p.reason).join(" ") || body?.detail || r.statusText);
+  return body;
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
+const query = (type, filter, extra = {}) => post("/query", { type, filter, pageSize: 200, ...extra }).then((r) => r.results);
+
+// Alles wat de modules beschrijven: typen (met schema en titel) en handelingen (met invoer).
+async function laadProfielen() {
+  S.modules = (await api("/modules")).modules;
+  const ids = [...new Set(["openevents.basis", ...S.modules.map((m) => m.profile).filter(Boolean)])];
+  await Promise.all(ids.map(async (id) => {
+    const p = await api("/profiles/" + encodeURIComponent(id)).catch(() => null);
+    if (!p) return;
+    S.profielen[id] = p;
+    Object.assign(S.typen, p.types || {});
+    Object.assign(S.acties, p.actions || {});
+  }));
+}
+
+// ---------- werkvoorraad ----------
+
+async function taken() {
+  $("view").innerHTML = `<h1>Werkvoorraad</h1><p class="muted">Open taken voor ${esc(S.me.claims?.team ? "team " + S.me.claims.team : "u")}, uit alle modules.</p><div id="lijst">Laden...</div>`;
+  const lijst = await query("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] });
+  lijst.sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"));
+  const nu = new Date().toISOString();
+  $("lijst").innerHTML = lijst.length ? `<table><thead><tr><th>Taak</th><th>Zaak</th><th>Module</th><th>Team</th><th>Deadline</th></tr></thead><tbody>
+    ${lijst.map((t) => `<tr class="klik" data-zaak="${esc(t.zaak)}"><td><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div class="muted">${esc(t.toelichting)}</div>` : ""}</td>
+      <td>${esc(kort(t.zaak))}</td><td>${esc(t.module || "")}</td><td>${esc(t.team || "")}</td>
+      <td>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${dag(t.deadline)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">Geen open taken.</p>`;
+  klikbaar();
+}
+
+function klikbaar() {
+  for (const tr of document.querySelectorAll("tr[data-zaak]")) tr.onclick = () => (location.hash = "zaak/" + encodeURIComponent(tr.dataset.zaak));
+}
+
+// ---------- zaken per soort ----------
+
+async function zaken(type) {
+  const soorten = Object.entries(S.profielen).filter(([id]) => id !== "openevents.basis").flatMap(([, p]) => Object.entries(p.types || {}).filter(([, t]) => !t.partOf && !(t.schema?.properties?.zaak)).map(([n]) => n));
+  type ||= stored("werkplek-soort") || soorten[0];
+  store("werkplek-soort", type);
+  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto">${soorten.map((s) => `<option value="${esc(s)}" ${s === type ? "selected" : ""}>${esc(typeTitel(s))}</option>`).join("")}</select></div><div id="lijst">Laden...</div>`;
+  $("soort").onchange = (e) => zaken(e.target.value);
+  let lijst = [];
+  try { lijst = await query(type, null); } catch (e) { $("lijst").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  lijst.sort((a, b) => (b._meta.updated || "").localeCompare(a._meta.updated || ""));
+  const kolommen = ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
+  $("lijst").innerHTML = lijst.length ? `<table><thead><tr><th>Zaak</th>${kolommen.map((k) => `<th>${esc(veldTitel(type, k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
+    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td>${esc(z.zaaknummer || kort(z._meta.subject))}</td>${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="muted">Geen zaken die u mag zien.</p>`;
+  klikbaar();
+}
+
+function waarde(v, kort_) {
+  if (v === undefined || v === null || v === "") return "";
+  if (typeof v === "boolean") return v ? "ja" : "nee";
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) return dag(v);
+  if (typeof v === "string" && /^data:image\//.test(v)) return `<img src="${v}" alt="" style="max-width:120px;border-radius:4px">`;
+  if (typeof v === "string" && /^(https?:|urn:)/.test(v)) return `<span title="${esc(v)}">${esc(kort(v))}</span>`;
+  if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.map((x) => waarde(x, kort_)).join(", ");
+  if (Array.isArray(v) && !kort_ && v.every((x) => x && typeof x === "object" && !Array.isArray(x))) {
+    const kol = [...new Set(v.flatMap(Object.keys))];
+    return `<table><thead><tr>${kol.map((k) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${v.map((r) => `<tr>${kol.map((k) => `<td>${waarde(r[k], true)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  }
+  if (typeof v === "object") return kort_ ? "..." : `<pre>${esc(JSON.stringify(v, null, 2))}</pre>`;
+  return esc(v);
+}
+
+// ---------- een zaak ----------
+
+async function zaak(subject) {
+  $("view").innerHTML = `<p class="muted">Laden...</p>`;
+  const [z, { handelingen }, { results: erbij }, audit] = await Promise.all([
+    api("/subjects/" + encodeURIComponent(subject)),
+    api("/handelingen?subject=" + encodeURIComponent(subject)),
+    api("/subjects/" + encodeURIComponent(subject) + "/related").catch(() => ({ results: [] })),
+    api("/subjects/" + encodeURIComponent(subject) + "/audit").catch(() => ({ events: [] })),
+  ]);
+  const type = z._meta.type;
+  const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
+  const taakHandelingen = new Set(open.map((t) => t.handeling));
+  const groepen = {};
+  for (const r of erbij) if (!["openevents.taak", "openevents.wekker"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
+  const wekkers = erbij.filter((r) => r._meta.type === "openevents.wekker" && r.status === "gepland");
+  // Een handeling met meerdere commits is opgeslagen als een event per resource: een regel.
+  const gezien = new Set();
+  const events = (audit.events || []).filter((e) => { const t = e.transactionid || e.id; if (gezien.has(t)) return false; gezien.add(t); return true; }).reverse();
+  $("view").innerHTML = `
+    <p><a href="javascript:history.back()">Terug</a></p>
+    <h1>${esc(typeTitel(type))} ${esc(z.zaaknummer || kort(subject))}</h1>
+    <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted">${esc(subject)}</span></p>
+    <div class="zaak"><div>
+      <h2>Gegevens</h2>
+      <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>
+      ${Object.entries(groepen).map(([t, lijst]) => `<h2>${esc(typeTitel(t))} (${lijst.length})</h2>${lijst.map((r) => onderdeel(t, r)).join("")}`).join("")}
+      <h2>Wat er gebeurde</h2>
+      <ol class="tijdlijn">${events.map((e) => `<li><strong>${esc(actieTitel(e.type))}</strong> <span class="wie">${moment(e.time)} · ${esc(kort(e.actor || e.source))}${(e.transactionsubject || e.subject) !== subject ? ` · ${esc(kort(e.transactionsubject || e.subject))}` : ""}</span></li>`).join("") || `<li class="muted">Niets te zien.</li>`}</ol>
+    </div><aside>
+      <h2>Te doen</h2>
+      ${open.map((t) => `<div class="kaart taak"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
+      ${wekkers.length ? `<p class="muted">Termijnen: ${wekkers.map((w) => `${esc(w.naam)} ${dag(w.op)}`).join(", ")}</p>` : ""}
+      <h2>Handelingen</h2>
+      ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
+        <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
+    </aside></div>`;
+  koppelFormulieren(handelingen, () => subject, () => zaak(subject));
+}
+
+function onderdeel(type, r) {
+  const velden = Object.entries(r).filter(([k, v]) => k !== "_meta" && k !== "zaak" && v !== "" && v !== null);
+  return `<div class="kaart"><div class="muted">${esc(kort(r._meta.subject))}</div><dl class="stand">${velden.map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl></div>`;
+}
+
+// ---------- iets nieuws starten ----------
+
+async function nieuw() {
+  $("view").innerHTML = `<h1>Nieuw</h1><p class="muted">Wat u kunt starten, per domein.</p><div id="lijst">Laden...</div>`;
+  const per = await Promise.all(Object.keys(S.profielen).filter((id) => id !== "openevents.basis").map(async (p) => [p, (await api("/handelingen?profile=" + encodeURIComponent(p))).handelingen]));
+  const alles = per.flatMap(([p, l]) => l.map((h) => ({ ...h, profiel: p })));
+  $("lijst").innerHTML = alles.length ? alles.map((h, i) => `<details class="handeling"><summary>${esc(h.title || actieTitel(h.type))} <span class="muted">(${esc(S.profielen[h.profiel]?.title || h.profiel)})</span></summary>
+    <form data-i="${i}">${formulier(h.input, "n" + i)}<button class="knop">Starten</button> <span class="err"></span></form></details>`).join("")
+    : `<p class="muted">U kunt niets starten.</p>`;
+  let nieuwSubject;
+  koppelFormulieren(alles, () => (nieuwSubject = "urn:uuid:" + crypto.randomUUID()), () => (location.hash = "zaak/" + encodeURIComponent(nieuwSubject)));
+}
+
+// ---------- formulieren uit JSON Schema ----------
+
+function formulier(schema, pad) {
+  const props = schema?.properties || {};
+  const verplicht = new Set(schema?.required || []);
+  if (!Object.keys(props).length) return `<p class="muted">Geen gegevens nodig.</p>`;
+  return Object.entries(props).map(([k, s]) => veld(k, s, verplicht.has(k), `${pad}-${k}`)).join("");
+}
+
+function veld(k, s, verplicht, id) {
+  const titel = `${esc(s.title || k)}${verplicht ? "" : " <small>(mag leeg)</small>"}${s.description ? ` <small>${esc(s.description)}</small>` : ""}`;
+  const req = verplicht ? "required" : "";
+  if (s.enum) return `<label for="${id}">${titel}</label><select class="veld" id="${id}" name="${k}" ${req}>${verplicht ? "" : `<option value=""></option>`}${s.enum.map((v) => `<option>${esc(v)}</option>`).join("")}</select>`;
+  if (s.type === "boolean") return `<label><input type="checkbox" name="${k}" data-soort="boolean"> ${titel}</label>`;
+  if (s.type === "integer" || s.type === "number") return `<label for="${id}">${titel}</label><input type="number" id="${id}" name="${k}" data-soort="${s.type}" ${s.type === "number" ? 'step="any"' : ""} ${s.minimum !== undefined ? `min="${s.minimum}"` : ""} ${s.maximum !== undefined ? `max="${s.maximum}"` : ""} ${req}>`;
+  if (s.type === "string" && s.format === "date") return `<label for="${id}">${titel}</label><input type="date" id="${id}" name="${k}" ${req}>`;
+  if (s.type === "string" && s.format === "date-time") return `<label for="${id}">${titel}</label><input type="datetime-local" id="${id}" name="${k}" data-soort="date-time" ${req}>`;
+  if (s.type === "array" && s.items?.type === "object") {
+    const sub = s.items;
+    return `<fieldset data-lijst="${k}" data-soort="lijst"><legend>${titel}</legend><div class="rijen"></div>
+      <template>${`<fieldset class="rij">${formulier(sub, id + "-x")}</fieldset>`}</template>
+      <button type="button" class="knop klein" data-erbij>Regel toevoegen</button></fieldset>`;
+  }
+  if (s.type === "array") return `<label for="${id}">${titel} <small>(een per regel)</small></label><textarea id="${id}" name="${k}" data-soort="regels" ${req}></textarea>`;
+  if (s.type === "object" && s.properties) return `<fieldset data-object="${k}"><legend>${titel}</legend>${formulier(s, id)}</fieldset>`;
+  if (s.type === "object") return `<label for="${id}">${titel} <small>(JSON)</small></label><textarea id="${id}" name="${k}" data-soort="json" ${req}></textarea>`;
+  const lang = !s.maxLength || s.maxLength > 120;
+  return `<label for="${id}">${titel}</label>${lang ? `<textarea id="${id}" name="${k}" ${req}></textarea>` : `<input type="text" id="${id}" name="${k}" ${req}>`}`;
+}
+
+// De waarden van een formulier (of een deel ervan) terug naar JSON volgens het schema.
+function lees(el, schema) {
+  const uit = {};
+  for (const [k, s] of Object.entries(schema?.properties || {})) {
+    if (s.type === "array" && s.items?.type === "object") {
+      const set = el.querySelector(`:scope [data-lijst="${k}"]`);
+      const rijen = [...(set?.querySelectorAll(":scope > .rijen > .rij") || [])].map((r) => lees(r, s.items)).filter((r) => Object.keys(r).length);
+      if (rijen.length) uit[k] = rijen;
+      continue;
+    }
+    if (s.type === "object" && s.properties) {
+      const sub = lees(el.querySelector(`:scope [data-object="${k}"]`), s);
+      if (Object.keys(sub).length) uit[k] = sub;
+      continue;
+    }
+    // Alleen velden van dit niveau, niet die van een regel of onderdeel daaronder.
+    const f = [...el.querySelectorAll(`[name="${k}"]`)].find((x) => x.closest("fieldset.rij, fieldset[data-object], form") === el);
+    if (!f) continue;
+    const soort = f.dataset.soort;
+    if (soort === "boolean") { uit[k] = f.checked; continue; }
+    const v = f.value.trim();
+    if (v === "") continue;
+    if (soort === "integer" || soort === "number") uit[k] = Number(v);
+    else if (soort === "regels") uit[k] = v.split("\n").map((x) => x.trim()).filter(Boolean);
+    else if (soort === "json") uit[k] = JSON.parse(v);
+    else if (soort === "date-time") uit[k] = new Date(v).toISOString();
+    else uit[k] = v;
+  }
+  return uit;
+}
+
+function koppelFormulieren(handelingen, onderwerp, daarna) {
+  for (const f of document.querySelectorAll("form[data-i]")) {
+    const h = handelingen[f.dataset.i];
+    for (const set of f.querySelectorAll("[data-lijst]")) {
+      const erbij = () => set.querySelector(".rijen").append(set.querySelector("template").content.cloneNode(true));
+      set.querySelector("[data-erbij]").onclick = erbij;
+      erbij();
+    }
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const fout = f.querySelector(":scope > .err");
+      fout.textContent = "";
+      try {
+        const data = lees(f, h.input);
+        await post("/events", { specversion: "1.0", id: crypto.randomUUID(), source: "urn:openevents:werkplek", type: h.type, subject: onderwerp(), data });
+        setTimeout(daarna, 300);
+      } catch (err) { fout.textContent = err.message; }
+    };
+  }
+}
+
+// ---------- navigatie ----------
+
+async function render() {
+  if (!S.token) return;
+  const h = decodeURIComponent(location.hash.slice(1));
+  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"]]) $(id).classList.toggle("on", on);
+  try {
+    if (h === "zaken") await zaken();
+    else if (h === "nieuw") await nieuw();
+    else if (h.startsWith("zaak/")) await zaak(h.slice(5));
+    else await taken();
+  } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+addEventListener("hashchange", render);
+
+// ---------- inloggen ----------
+const terug = () => location.origin + location.pathname;
+const b64 = (a) => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const discover = () => fetch(S.cfg.login.issuer.replace(/\/$/, "") + "/.well-known/openid-configuration").then((r) => r.json());
+async function login() {
+  const conf = await discover();
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(32))), state = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const challenge = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  store("werkplek-pkce", { verifier, state, hash: location.hash });
+  location.href = conf.authorization_endpoint + "?" + new URLSearchParams({ client_id: S.cfg.login.clientId, response_type: "code", scope: "openid", redirect_uri: terug(), code_challenge: challenge, code_challenge_method: "S256", state });
+}
+async function tokens(body) {
+  const conf = await discover();
+  const r = await fetch(conf.token_endpoint, { method: "POST", body: new URLSearchParams({ client_id: S.cfg.login.clientId, ...body }) });
+  if (!r.ok) throw new Error("Inloggen mislukt");
+  const t = await r.json();
+  const o = { access: t.access_token, refresh: t.refresh_token, exp: Date.now() + t.expires_in * 1000, logout: conf.end_session_endpoint, id: t.id_token };
+  store("werkplek-oidc", o);
+  S.token = o.access;
+}
+async function fresh() {
+  const o = stored("werkplek-oidc");
+  if (o && S.token === o.access && Date.now() > o.exp - 30000) await tokens({ grant_type: "refresh_token", refresh_token: o.refresh }).catch(uitloggen);
+}
+function uitloggen() {
+  const o = stored("werkplek-oidc");
+  store("werkplek-oidc");
+  location.href = o?.logout ? o.logout + "?" + new URLSearchParams({ client_id: S.cfg.login.clientId, post_logout_redirect_uri: terug(), ...(o.id ? { id_token_hint: o.id } : {}) }) : terug();
+}
+async function start(token) {
+  S.token = token;
+  S.me = await api("/me");
+  if (!Object.keys(S.profielen).length) await laadProfielen();
+  render();
+}
+
+(async () => {
+  S.cfg = await fetch("/ui/config").then((r) => r.json());
+  $("in").onclick = (e) => { e.preventDefault(); login(); };
+  $("uit").onclick = (e) => { e.preventDefault(); uitloggen(); };
+  const q = new URLSearchParams(location.search), pkce = stored("werkplek-pkce");
+  try {
+    if (q.get("code") && pkce && q.get("state") === pkce.state) {
+      store("werkplek-pkce");
+      await tokens({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: terug(), code_verifier: pkce.verifier });
+      history.replaceState(null, "", terug() + (pkce.hash || ""));
+    }
+    const o = stored("werkplek-oidc");
+    if (o) { $("uit").hidden = false; return await start(o.access); }
+  } catch { store("werkplek-oidc"); }
+  $("in").hidden = !S.cfg.login;
+  const mensen = (S.cfg.personas || []).filter((p) => !["inwoner", "curator", "systeem"].includes(p.claims?.rol));
+  if (!S.cfg.devAuth || !mensen.length) {
+    $("view").innerHTML = S.cfg.login ? `<h1>Werkplek</h1><p>Log in als medewerker.</p>` : `<p class="err">Geen inlog ingesteld en geen dev-modus.</p>`;
+    return;
+  }
+  const sel = $("wie");
+  sel.hidden = false;
+  sel.innerHTML = mensen.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+  const kies = () => {
+    const p = mensen.find((x) => x.id === sel.value) || mensen[0];
+    store("werkplek-persona", p.id);
+    start(p.admin ? "dev:" + p.id : "dev:" + p.id + Object.entries(p.claims || {}).map(([k, v]) => `|${k}=${v}`).join(""));
+  };
+  sel.value = mensen.some((p) => p.id === stored("werkplek-persona")) ? stored("werkplek-persona") : mensen[0].id;
+  sel.onchange = kies;
+  kies();
+})();
+</script>
+</body>
+</html>

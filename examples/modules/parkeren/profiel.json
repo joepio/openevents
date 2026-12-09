@@ -5,24 +5,74 @@
   "types": {
     "nl.vng.parkeren.vergunning": {
       "title": "Bewonersparkeervergunning",
-      "queryable": ["houder", "persoon", "adres", "gebied", "kenteken", "status", "geldigTot", "aangevraagd"],
-      "references": ["adres", "persoon"],
+      "queryable": [
+        "houder",
+        "persoon",
+        "adres",
+        "gebied",
+        "kenteken",
+        "status",
+        "geldigTot",
+        "aangevraagd"
+      ],
+      "references": [
+        "adres",
+        "persoon"
+      ],
       "schema": {
         "type": "object",
-        "required": ["houder", "persoon", "adres", "gebied", "kenteken", "status"],
+        "required": [
+          "houder",
+          "persoon",
+          "adres",
+          "gebied",
+          "kenteken",
+          "status"
+        ],
         "properties": {
-          "houder": { "type": "string" },
-          "persoon": { "type": "string" },
-          "adres": { "type": "string" },
-          "gebied": { "type": "string" },
-          "kenteken": { "type": "string" },
-          "status": { "enum": ["wachtlijst", "wacht-op-betaling", "actief", "beeindigd", "vervallen", "ingetrokken"] },
-          "aangevraagd": { "type": "string" },
-          "geldigVan": { "type": "string" },
-          "geldigTot": { "type": "string" },
-          "bedrag": { "type": "integer" },
-          "betaling": { "type": "string" },
-          "reden": { "type": "string" }
+          "houder": {
+            "type": "string"
+          },
+          "persoon": {
+            "type": "string"
+          },
+          "adres": {
+            "type": "string"
+          },
+          "gebied": {
+            "type": "string"
+          },
+          "kenteken": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "wachtlijst",
+              "wacht-op-betaling",
+              "actief",
+              "beeindigd",
+              "vervallen",
+              "ingetrokken"
+            ]
+          },
+          "aangevraagd": {
+            "type": "string"
+          },
+          "geldigVan": {
+            "type": "string"
+          },
+          "geldigTot": {
+            "type": "string"
+          },
+          "bedrag": {
+            "type": "integer"
+          },
+          "betaling": {
+            "type": "string"
+          },
+          "reden": {
+            "type": "string"
+          }
         }
       },
       "rules": {
@@ -32,24 +82,53 @@
         "mine": "houder = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')",
         "fields": [
-          { "when": "actor('rol') = 'handhaving'", "show": ["kenteken", "gebied", "status", "geldigVan", "geldigTot"] }
+          {
+            "when": "actor('rol') = 'handhaving'",
+            "show": [
+              "kenteken",
+              "gebied",
+              "status",
+              "geldigVan",
+              "geldigTot"
+            ]
+          }
         ]
       }
     },
     "nl.vng.parkeren.gebied": {
       "title": "Vergunningsgebied",
-      "queryable": ["naam"],
+      "queryable": [
+        "naam"
+      ],
       "schema": {
         "type": "object",
-        "required": ["naam", "plafond", "perAdres", "jaartarief"],
+        "required": [
+          "naam",
+          "plafond",
+          "perAdres",
+          "jaartarief"
+        ],
         "properties": {
-          "naam": { "type": "string" },
-          "plafond": { "type": "integer" },
-          "perAdres": { "type": "integer" },
-          "jaartarief": { "type": "integer", "description": "centen per jaar" }
+          "naam": {
+            "type": "string"
+          },
+          "plafond": {
+            "type": "integer"
+          },
+          "perAdres": {
+            "type": "integer"
+          },
+          "jaartarief": {
+            "type": "integer",
+            "description": "centen per jaar"
+          }
         }
       },
-      "rules": { "read": "true", "create": "false", "write": "false" }
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false"
+      }
     }
   },
   "actions": {
@@ -57,23 +136,86 @@
       "title": "Parkeervergunning aanvragen",
       "module": "parkeren",
       "rule": "actor('rol') = 'inwoner'",
-      "input": { "type": "object", "required": ["kenteken"], "properties": { "kenteken": { "type": "string", "pattern": "^[A-Z0-9-]{6,8}$", "title": "Kenteken" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "kenteken"
+        ],
+        "properties": {
+          "kenteken": {
+            "type": "string",
+            "pattern": "^[A-Z0-9-]{6,8}$",
+            "title": "Kenteken"
+          }
+        }
+      }
     },
-    "nl.vng.parkeren.vergunning.aangeboden": { "title": "Plek vrij: vergunning aanbieden", "module": "parkeren", "rule": "actor('rol') = 'systeem'" },
-    "nl.vng.parkeren.vergunning.betaald": { "title": "Betaald", "module": "parkeren", "rule": "actor('rol') = 'systeem'" },
+    "nl.vng.parkeren.vergunning.aangeboden": {
+      "title": "Plek vrij: vergunning aanbieden",
+      "module": "parkeren",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.parkeren.vergunning.betaald": {
+      "title": "Betaald",
+      "module": "parkeren",
+      "rule": "actor('rol') = 'systeem'"
+    },
     "nl.vng.parkeren.vergunning.kenteken-gewijzigd": {
       "title": "Kenteken wijzigen",
       "module": "parkeren",
       "rule": "houder = actor()",
-      "input": { "type": "object", "required": ["kenteken"], "properties": { "kenteken": { "type": "string", "pattern": "^[A-Z0-9-]{6,8}$", "title": "Nieuw kenteken" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "kenteken"
+        ],
+        "properties": {
+          "kenteken": {
+            "type": "string",
+            "pattern": "^[A-Z0-9-]{6,8}$",
+            "title": "Nieuw kenteken"
+          }
+        }
+      }
     },
-    "nl.vng.parkeren.vergunning.verlengd": { "title": "Verlengen voor volgend jaar", "module": "parkeren", "rule": "houder = actor()" },
-    "nl.vng.parkeren.vergunning.opgezegd": { "title": "Opzeggen", "module": "parkeren", "rule": "houder = actor() OR actor('team') = 'parkeren'" },
+    "nl.vng.parkeren.vergunning.verlengd": {
+      "title": "Verlengen voor volgend jaar",
+      "module": "parkeren",
+      "rule": "houder = actor()"
+    },
+    "nl.vng.parkeren.vergunning.opgezegd": {
+      "title": "Opzeggen",
+      "module": "parkeren",
+      "rule": "houder = actor() OR actor('team') = 'parkeren'"
+    },
     "nl.vng.parkeren.vergunning.vervallen": {
       "title": "Vervallen (verhuisd, niet betaald, jaar voorbij)",
       "module": "parkeren",
       "rule": "actor('rol') = 'systeem'",
-      "input": { "type": "object", "properties": { "reden": { "type": "string" } } }
+      "input": {
+        "type": "object",
+        "properties": {
+          "reden": {
+            "type": "string"
+          }
+        }
+      }
     }
-  }
+  },
+  "personas": [
+    {
+      "id": "https://id.example.nl/els",
+      "label": "Els (inwoner)",
+      "claims": {
+        "rol": "inwoner"
+      }
+    },
+    {
+      "id": "https://id.example.nl/boa",
+      "label": "Boa (handhaving)",
+      "claims": {
+        "rol": "handhaving"
+      }
+    }
+  ]
 }

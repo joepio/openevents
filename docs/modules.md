@@ -51,6 +51,8 @@ examples/modules/<module>/
 
 **Generieke apps.** `GET /handelingen?subject=...` geeft de handelingen die de vrager nu kan doen, met titel en invoerschema; `?profile=...` wat hij kan starten. Een portaal of werkvoorraad bouwt daar knoppen en formulieren van zonder code per domein. De meld-app [ontola/melden](https://github.com/ontola/melden) doet dat voor heropenen, intrekken en een cijfer geven.
 
+**Werkplek.** `/werkplek` is één werkplek voor medewerkers over alle modules: de werkvoorraad (open taken van mij en mijn team), zaken per soort, een zaak met gegevens, onderdelen (besluiten, adviezen, berichten), termijnen en wat er gebeurde, en de handelingen die nu kunnen met formulieren uit het invoerschema (ook lijsten van regels en geneste onderdelen). De handeling van een open taak staat bovenaan open. Onder "Nieuw" staat wat de medewerker kan starten (de KCC'er een melding namens een beller). Er staat geen code per domein in. `e2e/werkplek.cjs` loopt meldingen, KCC en Woo door in een echte browser.
+
 **Koppelingen.** `/signals/v1/public` is de publieke API van Signalen (categorieen, melding doen, status) op de module `openbareruimte`, zodat het meldformulier van Signalen naar OpenEvents kan melden. Bijlagen en de interne Signalen-API nog niet.
 
 **Scenariotests.** `cargo test -p openevents-server --test scenarios` speelt alle `examples/modules/*/tests/*.json` af (`SCENARIO=woo` voor een deel). Een stap is een handeling (`door`, `doe`, `subject`, `data`, `verwacht`: ok, geweigerd, verboden, ongeldig), een klok (`nu`, `wekkers`), of een controle (`stand` met `bevat`/`zonder`/onzichtbaar, `query` met `aantal`/`bevat`, `handelingen` met `wel`/`niet`, `vraag`). Zo schrijft een domeinexpert de regels als voorbeelden.

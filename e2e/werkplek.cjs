@@ -1,0 +1,77 @@
+// De werkplek in een echte browser, over drie modules heen, zonder code per domein:
+// - Ahmed (buitenruimte) ziet de melding van Priya in zijn werkvoorraad en handelt af;
+// - Kim (KCC) start via "Nieuw" een melding namens een beller, met het formulier uit het profiel;
+// - Lisa (Woo) beoordeelt documenten met een lijst-formulier (regels toevoegen) en ziet de
+//   weigering van de module als de grond ontbreekt.
+// Nodig: OpenEvents met de modules, dev-modus en OPENEVENTS_ADMINS=urn:admin op OE, en de
+// beheerders en gebieden uit ontola/melden seed.sh.
+//   NODE_PATH=$(npm root -g) node e2e/werkplek.cjs
+const { chromium } = require("playwright");
+const OE = process.env.OE || "http://localhost:8080";
+const ok = (c, m) => { if (!c) throw new Error(m); console.log("ok  ", m); };
+const handeling = (token, type, subject, data) => fetch(OE + "/events", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token },
+  body: JSON.stringify({ specversion: "1.0", id: crypto.randomUUID(), source: "urn:test", type, subject, data }) }).then((r) => r.status);
+
+(async () => {
+  const melding = "urn:uuid:" + crypto.randomUUID(), woo = "urn:uuid:" + crypto.randomUUID();
+  ok(await handeling("dev:https://id.example.nl/priya|rol=inwoner", "nl.vng.openbareruimte.melding.gedaan", melding, { categorie: "losse-tegel", lon: 5.1201, lat: 52.1001, omschrijving: "Tegel los voor de bakker" }) === 201, "Priya meldt (API)");
+  ok(await handeling("dev:https://id.example.nl/journalist|rol=journalist", "nl.vng.woo.verzoek.ingediend", woo, { onderwerp: "Alle stukken over het nieuwe zwembad" }) === 201, "journalist dient Woo-verzoek in (API)");
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.on("pageerror", (e) => console.log("pagina-fout:", e.message));
+  const als = async (naam) => { await page.goto(OE + "/werkplek"); await page.selectOption("#wie", { label: naam }); await page.waitForSelector("h1:has-text('Werkvoorraad')"); await page.waitForSelector("#lijst table, #lijst p"); };
+
+  await als("Ahmed (buitenruimte noord)");
+  ok(await page.locator("#lijst tr", { hasText: "losse tegel" }).count() === 1, "Ahmed ziet de taak in zijn werkvoorraad");
+  await page.click("#lijst tr:has-text('losse tegel')");
+  await page.waitForSelector("#status");
+  const knoppen = await page.locator("details.handeling > summary").allTextContents();
+  ok(["Oppakken", "Inplannen", "Afhandelen"].every((k) => knoppen.some((x) => x.startsWith(k))), "handelingen uit profiel en module: " + knoppen.join(", "));
+  ok(await page.locator("details.handeling.taak[open] summary", { hasText: "Afhandelen" }).count() === 1, "de handeling van de open taak staat open");
+  const af = page.locator("details.handeling.taak form");
+  await af.locator('select[name="resultaat"]').selectOption("opgelost");
+  await af.locator('[name="toelichting"]').fill("Tegel teruggelegd");
+  await af.locator("button.knop").click();
+  await page.waitForFunction(() => document.querySelector("#status")?.textContent === "afgehandeld");
+  ok(true, "afgehandeld via het generieke formulier");
+  ok((await page.textContent("main")).includes("Uw melding is afgehandeld"), "het bericht van de module staat bij de zaak");
+
+  await als("Kim (KCC)");
+  await page.click("#nav-nieuw");
+  await page.waitForSelector("details.handeling");
+  const start = page.locator("details.handeling", { hasText: "Melding doen" });
+  await start.locator("summary").click();
+  await start.locator('select[name="categorie"]').selectOption("straatverlichting");
+  await start.locator('[name="lon"]').fill("5.1");
+  await start.locator('[name="lat"]').fill("52.12");
+  await start.locator('[name="namens"]').fill("https://id.example.nl/sanne");
+  await start.locator("button.knop").click();
+  await page.waitForSelector("#status");
+  ok((await page.textContent("main")).includes("buitenruimte-noord"), "KCC startte een melding; team volgt uit het gebied");
+
+  await als("Lisa (Woo-coordinator)");
+  ok(await page.locator("#lijst tr", { hasText: "zwembad" }).count() + await page.locator("#lijst tr").count() > 0, "Lisa heeft werk");
+  await page.goto(OE + "/werkplek#zaak/" + encodeURIComponent(woo));
+  await page.waitForSelector("details.handeling");
+  const beoordeel = page.locator("details.handeling", { hasText: "documenten" }).first();
+  await beoordeel.locator("summary").click();
+  const rij = (n) => beoordeel.locator(".rij").nth(n);
+  await rij(0).locator('[name="id"]').fill("d1");
+  await rij(0).locator('[name="titel"]').fill("Raadsvoorstel");
+  await rij(0).locator('select[name="oordeel"]').selectOption("openbaar");
+  await beoordeel.locator("[data-erbij]").click();
+  await rij(1).locator('[name="id"]').fill("d2");
+  await rij(1).locator('[name="titel"]').fill("Offerte bouwbedrijf");
+  await rij(1).locator('select[name="oordeel"]').selectOption("deels-openbaar");
+  await beoordeel.locator("form > button.knop").click();
+  await page.waitForFunction(() => [...document.querySelectorAll("form > .err")].some((e) => e.textContent.includes("Offerte bouwbedrijf")));
+  ok(true, "de module weigert: grond ontbreekt bij de offerte");
+  await rij(1).locator('[name="grond"]').fill("5.1 lid 1 onder c");
+  await beoordeel.locator("form > button.knop").click();
+  await page.waitForFunction(() => document.querySelector("main").textContent.includes("5.1 lid 1 onder c"));
+  ok((await page.textContent("main")).includes("5.1 lid 1 onder c"), "beoordeling opgeslagen, met grond");
+  await page.screenshot({ path: process.env.SHOT || "/tmp/werkplek.png", fullPage: true });
+  await browser.close();
+  console.log("klaar");
+})().catch((e) => { console.error("FOUT", e.message); process.exit(1); });

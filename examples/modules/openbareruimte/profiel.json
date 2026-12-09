@@ -20,10 +20,10 @@
     },
     {
       "id": "https://id.example.nl/ahmed",
-      "label": "Ahmed (buitenruimte)",
+      "label": "Ahmed (buitenruimte noord)",
       "claims": {
         "rol": "medewerker",
-        "team": "buitenruimte"
+        "team": "buitenruimte-noord"
       }
     },
     {

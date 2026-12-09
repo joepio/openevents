@@ -5,33 +5,120 @@
   "types": {
     "nl.vng.woo.verzoek": {
       "title": "Woo-verzoek",
-      "queryable": ["verzoeker", "status", "beslistermijn", "derden"],
+      "queryable": [
+        "verzoeker",
+        "status",
+        "beslistermijn",
+        "derden"
+      ],
       "schema": {
         "type": "object",
-        "required": ["verzoeker", "onderwerp", "status"],
+        "required": [
+          "verzoeker",
+          "onderwerp",
+          "status"
+        ],
         "properties": {
-          "verzoeker": { "type": "string" }, "onderwerp": { "type": "string" },
-          "status": { "enum": ["in-behandeling", "zienswijze-derden", "besloten", "ingetrokken"] },
-          "ontvangen": { "type": "string" }, "beslistermijn": { "type": "string" }, "verdaagd": { "type": "boolean" },
-          "derden": { "type": "array", "items": { "type": "string" } }, "zienswijzeTot": { "type": "string" }, "opgeschortSinds": { "type": "string" },
-          "zienswijzen": { "type": "object" },
-          "documenten": { "type": "array" }, "besluit": { "type": "string" }
+          "verzoeker": {
+            "type": "string"
+          },
+          "onderwerp": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "in-behandeling",
+              "zienswijze-derden",
+              "besloten",
+              "ingetrokken"
+            ]
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "beslistermijn": {
+            "type": "string"
+          },
+          "verdaagd": {
+            "type": "boolean"
+          },
+          "derden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "zienswijzeTot": {
+            "type": "string"
+          },
+          "opgeschortSinds": {
+            "type": "string"
+          },
+          "zienswijzen": {
+            "type": "object"
+          },
+          "documenten": {
+            "type": "array"
+          },
+          "besluit": {
+            "type": "string"
+          }
         }
       },
       "rules": {
         "read": "verzoeker = actor() OR actor('team') = 'woo' OR actor('rol') IN ('systeem', 'kcc') OR derden = actor()",
-        "create": "false", "write": "false", "mine": "verzoeker = actor()",
+        "create": "false",
+        "write": "false",
+        "mine": "verzoeker = actor()",
         "fields": [
-          { "when": "derden = actor() AND NOT verzoeker = actor()", "show": ["onderwerp", "status", "zienswijzeTot", "documenten"] }
+          {
+            "when": "derden = actor() AND NOT verzoeker = actor()",
+            "show": [
+              "onderwerp",
+              "status",
+              "zienswijzeTot",
+              "documenten"
+            ]
+          }
         ]
       }
     },
     "nl.vng.woo.publicatie": {
       "title": "Openbaar gemaakte informatie",
-      "queryable": ["zaak", "gepubliceerd"],
-      "references": ["zaak"],
-      "schema": { "type": "object", "required": ["zaak", "titel", "documenten"], "properties": { "zaak": { "type": "string" }, "titel": { "type": "string" }, "documenten": { "type": "array" }, "gepubliceerd": { "type": "string" } } },
-      "rules": { "read": "true", "create": "false", "write": "false" }
+      "queryable": [
+        "zaak",
+        "gepubliceerd"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "titel",
+          "documenten"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "titel": {
+            "type": "string"
+          },
+          "documenten": {
+            "type": "array"
+          },
+          "gepubliceerd": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false"
+      }
     }
   },
   "actions": {
@@ -39,43 +126,162 @@
       "title": "Woo-verzoek doen",
       "module": "woo",
       "rule": "actor('rol') IN ('inwoner', 'journalist')",
-      "input": { "type": "object", "required": ["onderwerp"], "properties": { "onderwerp": { "type": "string", "minLength": 10, "title": "Welke informatie wilt u?" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "onderwerp"
+        ],
+        "properties": {
+          "onderwerp": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Welke informatie wilt u?"
+          }
+        }
+      }
     },
     "nl.vng.woo.verzoek.verdaagd": {
       "title": "Verdagen (eenmaal twee weken)",
       "module": "woo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'woo'",
-      "input": { "type": "object", "required": ["reden"], "properties": { "reden": { "type": "string", "title": "Reden" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Reden"
+          }
+        }
+      }
     },
     "nl.vng.woo.verzoek.documenten-beoordeeld": {
       "title": "Documenten beoordelen",
       "module": "woo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'woo'",
       "input": {
-        "type": "object", "required": ["documenten"],
-        "properties": { "documenten": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["id", "titel", "oordeel"],
-          "properties": { "id": { "type": "string" }, "titel": { "type": "string" }, "oordeel": { "enum": ["openbaar", "deels-openbaar", "niet-openbaar"] }, "grond": { "type": "string", "description": "Woo 5.1 of 5.2, bijvoorbeeld 5.1 lid 2 onder e (persoonlijke levenssfeer)" } } } } }
+        "type": "object",
+        "required": [
+          "documenten"
+        ],
+        "properties": {
+          "documenten": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "titel",
+                "oordeel"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "titel": {
+                  "type": "string"
+                },
+                "oordeel": {
+                  "enum": [
+                    "openbaar",
+                    "deels-openbaar",
+                    "niet-openbaar"
+                  ]
+                },
+                "grond": {
+                  "type": "string",
+                  "description": "Woo 5.1 of 5.2, bijvoorbeeld 5.1 lid 2 onder e (persoonlijke levenssfeer)"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "nl.vng.woo.verzoek.zienswijze-gevraagd": {
       "title": "Derden om een zienswijze vragen",
       "module": "woo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'woo'",
-      "input": { "type": "object", "required": ["derden"], "properties": { "derden": { "type": "array", "minItems": 1, "items": { "type": "string" }, "title": "Wie" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "derden"
+        ],
+        "properties": {
+          "derden": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "title": "Wie"
+          }
+        }
+      }
     },
     "nl.vng.woo.verzoek.zienswijze-gegeven": {
       "title": "Zienswijze geven (als derde)",
       "module": "woo",
       "rule": "derden = actor()",
-      "input": { "type": "object", "required": ["zienswijze"], "properties": { "zienswijze": { "type": "string", "title": "Uw zienswijze" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "zienswijze"
+        ],
+        "properties": {
+          "zienswijze": {
+            "type": "string",
+            "title": "Uw zienswijze"
+          }
+        }
+      }
     },
     "nl.vng.woo.verzoek.besloten": {
       "title": "Besluiten en openbaar maken",
       "module": "woo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'woo'",
-      "input": { "type": "object", "required": ["motivering"], "properties": { "motivering": { "type": "string", "title": "Motivering" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          }
+        }
+      }
     },
-    "nl.vng.woo.verzoek.zienswijzetermijn-voorbij": { "title": "Zienswijzetermijn voorbij", "module": "woo", "rule": "actor('rol') = 'systeem'" },
-    "nl.vng.woo.verzoek.ingetrokken": { "title": "Verzoek intrekken", "module": "woo", "rule": "verzoeker = actor()" }
-  }
+    "nl.vng.woo.verzoek.zienswijzetermijn-voorbij": {
+      "title": "Zienswijzetermijn voorbij",
+      "module": "woo",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.woo.verzoek.ingetrokken": {
+      "title": "Verzoek intrekken",
+      "module": "woo",
+      "rule": "verzoeker = actor()"
+    }
+  },
+  "personas": [
+    {
+      "id": "https://id.example.nl/lisa",
+      "label": "Lisa (Woo-coordinator)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "woo"
+      }
+    },
+    {
+      "id": "https://id.example.nl/journalist",
+      "label": "Journalist",
+      "claims": {
+        "rol": "journalist"
+      }
+    }
+  ]
 }

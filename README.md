@@ -38,6 +38,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 - [Profielen](docs/profielen.md): hoe een domein erop landt, met Gesprekken als eerste
 - [Consumers](docs/consumers.md): mail bij een wijziging, klantcontact bij het sluiten van een gesprek
 - [Modules](docs/modules.md): domeinlogica als kleine open modules, de modules die er zijn en hoe je ze test
+- Werkplek: `/werkplek`, één werkplek voor medewerkers over alle modules (werkvoorraad, zaak, handelingen met formulieren uit de profielen)
 - Signalen: `/signals/v1/public` (melden en status) op de module openbare ruimte
 - [MijnOverheid-demo op OpenEvents](docs/mijnoverheid.md): MijnZaken en MijnTaken als leesweergave, live, en een portaal op `/mijnoverheid` dat alleen events kent
 - [Aansluiting op het VNG API Lab](docs/lab-aansluiting.md): welke patterns, en wat daar in `next` moet veranderen

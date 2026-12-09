@@ -5,28 +5,87 @@
   "types": {
     "nl.vng.omgevingsvergunning.aanvraag": {
       "title": "Aanvraag omgevingsvergunning",
-      "queryable": ["aanvrager", "status", "procedure", "beslistermijn", "team"],
+      "queryable": [
+        "aanvrager",
+        "status",
+        "procedure",
+        "beslistermijn",
+        "team"
+      ],
       "schema": {
         "type": "object",
-        "required": ["aanvrager", "activiteiten", "status", "procedure"],
+        "required": [
+          "aanvrager",
+          "activiteiten",
+          "status",
+          "procedure"
+        ],
         "properties": {
-          "aanvrager": { "type": "string" },
-          "activiteiten": { "type": "array", "items": { "type": "string" } },
-          "omschrijving": { "type": "string" },
-          "adres": { "type": "string" },
-          "bouwkosten": { "type": "integer" },
-          "procedure": { "enum": ["regulier", "uitgebreid"] },
-          "status": { "enum": ["in-behandeling", "aanvulling-gevraagd", "ontwerp-ter-inzage", "besluitvorming", "besloten", "buiten-behandeling", "ingetrokken"] },
-          "ontvangen": { "type": "string" },
-          "beslistermijn": { "type": "string" },
-          "verlengd": { "type": "boolean" },
-          "aanvullenVoor": { "type": "string" },
-          "opgeschortSinds": { "type": "string" },
-          "gevraagd": { "type": "string" },
-          "terInzageTot": { "type": "string" },
-          "besluit": { "type": "string" },
-          "leges": { "type": "integer" },
-          "team": { "type": "string" }
+          "aanvrager": {
+            "type": "string"
+          },
+          "activiteiten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "omschrijving": {
+            "type": "string"
+          },
+          "adres": {
+            "type": "string"
+          },
+          "bouwkosten": {
+            "type": "integer"
+          },
+          "procedure": {
+            "enum": [
+              "regulier",
+              "uitgebreid"
+            ]
+          },
+          "status": {
+            "enum": [
+              "in-behandeling",
+              "aanvulling-gevraagd",
+              "ontwerp-ter-inzage",
+              "besluitvorming",
+              "besloten",
+              "buiten-behandeling",
+              "ingetrokken"
+            ]
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "beslistermijn": {
+            "type": "string"
+          },
+          "verlengd": {
+            "type": "boolean"
+          },
+          "aanvullenVoor": {
+            "type": "string"
+          },
+          "opgeschortSinds": {
+            "type": "string"
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "terInzageTot": {
+            "type": "string"
+          },
+          "besluit": {
+            "type": "string"
+          },
+          "leges": {
+            "type": "integer"
+          },
+          "team": {
+            "type": "string"
+          }
         }
       },
       "rules": {
@@ -36,52 +95,173 @@
         "mine": "aanvrager = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')",
         "fields": [
-          { "when": "NOT aanvrager = actor() AND NOT actor('rol') IN ('medewerker', 'systeem', 'kcc')", "show": ["activiteiten", "omschrijving", "adres", "status", "terInzageTot"] }
+          {
+            "when": "NOT aanvrager = actor() AND NOT actor('rol') IN ('medewerker', 'systeem', 'kcc')",
+            "show": [
+              "activiteiten",
+              "omschrijving",
+              "adres",
+              "status",
+              "terInzageTot"
+            ]
+          }
         ]
       }
     },
     "nl.vng.omgevingsvergunning.advies": {
       "title": "Adviesvraag",
-      "queryable": ["zaak", "adviseur", "status", "advies"],
-      "references": ["zaak"],
+      "queryable": [
+        "zaak",
+        "adviseur",
+        "status",
+        "advies"
+      ],
+      "references": [
+        "zaak"
+      ],
       "schema": {
         "type": "object",
-        "required": ["zaak", "adviseur", "vraag", "status"],
+        "required": [
+          "zaak",
+          "adviseur",
+          "vraag",
+          "status"
+        ],
         "properties": {
-          "zaak": { "type": "string" }, "adviseur": { "type": "string" }, "vraag": { "type": "string" },
-          "status": { "enum": ["gevraagd", "gegeven", "vervallen"] }, "advies": { "enum": ["positief", "negatief", "positief-met-voorwaarden"] },
-          "toelichting": { "type": "string" }, "voor": { "type": "string" }
+          "zaak": {
+            "type": "string"
+          },
+          "adviseur": {
+            "type": "string"
+          },
+          "vraag": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "gevraagd",
+              "gegeven",
+              "vervallen"
+            ]
+          },
+          "advies": {
+            "enum": [
+              "positief",
+              "negatief",
+              "positief-met-voorwaarden"
+            ]
+          },
+          "toelichting": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          }
         }
       },
-      "rules": { "read": "actor('rol') IN ('medewerker', 'systeem')", "create": "false", "write": "false" }
+      "rules": {
+        "read": "actor('rol') IN ('medewerker', 'systeem')",
+        "create": "false",
+        "write": "false"
+      }
     },
     "nl.vng.omgevingsvergunning.zienswijze": {
       "title": "Zienswijze",
-      "queryable": ["zaak", "indiener"],
-      "references": ["zaak"],
+      "queryable": [
+        "zaak",
+        "indiener"
+      ],
+      "references": [
+        "zaak"
+      ],
       "schema": {
         "type": "object",
-        "required": ["zaak", "indiener", "tekst"],
-        "properties": { "zaak": { "type": "string" }, "indiener": { "type": "string" }, "tekst": { "type": "string" }, "ingediend": { "type": "string" } }
+        "required": [
+          "zaak",
+          "indiener",
+          "tekst"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "indiener": {
+            "type": "string"
+          },
+          "tekst": {
+            "type": "string"
+          },
+          "ingediend": {
+            "type": "string"
+          }
+        }
       },
-      "rules": { "read": "indiener = actor() OR actor('rol') IN ('medewerker', 'systeem')", "create": "false", "write": "false", "mine": "indiener = actor()" }
+      "rules": {
+        "read": "indiener = actor() OR actor('rol') IN ('medewerker', 'systeem')",
+        "create": "false",
+        "write": "false",
+        "mine": "indiener = actor()"
+      }
     },
     "nl.vng.omgevingsvergunning.besluit": {
       "title": "Besluit op de aanvraag",
-      "queryable": ["zaak", "voor", "uitkomst", "datum"],
-      "references": ["zaak"],
+      "queryable": [
+        "zaak",
+        "voor",
+        "uitkomst",
+        "datum"
+      ],
+      "references": [
+        "zaak"
+      ],
       "schema": {
         "type": "object",
-        "required": ["zaak", "voor", "uitkomst", "datum"],
+        "required": [
+          "zaak",
+          "voor",
+          "uitkomst",
+          "datum"
+        ],
         "properties": {
-          "zaak": { "type": "string" }, "voor": { "type": "string" },
-          "uitkomst": { "enum": ["verleend", "geweigerd", "buiten-behandeling"] },
-          "datum": { "type": "string" }, "motivering": { "type": "string" },
-          "voorschriften": { "type": "array", "items": { "type": "string" } },
-          "bezwaarTot": { "type": "string" }, "rechtsmiddel": { "type": "string" }
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "uitkomst": {
+            "enum": [
+              "verleend",
+              "geweigerd",
+              "buiten-behandeling"
+            ]
+          },
+          "datum": {
+            "type": "string"
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "voorschriften": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bezwaarTot": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          }
         }
       },
-      "rules": { "read": "true", "create": "false", "write": "false", "mine": "voor = actor()" }
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()"
+      }
     }
   },
   "actions": {
@@ -91,14 +271,51 @@
       "rule": "actor('rol') IN ('inwoner', 'dso')",
       "input": {
         "type": "object",
-        "required": ["activiteiten", "omschrijving", "adres"],
+        "required": [
+          "activiteiten",
+          "omschrijving",
+          "adres"
+        ],
         "properties": {
-          "activiteiten": { "type": "array", "minItems": 1, "items": { "enum": ["bouwen", "slopen-monument", "kappen", "uitrit", "milieu", "afwijken-omgevingsplan"] }, "title": "Activiteiten" },
-          "omschrijving": { "type": "string", "title": "Wat wilt u doen?" },
-          "adres": { "type": "string", "title": "Adres" },
-          "bouwkosten": { "type": "integer", "minimum": 0, "title": "Bouwkosten (euro)" },
-          "namens": { "type": "string", "description": "Omgevingsloket: de aanvrager" },
-          "stukken": { "type": "array", "items": { "type": "string" }, "title": "Tekeningen en stukken" }
+          "activiteiten": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "bouwen",
+                "slopen-monument",
+                "kappen",
+                "uitrit",
+                "milieu",
+                "afwijken-omgevingsplan"
+              ]
+            },
+            "title": "Activiteiten"
+          },
+          "omschrijving": {
+            "type": "string",
+            "title": "Wat wilt u doen?"
+          },
+          "adres": {
+            "type": "string",
+            "title": "Adres"
+          },
+          "bouwkosten": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Bouwkosten (euro)"
+          },
+          "namens": {
+            "type": "string",
+            "description": "Omgevingsloket: de aanvrager"
+          },
+          "stukken": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tekeningen en stukken"
+          }
         }
       }
     },
@@ -106,43 +323,156 @@
       "title": "Om aanvulling vragen (termijn wordt opgeschort)",
       "module": "omgevingsvergunning",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
-      "input": { "type": "object", "required": ["wat"], "properties": { "wat": { "type": "string", "title": "Wat ontbreekt er?" }, "dagen": { "type": "integer", "minimum": 7, "maximum": 56, "title": "Termijn (dagen)" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "properties": {
+          "wat": {
+            "type": "string",
+            "title": "Wat ontbreekt er?"
+          },
+          "dagen": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 56,
+            "title": "Termijn (dagen)"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.aanvraag.aangevuld": {
       "title": "Aanvullen",
       "module": "omgevingsvergunning",
       "rule": "aanvrager = actor()",
-      "input": { "type": "object", "required": ["stukken"], "properties": { "stukken": { "type": "array", "minItems": 1, "items": { "type": "string" }, "title": "Aangevulde stukken" }, "toelichting": { "type": "string" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "stukken"
+        ],
+        "properties": {
+          "stukken": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "title": "Aangevulde stukken"
+          },
+          "toelichting": {
+            "type": "string"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.aanvraag.advies-gevraagd": {
       "title": "Advies vragen",
       "module": "omgevingsvergunning",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
-      "input": { "type": "object", "required": ["adviseur", "vraag"], "properties": { "adviseur": { "enum": ["welstand", "brandweer", "omgevingsdienst", "erfgoed"], "title": "Adviseur" }, "vraag": { "type": "string", "title": "Vraag" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "adviseur",
+          "vraag"
+        ],
+        "properties": {
+          "adviseur": {
+            "enum": [
+              "welstand",
+              "brandweer",
+              "omgevingsdienst",
+              "erfgoed"
+            ],
+            "title": "Adviseur"
+          },
+          "vraag": {
+            "type": "string",
+            "title": "Vraag"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.advies.gegeven": {
       "title": "Advies geven",
       "module": "omgevingsvergunning",
       "rule": "actor('team') = adviseur AND status = 'gevraagd'",
-      "input": { "type": "object", "required": ["advies"], "properties": { "advies": { "enum": ["positief", "negatief", "positief-met-voorwaarden"], "title": "Advies" }, "toelichting": { "type": "string", "title": "Toelichting" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "advies"
+        ],
+        "properties": {
+          "advies": {
+            "enum": [
+              "positief",
+              "negatief",
+              "positief-met-voorwaarden"
+            ],
+            "title": "Advies"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.aanvraag.verlengd": {
       "title": "Beslistermijn verlengen (eenmaal zes weken)",
       "module": "omgevingsvergunning",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
-      "input": { "type": "object", "required": ["reden"], "properties": { "reden": { "type": "string", "title": "Reden" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Reden"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.aanvraag.ontwerp-ter-inzage": {
       "title": "Ontwerpbesluit ter inzage leggen (uitgebreide procedure)",
       "module": "omgevingsvergunning",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
-      "input": { "type": "object", "required": ["ontwerp"], "properties": { "ontwerp": { "type": "string", "title": "Ontwerpbesluit" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "ontwerp"
+        ],
+        "properties": {
+          "ontwerp": {
+            "type": "string",
+            "title": "Ontwerpbesluit"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.zienswijze.ingediend": {
       "title": "Zienswijze geven op een ontwerpbesluit",
       "module": "omgevingsvergunning",
       "rule": "actor('rol') = 'inwoner'",
-      "input": { "type": "object", "required": ["zaak", "tekst"], "properties": { "zaak": { "type": "string" }, "tekst": { "type": "string", "minLength": 10, "title": "Uw zienswijze" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "tekst"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "tekst": {
+            "type": "string",
+            "minLength": 10,
+            "title": "Uw zienswijze"
+          }
+        }
+      }
     },
     "nl.vng.omgevingsvergunning.aanvraag.besloten": {
       "title": "Besluiten",
@@ -150,16 +480,64 @@
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
       "input": {
         "type": "object",
-        "required": ["uitkomst", "motivering"],
+        "required": [
+          "uitkomst",
+          "motivering"
+        ],
         "properties": {
-          "uitkomst": { "enum": ["verleend", "geweigerd"], "title": "Uitkomst" },
-          "motivering": { "type": "string", "title": "Motivering" },
-          "voorschriften": { "type": "array", "items": { "type": "string" }, "title": "Voorschriften" }
+          "uitkomst": {
+            "enum": [
+              "verleend",
+              "geweigerd"
+            ],
+            "title": "Uitkomst"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          },
+          "voorschriften": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Voorschriften"
+          }
         }
       }
     },
-    "nl.vng.omgevingsvergunning.aanvraag.buiten-behandeling": { "title": "Buiten behandeling laten", "module": "omgevingsvergunning", "rule": "actor('rol') = 'systeem'" },
-    "nl.vng.omgevingsvergunning.aanvraag.zienswijzetermijn-voorbij": { "title": "Zienswijzetermijn voorbij", "module": "omgevingsvergunning", "rule": "actor('rol') = 'systeem'" },
-    "nl.vng.omgevingsvergunning.aanvraag.ingetrokken": { "title": "Aanvraag intrekken", "module": "omgevingsvergunning", "rule": "aanvrager = actor()" }
-  }
+    "nl.vng.omgevingsvergunning.aanvraag.buiten-behandeling": {
+      "title": "Buiten behandeling laten",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.zienswijzetermijn-voorbij": {
+      "title": "Zienswijzetermijn voorbij",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "omgevingsvergunning",
+      "rule": "aanvrager = actor()"
+    }
+  },
+  "personas": [
+    {
+      "id": "https://id.example.nl/femke",
+      "label": "Femke (vergunningen)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "vergunningen"
+      }
+    },
+    {
+      "id": "https://id.example.nl/wim",
+      "label": "Wim (welstand)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "welstand"
+      }
+    }
+  ]
 }

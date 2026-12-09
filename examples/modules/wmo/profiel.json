@@ -3,28 +3,97 @@
   "version": "0.1.0",
   "title": "Wmo 2015: maatwerkvoorzieningen",
   "description": "Privacy staat voorop: de aanbieder ziet alleen de toewijzing, het KCC alleen de voortgang, nooit het onderzoeksverslag.",
+  "personas": [
+    {
+      "id": "https://id.example.nl/sara",
+      "label": "Sara (Wmo-consulent)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "wmo"
+      }
+    },
+    {
+      "id": "urn:aanbieder:thuiszorg-west:planner",
+      "label": "Thuiszorg West (aanbieder)",
+      "claims": {
+        "rol": "aanbieder",
+        "organisatie": "urn:agb:thuiszorg-west"
+      }
+    },
+    {
+      "id": "https://id.example.nl/karel",
+      "label": "Karel (inwoner)",
+      "claims": {
+        "rol": "inwoner"
+      }
+    }
+  ],
   "types": {
     "nl.vng.wmo.melding": {
       "title": "Wmo-melding (hulpvraag)",
-      "queryable": ["inwoner", "status", "consulent", "onderzoekTot", "beslisTot", "team"],
+      "queryable": [
+        "inwoner",
+        "status",
+        "consulent",
+        "onderzoekTot",
+        "beslisTot",
+        "team"
+      ],
       "schema": {
         "type": "object",
-        "required": ["inwoner", "status"],
+        "required": [
+          "inwoner",
+          "status"
+        ],
         "properties": {
-          "inwoner": { "type": "string" },
-          "hulpvraag": { "type": "string" },
-          "status": { "enum": ["onderzoek", "verslag-verstuurd", "aanvraag", "besloten", "ingetrokken"] },
-          "gemeld": { "type": "string" },
-          "onderzoekTot": { "type": "string" },
-          "persoonlijkPlan": { "type": "string" },
-          "gesprek": { "type": "string" },
-          "consulent": { "type": "string" },
-          "verslag": { "type": "string" },
-          "advies": { "type": "array" },
-          "aanvraagOp": { "type": "string" },
-          "beslisTot": { "type": "string" },
-          "besluit": { "type": "string" },
-          "team": { "type": "string" }
+          "inwoner": {
+            "type": "string"
+          },
+          "hulpvraag": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "onderzoek",
+              "verslag-verstuurd",
+              "aanvraag",
+              "besloten",
+              "ingetrokken"
+            ]
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "onderzoekTot": {
+            "type": "string"
+          },
+          "persoonlijkPlan": {
+            "type": "string"
+          },
+          "gesprek": {
+            "type": "string"
+          },
+          "consulent": {
+            "type": "string"
+          },
+          "verslag": {
+            "type": "string"
+          },
+          "advies": {
+            "type": "array"
+          },
+          "aanvraagOp": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "besluit": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          }
         }
       },
       "rules": {
@@ -34,22 +103,92 @@
         "mine": "inwoner = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')",
         "fields": [
-          { "when": "actor('rol') = 'kcc'", "show": ["status", "gemeld", "onderzoekTot", "gesprek", "beslisTot", "consulent"] }
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "status",
+              "gemeld",
+              "onderzoekTot",
+              "gesprek",
+              "beslisTot",
+              "consulent"
+            ]
+          }
         ]
       }
     },
     "nl.vng.wmo.toewijzing": {
       "title": "Toewijzing (zorg in natura of pgb)",
-      "queryable": ["zaak", "client", "aanbieder", "status", "product", "tot"],
-      "references": ["zaak"],
+      "queryable": [
+        "zaak",
+        "client",
+        "aanbieder",
+        "status",
+        "product",
+        "tot"
+      ],
+      "references": [
+        "zaak"
+      ],
       "schema": {
         "type": "object",
-        "required": ["zaak", "client", "product", "vorm", "van", "tot", "status"],
+        "required": [
+          "zaak",
+          "client",
+          "product",
+          "vorm",
+          "van",
+          "tot",
+          "status"
+        ],
         "properties": {
-          "zaak": { "type": "string" }, "client": { "type": "string" }, "aanbieder": { "type": "string" },
-          "product": { "type": "string" }, "omvang": { "type": "string" }, "vorm": { "enum": ["zin", "pgb"] },
-          "budget": { "type": "integer" }, "van": { "type": "string" }, "tot": { "type": "string" },
-          "status": { "enum": ["toegewezen", "gestart", "gestopt", "beeindigd"] }, "gestart": { "type": "string" }, "gestopt": { "type": "string" }, "reden": { "type": "string" }
+          "zaak": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string"
+          },
+          "aanbieder": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "omvang": {
+            "type": "string"
+          },
+          "vorm": {
+            "enum": [
+              "zin",
+              "pgb"
+            ]
+          },
+          "budget": {
+            "type": "integer"
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "toegewezen",
+              "gestart",
+              "gestopt",
+              "beeindigd"
+            ]
+          },
+          "gestart": {
+            "type": "string"
+          },
+          "gestopt": {
+            "type": "string"
+          },
+          "reden": {
+            "type": "string"
+          }
         }
       },
       "rules": {
@@ -58,23 +197,75 @@
         "write": "false",
         "mine": "client = actor()",
         "fields": [
-          { "when": "actor('rol') = 'aanbieder'", "show": ["client", "product", "omvang", "van", "tot", "status", "gestart", "gestopt", "aanbieder"] }
+          {
+            "when": "actor('rol') = 'aanbieder'",
+            "show": [
+              "client",
+              "product",
+              "omvang",
+              "van",
+              "tot",
+              "status",
+              "gestart",
+              "gestopt",
+              "aanbieder"
+            ]
+          }
         ]
       }
     },
     "nl.vng.wmo.besluit": {
       "title": "Beschikking Wmo",
-      "queryable": ["zaak", "voor", "uitkomst"],
-      "references": ["zaak"],
+      "queryable": [
+        "zaak",
+        "voor",
+        "uitkomst"
+      ],
+      "references": [
+        "zaak"
+      ],
       "schema": {
         "type": "object",
-        "required": ["zaak", "voor", "uitkomst", "datum"],
+        "required": [
+          "zaak",
+          "voor",
+          "uitkomst",
+          "datum"
+        ],
         "properties": {
-          "zaak": { "type": "string" }, "voor": { "type": "string" }, "uitkomst": { "enum": ["toegekend", "deels-toegekend", "afgewezen"] },
-          "producten": { "type": "array" }, "motivering": { "type": "string" }, "datum": { "type": "string" }, "rechtsmiddel": { "type": "string" }
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "uitkomst": {
+            "enum": [
+              "toegekend",
+              "deels-toegekend",
+              "afgewezen"
+            ]
+          },
+          "producten": {
+            "type": "array"
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          }
         }
       },
-      "rules": { "read": "voor = actor() OR actor('team') = 'wmo' OR actor('rol') = 'systeem'", "create": "false", "write": "false", "mine": "voor = actor()" }
+      "rules": {
+        "read": "voor = actor() OR actor('team') = 'wmo' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()"
+      }
     }
   },
   "actions": {
@@ -82,29 +273,92 @@
       "title": "Hulp vragen (Wmo-melding)",
       "module": "wmo",
       "rule": "actor('rol') IN ('inwoner', 'kcc')",
-      "input": { "type": "object", "required": ["hulpvraag"], "properties": { "hulpvraag": { "type": "string", "minLength": 5, "title": "Waar heeft u hulp bij nodig?" }, "namens": { "type": "string", "description": "KCC: voor wie" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "hulpvraag"
+        ],
+        "properties": {
+          "hulpvraag": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Waar heeft u hulp bij nodig?"
+          },
+          "namens": {
+            "type": "string",
+            "description": "KCC: voor wie"
+          }
+        }
+      }
     },
     "nl.vng.wmo.melding.persoonlijk-plan": {
       "title": "Persoonlijk plan sturen",
       "module": "wmo",
       "rule": "inwoner = actor()",
-      "input": { "type": "object", "required": ["plan"], "properties": { "plan": { "type": "string", "title": "Uw situatie en wat u zelf wilt" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "plan"
+        ],
+        "properties": {
+          "plan": {
+            "type": "string",
+            "title": "Uw situatie en wat u zelf wilt"
+          }
+        }
+      }
     },
     "nl.vng.wmo.melding.gesprek-gepland": {
       "title": "Keukentafelgesprek plannen",
       "module": "wmo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wmo'",
-      "input": { "type": "object", "required": ["op"], "properties": { "op": { "type": "string", "format": "date-time", "title": "Wanneer" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Wanneer"
+          }
+        }
+      }
     },
     "nl.vng.wmo.melding.onderzoek-afgerond": {
       "title": "Onderzoek afronden en verslag sturen",
       "module": "wmo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wmo'",
       "input": {
-        "type": "object", "required": ["verslag", "advies"],
+        "type": "object",
+        "required": [
+          "verslag",
+          "advies"
+        ],
         "properties": {
-          "verslag": { "type": "string", "title": "Verslag" },
-          "advies": { "type": "array", "title": "Geadviseerde ondersteuning", "items": { "type": "object", "required": ["product"], "properties": { "product": { "type": "string" }, "omvang": { "type": "string" } } } }
+          "verslag": {
+            "type": "string",
+            "title": "Verslag"
+          },
+          "advies": {
+            "type": "array",
+            "title": "Geadviseerde ondersteuning",
+            "items": {
+              "type": "object",
+              "required": [
+                "product"
+              ],
+              "properties": {
+                "product": {
+                  "type": "string"
+                },
+                "omvang": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -112,37 +366,128 @@
       "title": "Ondersteuning aanvragen",
       "module": "wmo",
       "rule": "inwoner = actor()",
-      "input": { "type": "object", "properties": { "toelichting": { "type": "string", "title": "Toelichting" } } }
+      "input": {
+        "type": "object",
+        "properties": {
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
+        }
+      }
     },
     "nl.vng.wmo.melding.besloten": {
       "title": "Beschikken",
       "module": "wmo",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wmo'",
       "input": {
-        "type": "object", "required": ["uitkomst", "motivering"],
+        "type": "object",
+        "required": [
+          "uitkomst",
+          "motivering"
+        ],
         "properties": {
-          "uitkomst": { "enum": ["toegekend", "deels-toegekend", "afgewezen"], "title": "Uitkomst" },
-          "motivering": { "type": "string", "title": "Motivering" },
+          "uitkomst": {
+            "enum": [
+              "toegekend",
+              "deels-toegekend",
+              "afgewezen"
+            ],
+            "title": "Uitkomst"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          },
           "producten": {
-            "type": "array", "title": "Toegekende ondersteuning",
-            "items": { "type": "object", "required": ["product", "vorm", "maanden"],
-              "properties": { "product": { "type": "string" }, "omvang": { "type": "string" }, "vorm": { "enum": ["zin", "pgb"] }, "aanbieder": { "type": "string" }, "budget": { "type": "integer" }, "maanden": { "type": "integer", "minimum": 1, "maximum": 60 } } }
+            "type": "array",
+            "title": "Toegekende ondersteuning",
+            "items": {
+              "type": "object",
+              "required": [
+                "product",
+                "vorm",
+                "maanden"
+              ],
+              "properties": {
+                "product": {
+                  "type": "string"
+                },
+                "omvang": {
+                  "type": "string"
+                },
+                "vorm": {
+                  "enum": [
+                    "zin",
+                    "pgb"
+                  ]
+                },
+                "aanbieder": {
+                  "type": "string"
+                },
+                "budget": {
+                  "type": "integer"
+                },
+                "maanden": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              }
+            }
           }
         }
       }
     },
-    "nl.vng.wmo.melding.ingetrokken": { "title": "Melding intrekken", "module": "wmo", "rule": "inwoner = actor()" },
+    "nl.vng.wmo.melding.ingetrokken": {
+      "title": "Melding intrekken",
+      "module": "wmo",
+      "rule": "inwoner = actor()"
+    },
     "nl.vng.wmo.toewijzing.gestart": {
       "title": "Zorg gestart (aanbieder)",
       "module": "wmo",
       "rule": "actor('rol') = 'aanbieder' AND aanbieder = actor('organisatie')",
-      "input": { "type": "object", "required": ["op"], "properties": { "op": { "type": "string", "format": "date", "title": "Startdatum" } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdatum"
+          }
+        }
+      }
     },
     "nl.vng.wmo.toewijzing.gestopt": {
       "title": "Zorg gestopt (aanbieder)",
       "module": "wmo",
       "rule": "actor('rol') = 'aanbieder' AND aanbieder = actor('organisatie')",
-      "input": { "type": "object", "required": ["op", "reden"], "properties": { "op": { "type": "string", "format": "date" }, "reden": { "enum": ["doel-bereikt", "verhuisd", "overleden", "andere-aanbieder", "anders"] } } }
+      "input": {
+        "type": "object",
+        "required": [
+          "op",
+          "reden"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "format": "date"
+          },
+          "reden": {
+            "enum": [
+              "doel-bereikt",
+              "verhuisd",
+              "overleden",
+              "andere-aanbieder",
+              "anders"
+            ]
+          }
+        }
+      }
     }
   }
 }
