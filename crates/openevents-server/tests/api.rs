@@ -766,6 +766,31 @@ async fn tickets_keep_tokens_out_of_urls() {
 }
 
 #[tokio::test]
+async fn stream_ends_with_the_credential() {
+    let app = app();
+    let token = jsonwebtoken::encode(
+        &jsonwebtoken::Header::default(),
+        &json!({"sub": SUZANNE_ID, "exp": chrono::Utc::now().timestamp() + 2}),
+        &jsonwebtoken::EncodingKey::from_secret(b"test-secret"),
+    )
+    .unwrap();
+    let (status, b, _) = call(&app, "POST", "/events/tickets", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let path = format!("/events?ticket={}", b["ticket"].as_str().unwrap());
+    let req = Request::builder()
+        .uri(path)
+        .header("accept", "text/event-stream")
+        .body(Body::empty())
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    tokio::time::timeout(Duration::from_secs(5), res.into_body().collect())
+        .await
+        .expect("idle stream should close at expiry")
+        .unwrap();
+}
+
+#[tokio::test]
 async fn jwt_tokens_work() {
     let app = app();
     install(&app).await;

@@ -314,6 +314,14 @@ pub fn parse_api_tokens(s: &str) -> HashMap<String, Actor> {
         .collect()
 }
 
+/// Lifetime inherited from the verified credential, also when a browser uses
+/// a one-use ticket. Configured fixed tokens have no exp claim.
+pub fn remaining_lifetime(actor: &Actor) -> Option<Duration> {
+    let expiry = Duration::from_secs(actor.claims.get("exp")?.as_u64()?);
+    let elapsed = std::time::SystemTime::UNIX_EPOCH.elapsed().ok()?;
+    Some(expiry.saturating_sub(elapsed))
+}
+
 pub const TICKET_TTL: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
@@ -332,6 +340,7 @@ impl Tickets {
     /// A ticket can be used once.
     pub fn redeem(&self, ticket: &str) -> Option<Actor> {
         let (_, (actor, issued)) = self.map.remove(ticket)?;
-        (issued.elapsed() < TICKET_TTL).then_some(actor)
+        (issued.elapsed() < TICKET_TTL && remaining_lifetime(&actor) != Some(Duration::ZERO))
+            .then_some(actor)
     }
 }
