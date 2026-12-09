@@ -298,6 +298,9 @@ pub fn parse_api_tokens(s: &str) -> HashMap<String, Actor> {
     s.split(';')
         .filter_map(|e| {
             let (t, rest) = e.trim().split_once('=')?;
+            if t.trim().is_empty() {
+                return None;
+            }
             let (id, claims) = parse_actor(rest)?;
             Some((
                 t.to_string(),

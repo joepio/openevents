@@ -25,7 +25,9 @@ fn app(upstream: Option<Upstream>) -> Router {
     let auth = AuthConfig {
         dev_auth: true,
         admins: vec!["urn:systeem:kiss".into()],
-        api_tokens: Arc::new(parse_api_tokens("kiss-token=urn:systeem:kiss|rol=kcc")),
+        api_tokens: Arc::new(parse_api_tokens(
+            "kiss-token=urn:systeem:kiss|rol=kcc;other-token=urn:ander",
+        )),
         ..Default::default()
     };
     router(AppState {
@@ -250,9 +252,22 @@ async fn mode_ertussen_passes_on_and_records() {
     let app = app(Some(Upstream {
         base: format!("http://{addr}/klantinteracties/api/v1"),
         token: "ok-secret".into(),
+        trusted_actors: vec!["urn:systeem:kiss".into()],
         client: reqwest::Client::new(),
     }));
     install(&app).await;
+
+    for caller in ["Token other-token", "Bearer dev:urn:systeem:kiss"] {
+        for (method, path) in [
+            ("GET", "partijen"),
+            ("GET", "partijen/11111111-1111-1111-1111-111111111111"),
+            ("POST", "partijen"),
+            ("PATCH", "partijen/11111111-1111-1111-1111-111111111111"),
+        ] {
+            let (s, _) = call(&app, method, &format!("{BASE}/{path}"), caller, None).await;
+            assert_eq!(s, StatusCode::FORBIDDEN);
+        }
+    }
 
     // Passed on with Open Klant's own token; the answer is Open Klant's.
     let (s, v) = call(

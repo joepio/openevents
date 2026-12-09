@@ -1651,6 +1651,17 @@ async fn read_only_personas_may_look_not_write() {
     )
     .await;
     assert_eq!(s, StatusCode::FORBIDDEN, "a dev admin may not write either");
+    let (s, _, _) = call(&app, "POST", "/modules/wekkers", Some(ADMIN), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "a timer tick is a write");
+    let (s, _, _) = call(
+        &app,
+        "POST",
+        "/modules/wekkers",
+        Some(&jwt("urn:admin")),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
     let (s, _, _) = call(
         &app,
         "PUT",

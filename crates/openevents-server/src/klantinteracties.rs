@@ -34,6 +34,8 @@ pub struct Upstream {
     /// Up to and including `/api/v1`.
     pub base: String,
     pub token: String,
+    /// Explicitly trusted service accounts with the full authority of this upstream token.
+    pub trusted_actors: Vec<String>,
     pub client: reqwest::Client,
 }
 
@@ -51,7 +53,17 @@ impl Upstream {
         Some(Upstream {
             base,
             token: std::env::var("OPENEVENTS_KLANTINTERACTIES_UPSTREAM_TOKEN").unwrap_or_default(),
-            client: reqwest::Client::new(),
+            trusted_actors: std::env::var("OPENEVENTS_KLANTINTERACTIES_UPSTREAM_ACTORS")
+                .unwrap_or_default()
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            client: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .expect("Open Klant client"),
         })
     }
 }
@@ -789,6 +801,22 @@ fn expand_param(q: &[(String, String)]) -> Vec<String> {
 
 // ---------- mode ertussen ----------
 
+/// Proxy responses are not filtered by local profile rules. Only explicitly
+/// delegated fixed-token systems may use the shared upstream identity.
+fn delegated(state: &AppState, headers: &HeaderMap, actor: &Actor) -> bool {
+    let Some(up) = &state.klantinteracties else {
+        return false;
+    };
+    let token = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Token "))
+        .map(str::trim);
+    token
+        .and_then(|t| state.auth.api_tokens.get(t))
+        .is_some_and(|a| a.id == actor.id && up.trusted_actors.contains(&a.id))
+}
+
 async fn forward(
     state: &AppState,
     method: Method,
@@ -979,6 +1007,9 @@ async fn list(
         Err(e) => return e,
     };
     if state.klantinteracties.is_some() {
+        if !delegated(&state, &headers, &actor) {
+            return error_response(RegisterError::Forbidden);
+        }
         return match forward(&state, Method::GET, &path, &query_string(&q), None).await {
             Ok((status, v)) => {
                 if status.is_success() {
@@ -1099,6 +1130,12 @@ async fn read(
         Err(e) => return e,
     };
     if state.klantinteracties.is_some() {
+        if !delegated(&state, &headers, &actor) {
+            return error_response(RegisterError::Forbidden);
+        }
+        let Ok(uuid) = uuid::Uuid::parse_str(&uuid) else {
+            return not_found();
+        };
         return match forward(
             &state,
             Method::GET,
@@ -1143,6 +1180,9 @@ async fn create(
         Err(e) => return e,
     };
     if state.klantinteracties.is_some() {
+        if !delegated(&state, &headers, &actor) {
+            return error_response(RegisterError::Forbidden);
+        }
         return match forward(&state, Method::POST, &path, "", Some(body)).await {
             Ok((status, v)) => {
                 if status.is_success() {
@@ -1201,6 +1241,12 @@ async fn update(
         Err(e) => return e,
     };
     if state.klantinteracties.is_some() {
+        if !delegated(&state, &headers, &actor) {
+            return error_response(RegisterError::Forbidden);
+        }
+        let Ok(uuid) = uuid::Uuid::parse_str(&uuid) else {
+            return not_found();
+        };
         return match forward(&state, method, &format!("{path}/{uuid}"), "", Some(body)).await {
             Ok((status, v)) => {
                 if status.is_success() {
