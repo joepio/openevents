@@ -766,6 +766,31 @@ async fn tickets_keep_tokens_out_of_urls() {
 }
 
 #[tokio::test]
+async fn stream_ends_with_the_credential() {
+    let app = app();
+    let token = jsonwebtoken::encode(
+        &jsonwebtoken::Header::default(),
+        &json!({"sub": SUZANNE_ID, "exp": chrono::Utc::now().timestamp() + 2}),
+        &jsonwebtoken::EncodingKey::from_secret(b"test-secret"),
+    )
+    .unwrap();
+    let (status, b, _) = call(&app, "POST", "/events/tickets", Some(&token), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let path = format!("/events?ticket={}", b["ticket"].as_str().unwrap());
+    let req = Request::builder()
+        .uri(path)
+        .header("accept", "text/event-stream")
+        .body(Body::empty())
+        .unwrap();
+    let res = app.oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    tokio::time::timeout(Duration::from_secs(5), res.into_body().collect())
+        .await
+        .expect("idle stream should close at expiry")
+        .unwrap();
+}
+
+#[tokio::test]
 async fn jwt_tokens_work() {
     let app = app();
     install(&app).await;
@@ -1651,6 +1676,17 @@ async fn read_only_personas_may_look_not_write() {
     )
     .await;
     assert_eq!(s, StatusCode::FORBIDDEN, "a dev admin may not write either");
+    let (s, _, _) = call(&app, "POST", "/modules/wekkers", Some(ADMIN), None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN, "a timer tick is a write");
+    let (s, _, _) = call(
+        &app,
+        "POST",
+        "/modules/wekkers",
+        Some(&jwt("urn:admin")),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
     let (s, _, _) = call(
         &app,
         "PUT",
@@ -1786,6 +1822,33 @@ async fn include_and_paths_through_references() {
     )
     .await;
     assert_eq!(b["results"].as_array().unwrap().len(), 0, "{b}");
+    // A readable resource is not a visible relationship unless the profile
+    // also includes the linking field in this reader's projection.
+    let mut p = profile("gesprekken");
+    p["types"]["nl.vng.gesprekken.bijdrage"]["rules"]["fields"] =
+        json!([{"when":"actor('team') = 'wmo'", "show":["leveringsmoment"]}]);
+    let (s, _, _) = call(
+        &app,
+        "PUT",
+        "/profiles/nl.vng.gesprekken",
+        Some(ADMIN),
+        Some(p),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(MERVE),
+        Some(json!({
+            "type":"nl.vng.gesprekken.gesprek",
+            "include":[{"type":"nl.vng.gesprekken.bijdrage", "via":"gesprek", "as":"bijdragen"}]
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert_eq!(b["results"][0]["_included"]["bijdragen"], json!([]));
     // Bad includes are refused.
     let (s, _, _) = call(
         &app,

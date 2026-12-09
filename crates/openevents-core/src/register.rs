@@ -1520,22 +1520,33 @@ impl Register {
         rep: &Value,
         includes: &[(String, &Include)],
     ) -> Result<Value, RegisterError> {
-        let show = |r: &SubjectRecord, fields: &Option<Vec<String>>| -> Option<Value> {
-            let ps = self.profiles.read().unwrap();
-            let (p, n) = ps.subject_type(&r.type_name)?;
-            let ty = &p.types[n];
-            let refs = self.rule_refs(None);
-            if r.deleted || !readable_by(ty, r, actor, &refs) {
-                return None;
-            }
-            let mut v = r.representation_with(visible_fields(ty, &r.state, actor, &refs));
-            if let Some(f) = fields {
-                let meta = v["_meta"].clone();
-                v = pick_fields(&v, f);
-                v["_meta"] = meta;
-            }
-            Some(v)
-        };
+        let show =
+            |r: &SubjectRecord, fields: &Option<Vec<String>>, via: Option<&str>| -> Option<Value> {
+                let ps = self.profiles.read().unwrap();
+                let (p, n) = ps.subject_type(&r.type_name)?;
+                let ty = &p.types[n];
+                let refs = self.rule_refs(None);
+                if r.deleted || !readable_by(ty, r, actor, &refs) {
+                    return None;
+                }
+                let mut v = r.representation_with(visible_fields(ty, &r.state, actor, &refs));
+                // The index is not permission to disclose the relationship. Match
+                // against the caller's projection, before narrowing to requested fields.
+                if let Some(field) = via {
+                    if !cql2::lookup(&v, field)
+                        .into_iter()
+                        .any(|value| value.as_str() == Some(subject))
+                    {
+                        return None;
+                    }
+                }
+                if let Some(f) = fields {
+                    let meta = v["_meta"].clone();
+                    v = pick_fields(&v, f);
+                    v["_meta"] = meta;
+                }
+                Some(v)
+            };
         let mut out = json!({});
         for (name, inc) in includes {
             if let Some(r) = &inc.reference {
@@ -1544,7 +1555,7 @@ impl Register {
                 for target in cql2::lookup(rep, r).into_iter().filter_map(|v| v.as_str()) {
                     if let Some(v) = self
                         .load_record(target)?
-                        .and_then(|t| show(&t, &inc.fields))
+                        .and_then(|t| show(&t, &inc.fields, None))
                     {
                         found.push(v);
                     }
@@ -1574,7 +1585,7 @@ impl Register {
                 let limit = inc.limit.unwrap_or(20).clamp(1, MAX_PAGE);
                 let list: Vec<Value> = recs
                     .iter()
-                    .filter_map(|r| show(r, &inc.fields))
+                    .filter_map(|r| show(r, &inc.fields, Some(via)))
                     .take(limit)
                     .collect();
                 out[name] = Value::Array(list);

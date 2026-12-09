@@ -33,7 +33,14 @@ KISS stuurt `Authorization: Token <token>`. Zulke vaste tokens staan in
 OPENEVENTS_API_TOKENS="kiss-geheim=urn:systeem:kiss|rol=kcc"
 ```
 
-De regels van het profiel bepalen wat die actor mag (hier: rol `kcc` of `systeem`).
+In de stand **zelf** bepalen de profielregels wat de actor mag. In de stand
+**ertussen** is het antwoord rechtstreeks dat van Open Klant, zonder lokaal
+rij- of veldfilter. Geef daarom alleen vertrouwde systeemaccounts met een vast
+API-token expliciet toegang, bijvoorbeeld
+`OPENEVENTS_KLANTINTERACTIES_UPSTREAM_ACTORS=urn:systeem:kiss`. Deze accounts
+krijgen de volledige bevoegdheid van het ingestelde upstream-token; een lege
+lijst geeft niemand doorgeeftoegang. Ook bij een upgrade is deze instelling nodig.
+De afzonderlijke beheerimport blijft voor beheerders.
 
 ## Wat er is
 

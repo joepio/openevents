@@ -24,6 +24,19 @@ async fn fake_open_zaak(
     fetches: Arc<AtomicUsize>,
     afgesloten: Arc<std::sync::atomic::AtomicBool>,
 ) -> String {
+    fake_with_roles(
+        fetches,
+        afgesloten,
+        Arc::new(std::sync::atomic::AtomicBool::new(true)),
+    )
+    .await
+}
+
+async fn fake_with_roles(
+    fetches: Arc<AtomicUsize>,
+    afgesloten: Arc<std::sync::atomic::AtomicBool>,
+    initiator: Arc<std::sync::atomic::AtomicBool>,
+) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let b = base.clone();
@@ -33,6 +46,7 @@ async fn fake_open_zaak(
             "/zaken/api/v1/{resource}",
             get(move |Path(resource): Path<String>| {
                 let b = bl.clone();
+                let active = initiator.load(Ordering::SeqCst);
                 async move {
                     // Lists for the import: paginated (zaken, statussen, rollen) or a plain array.
                     let one = |r: &str, id: &str| resource_body(&b, r, id, false).unwrap();
@@ -43,10 +57,12 @@ async fn fake_open_zaak(
                         "statussen" => {
                             json!({ "count": 1, "next": null, "results": [one("statussen", "s1")] })
                         }
-                        "rollen" => {
+                        "rollen" if active => {
                             json!({ "count": 1, "next": null, "results": [one("rollen", "r1")] })
                         }
-                        "resultaten" => json!({ "count": 0, "next": null, "results": [] }),
+                        "rollen" | "resultaten" => {
+                            json!({ "count": 0, "next": null, "results": [] })
+                        }
                         _ => json!([]),
                     })
                 }
@@ -113,7 +129,7 @@ fn resource_body(b: &str, resource: &str, id: &str, afgesloten: bool) -> Option<
     })
 }
 
-fn app(register: Arc<Register>) -> Router {
+fn app(register: Arc<Register>, base: &str) -> Router {
     router(AppState {
         register,
         auth: AuthConfig {
@@ -132,7 +148,7 @@ fn app(register: Arc<Register>) -> Router {
             zgw_client_id: Some("openevents".into()),
             zgw_secret: Some("zgw-secret".into()),
             actor: "urn:openevents:notificaties".into(),
-            client: reqwest::Client::new(),
+            resource_origins: openevents_server::notificaties::ResourceOrigins::from_roots([base]),
             import_zaken: None,
             pseudonym: None,
             subscribe: None,
@@ -180,9 +196,10 @@ fn notificatie(base: &str, resource: &str, path: &str, actie: &str) -> Value {
 async fn notificaties_become_a_zaakspiegel() {
     let fetches = Arc::new(AtomicUsize::new(0));
     let afgesloten = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let base = fake_open_zaak(fetches.clone(), afgesloten.clone()).await;
+    let initiator = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let base = fake_with_roles(fetches.clone(), afgesloten.clone(), initiator.clone()).await;
     let register = Arc::new(Register::open(Arc::new(MemoryStore::new())).unwrap());
-    let app = app(register);
+    let app = app(register, &base);
     let profile: Value =
         serde_json::from_str(include_str!("../../../examples/profiles/zgw-zaken.json")).unwrap();
     let (s, b) = call(
@@ -377,6 +394,20 @@ async fn notificaties_become_a_zaakspiegel() {
     )
     .await;
     assert_eq!(s, StatusCode::NOT_FOUND);
+    // Once the source removes the role, the access projection follows it.
+    initiator.store(false, Ordering::SeqCst);
+    let removed = notificatie(&base, "rol", "rollen/r1", "destroy");
+    let (s, r) = call(&app, "POST", "/notificaties", AUTH, Some(removed)).await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{r}");
+    let (s, _) = call(
+        &app,
+        "GET",
+        &format!("/subjects/{zaak}"),
+        "Bearer dev:https://id.example.nl/priya|rol=inwoner|bsn=999993653",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
 }
 
 /// OpenEvents subscribes itself, once, and again after Open Notificaties was reset.
@@ -407,7 +438,9 @@ async fn subscribes_itself_at_open_notificaties() {
         zgw_client_id: Some("openevents".into()),
         zgw_secret: Some("zgw-secret".into()),
         actor: "urn:openevents:notificaties".into(),
-        client: reqwest::Client::new(),
+        resource_origins: openevents_server::notificaties::ResourceOrigins::from_roots([
+            base.as_str()
+        ]),
         import_zaken: None,
         pseudonym: None,
         subscribe: Some(openevents_server::notificaties::Subscribe {
@@ -433,7 +466,7 @@ async fn import_mirrors_zaken_from_before_the_abonnement() {
     let fetches = Arc::new(AtomicUsize::new(0));
     let base = fake_open_zaak(fetches, Arc::new(std::sync::atomic::AtomicBool::new(false))).await;
     let register = Arc::new(Register::open(Arc::new(MemoryStore::new())).unwrap());
-    let app = app(register.clone());
+    let app = app(register.clone(), &base);
     let profile: Value =
         serde_json::from_str(include_str!("../../../examples/profiles/zgw-zaken.json")).unwrap();
     let (s, b) = call(
@@ -450,7 +483,9 @@ async fn import_mirrors_zaken_from_before_the_abonnement() {
         zgw_client_id: Some("openevents".into()),
         zgw_secret: Some("zgw-secret".into()),
         actor: "urn:openevents:notificaties".into(),
-        client: reqwest::Client::new(),
+        resource_origins: openevents_server::notificaties::ResourceOrigins::from_roots([
+            base.as_str()
+        ]),
         import_zaken: None,
         pseudonym: None,
         subscribe: None,
@@ -525,7 +560,9 @@ async fn bsn_is_stored_as_a_pseudonym() {
         zgw_client_id: Some("openevents".into()),
         zgw_secret: Some("zgw-secret".into()),
         actor: "urn:openevents:notificaties".into(),
-        client: reqwest::Client::new(),
+        resource_origins: openevents_server::notificaties::ResourceOrigins::from_roots([
+            base.as_str()
+        ]),
         import_zaken: None,
         pseudonym: p(),
         subscribe: None,
@@ -596,13 +633,13 @@ async fn two_zaakregisters_side_by_side() {
     let oz = fake_open_zaak(Arc::new(AtomicUsize::new(0)), flag()).await;
     let og = fake_open_zaak(Arc::new(AtomicUsize::new(0)), flag()).await;
     let register = Arc::new(Register::open(Arc::new(MemoryStore::new())).unwrap());
-    let source = |auth: &str, actor: &str| {
+    let source = |auth: &str, actor: &str, base: &str| {
         Arc::new(NotificatiesConfig {
             auth: auth.into(),
             zgw_client_id: Some("openevents".into()),
             zgw_secret: Some("zgw-secret".into()),
             actor: actor.into(),
-            client: reqwest::Client::new(),
+            resource_origins: openevents_server::notificaties::ResourceOrigins::from_roots([base]),
             import_zaken: None,
             pseudonym: None,
             subscribe: None,
@@ -617,7 +654,10 @@ async fn two_zaakregisters_side_by_side() {
         },
         tickets: Arc::new(Tickets::default()),
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
-        notificaties: vec![source("Bearer oz", "urn:oz"), source("Bearer og", "urn:og")],
+        notificaties: vec![
+            source("Bearer oz", "urn:oz", &oz),
+            source("Bearer og", "urn:og", &og),
+        ],
         klantinteracties: None,
         modules: None,
     });

@@ -50,7 +50,8 @@ pub struct NotificatiesConfig {
     pub zgw_client_id: Option<String>,
     pub zgw_secret: Option<String>,
     pub actor: String,
-    pub client: reqwest::Client,
+    /// Only endpoints belonging to the configured source may be referenced by incoming data.
+    pub resource_origins: ResourceOrigins,
     /// Zaken API root for the one-time import at startup.
     pub import_zaken: Option<String>,
     /// BSN's in fetched resources become pseudonyms (see `pseudonym`).
@@ -58,6 +59,48 @@ pub struct NotificatiesConfig {
     /// Self-subscription: Notificaties API root, kanalen, and our callback URL.
     pub subscribe: Option<Subscribe>,
 }
+
+/// Exact scheme/host/effective-port match; no hosts are trusted by default.
+#[derive(Clone, Default)]
+pub struct ResourceOrigins(Vec<String>);
+
+impl ResourceOrigins {
+    pub fn from_roots<'a>(roots: impl IntoIterator<Item = &'a str>) -> Self {
+        Self(
+            roots
+                .into_iter()
+                .filter_map(|s| Self::parse_http(s.trim()))
+                .map(|u| u.origin().ascii_serialization())
+                .collect(),
+        )
+    }
+
+    fn parse_http(s: &str) -> Option<reqwest::Url> {
+        let u = reqwest::Url::parse(s).ok()?;
+        (matches!(u.scheme(), "http" | "https")
+            && u.has_host()
+            && u.username().is_empty()
+            && u.password().is_none()
+            && u.fragment().is_none())
+        .then_some(u)
+    }
+
+    fn require(&self, raw: &str) -> Result<reqwest::Url, String> {
+        Self::parse_http(raw)
+            .filter(|u| self.0.contains(&u.origin().ascii_serialization()))
+            .ok_or_else(|| "resource URL does not belong to a configured ZGW origin".into())
+    }
+}
+
+// Redirects must not cause another origin to be contacted. Subscription requests
+// may carry both a system credential and a callback credential.
+static CLIENT: std::sync::LazyLock<reqwest::Client> = std::sync::LazyLock::new(|| {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("http client")
+});
 
 #[derive(Clone)]
 pub struct Subscribe {
@@ -94,6 +137,14 @@ impl NotificatiesConfig {
     fn from_env_prefixed(prefix: &str) -> Option<Self> {
         let env = |k: &str| std::env::var(k).ok().filter(|s| !s.is_empty());
         let src = |k: &str| env(&format!("OPENEVENTS_{prefix}{k}"));
+        let import_zaken = src("IMPORT_ZAKEN").map(|u| u.trim_end_matches('/').to_string());
+        let origins = src("ZGW_RESOURCE_ORIGINS").unwrap_or_default();
+        let resource_origins = ResourceOrigins::from_roots(
+            import_zaken
+                .as_deref()
+                .into_iter()
+                .chain(origins.split(',').filter(|s| !s.trim().is_empty())),
+        );
         Some(NotificatiesConfig {
             auth: src("NOTIFICATIES_AUTH")?,
             zgw_client_id: src("ZGW_CLIENT_ID"),
@@ -101,12 +152,9 @@ impl NotificatiesConfig {
             actor: src("NOTIFICATIES_ACTOR")
                 .or_else(|| env("OPENEVENTS_NOTIFICATIES_ACTOR"))
                 .unwrap_or_else(|| "urn:openevents:notificaties".into()),
-            client: reqwest::Client::builder()
-                .timeout(Duration::from_secs(15))
-                .build()
-                .expect("http client"),
+            resource_origins,
             pseudonym: crate::pseudonym::Pseudonym::from_env().map(std::sync::Arc::new),
-            import_zaken: src("IMPORT_ZAKEN").map(|u| u.trim_end_matches('/').to_string()),
+            import_zaken,
             subscribe: match (src("NOTIFICATIES_API"), env("OPENEVENTS_PUBLIC_URL")) {
                 (Some(api), Some(public)) => Some(Subscribe {
                     api: api.trim_end_matches('/').to_string(),
@@ -131,8 +179,7 @@ impl NotificatiesConfig {
         let token = self
             .zgw_token()
             .ok_or("no OPENEVENTS_ZGW_CLIENT_ID/SECRET")?;
-        let list: Value = self
-            .client
+        let list: Value = CLIENT
             .get(format!("{}/abonnement", sub.api))
             .bearer_auth(&token)
             .send()
@@ -159,8 +206,7 @@ impl NotificatiesConfig {
             "auth": self.auth,
             "kanalen": sub.kanalen.iter().map(|k| json!({ "naam": k, "filters": {} })).collect::<Vec<_>>(),
         });
-        let res = self
-            .client
+        let res = CLIENT
             .post(format!("{}/abonnement", sub.api))
             .bearer_auth(&token)
             .json(&body)
@@ -258,8 +304,28 @@ impl NotificatiesConfig {
         Ok(v)
     }
 
+    // This field is owned by the mirror, not by a case representation.
+    async fn fetch_record(&self, url: &str, kind: &str) -> Result<Value, String> {
+        let mut v = self.fetch(url).await?;
+        if kind == "zaak" {
+            v.as_object_mut()
+                .ok_or("expected a zaak object")?
+                .remove("initiatorBsn");
+        }
+        Ok(v)
+    }
+
+    async fn initiators(&self, zaak: &str) -> Result<Value, String> {
+        let u = self.resource_origins.require(zaak.trim_end_matches('/'))?;
+        let mut rollen = u.join("../rollen").map_err(|e| e.to_string())?;
+        rollen.query_pairs_mut().append_pair("zaak", zaak);
+        let roles = list_all(self, rollen.as_str()).await?;
+        Ok(initiator_ids(zaak, &roles))
+    }
+
     async fn fetch_raw(&self, url: &str) -> Result<Value, String> {
-        let mut req = self.client.get(url).header("Accept-Crs", "EPSG:4326");
+        let destination = self.resource_origins.require(url)?;
+        let mut req = CLIENT.get(destination).header("Accept-Crs", "EPSG:4326");
         if let Some(t) = self.zgw_token() {
             req = req.bearer_auth(t);
         }
@@ -330,6 +396,16 @@ fn hoofdresource(kanaal: &str) -> Option<&'static str> {
     }
 }
 
+fn initiator_ids(zaak: &str, roles: &[Value]) -> Value {
+    let ids: std::collections::BTreeSet<&str> = roles
+        .iter()
+        .filter(|r| r["zaak"].as_str() == Some(zaak) && r["omschrijvingGeneriek"] == "initiator")
+        .filter_map(|r| r["betrokkeneIdentificatie"]["inpBsn"].as_str())
+        .filter(|id| !id.is_empty())
+        .collect();
+    json!(ids)
+}
+
 fn event_id(parts: &[&str]) -> String {
     uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, parts.join("|").as_bytes()).to_string()
 }
@@ -355,6 +431,9 @@ pub async fn handle(
     if !register.knows_action(&kind(&actie)) {
         return Ok(Outcome::Ignored(format!("no profile for {}", kind(&actie))));
     }
+    // Also check destroy/no-op notifications, which need not perform a fetch.
+    cfg.resource_origins.require(&n.hoofd_object)?;
+    cfg.resource_origins.require(&n.resource_url)?;
     let reader = Actor {
         id: cfg.actor.clone(),
         claims: json!({}),
@@ -383,7 +462,7 @@ pub async fn handle(
                 n.hoofd_object
             ));
         }
-        let zaak = cfg.fetch(&n.hoofd_object).await?;
+        let zaak = cfg.fetch_record(&n.hoofd_object, hoofd).await?;
         let mirror = json!({
             "specversion": "1.0",
             "id": event_id(&[&n.hoofd_object, "spiegel"]),
@@ -417,7 +496,7 @@ pub async fn handle(
         (_, None) => {
             // A create, or a change to something we missed: mirror it whole.
             actie = "create".into();
-            new_resource = cfg.fetch(&n.resource_url).await?;
+            new_resource = cfg.fetch_record(&n.resource_url, &n.resource).await?;
             cfg.enrich(&n.resource, &mut new_resource).await;
             commits.push(json!({
                 "resourceId": n.resource_url,
@@ -426,7 +505,7 @@ pub async fn handle(
             }));
         }
         (_, Some(old)) => {
-            new_resource = cfg.fetch(&n.resource_url).await?;
+            new_resource = cfg.fetch_record(&n.resource_url, &n.resource).await?;
             cfg.enrich(&n.resource, &mut new_resource).await;
             if let Some(patch) = merge_patch(old, &new_resource) {
                 commits.push(json!({ "resourceId": n.resource_url, "patch": patch }));
@@ -437,37 +516,36 @@ pub async fn handle(
     // A subresource also changes the zaak (Open Zaak sets `status`, `resultaat`, ...).
     // An initiator's BSN is copied onto the zaak, so the zaak's read rule can use it.
     if !is_hoofd {
-        let old = mirrored(register, &reader, &n.hoofd_object);
+        // Save the head together with the old projection. Concurrent source
+        // notifications must not replace a more recent role snapshot.
+        let old = register
+            .get_subject(&reader, &n.hoofd_object)
+            .ok()
+            .and_then(|mut v| {
+                let meta = v.as_object_mut()?.remove("_meta")?;
+                Some((v, meta["head"].as_str()?.to_owned()))
+            });
         let fetched = match &old {
             None => None,
-            Some(_) => match cfg.fetch(&n.hoofd_object).await {
+            Some(_) => match cfg
+                .fetch_record(&n.hoofd_object, hoofdresource(&n.kanaal).unwrap_or(""))
+                .await
+            {
                 Ok(z) => Some(z),
                 // The zaak is being deleted at the source; its own destroy follows.
                 Err(e) if actie == "destroy" && e.contains("404") => None,
                 Err(e) => return Err(e),
             },
         };
-        if let (Some(old_zaak), Some(mut zaak)) = (old, fetched) {
-            let bsn = new_resource["betrokkeneIdentificatie"]["inpBsn"].as_str();
-            if n.resource == "rol"
-                && new_resource["omschrijvingGeneriek"] == "initiator"
-                && bsn.is_some()
-            {
-                let mut list: Vec<Value> = old_zaak["initiatorBsn"]
-                    .as_array()
-                    .cloned()
-                    .unwrap_or_default();
-                if !list.iter().any(|b| b.as_str() == bsn) {
-                    list.push(json!(bsn));
-                }
-                zaak["initiatorBsn"] = Value::Array(list);
+        if let (Some((old_zaak, previous_head)), Some(mut zaak)) = (old, fetched) {
+            // Access follows the complete current set, including removals and
+            // identities that still hold another live initiator role.
+            if n.resource == "rol" && n.kanaal == "zaken" {
+                zaak["initiatorBsn"] = cfg.initiators(&n.hoofd_object).await?;
             }
-            // Keep what the adapter added (initiatorBsn above), and give the zaak the
-            // name of its current status, so a portal does not have to look it up.
-            for k in ["initiatorBsn", "statusOmschrijving"] {
-                if zaak.get(k).is_none() && !old_zaak[k].is_null() {
-                    zaak[k] = old_zaak[k].clone();
-                }
+            if zaak.get("statusOmschrijving").is_none() && !old_zaak["statusOmschrijving"].is_null()
+            {
+                zaak["statusOmschrijving"] = old_zaak["statusOmschrijving"].clone();
             }
             if n.resource == "status" && zaak["status"] == n.resource_url {
                 if let Some(o) = new_resource["statustypeOmschrijving"].as_str() {
@@ -475,7 +553,7 @@ pub async fn handle(
                 }
             }
             if let Some(patch) = merge_patch(&old_zaak, &zaak) {
-                commits.push(json!({ "resourceId": n.hoofd_object, "patch": patch }));
+                commits.push(json!({ "resourceId": n.hoofd_object, "previousCommit": previous_head, "patch": patch }));
             }
         }
     }
@@ -513,13 +591,19 @@ async fn list_all(cfg: &NotificatiesConfig, url: &str) -> Result<Vec<Value>, Str
         match page {
             Value::Array(a) => out.extend(a),
             p => {
-                out.extend(p["results"].as_array().cloned().unwrap_or_default());
+                out.extend(
+                    p["results"]
+                        .as_array()
+                        .ok_or("expected paginated ZGW results")?
+                        .iter()
+                        .cloned(),
+                );
                 next = p["next"].as_str().map(String::from);
             }
         }
         pages += 1;
-        if pages >= 200 {
-            break;
+        if pages >= 200 && next.is_some() {
+            return Err("ZGW pagination limit exceeded; result incomplete".into());
         }
     }
     Ok(out)
@@ -623,4 +707,44 @@ pub(crate) fn urlencoding(s: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod origin_tests {
+    use super::ResourceOrigins;
+
+    #[test]
+    fn resources_are_bound_to_the_source_origin() {
+        let roots = ResourceOrigins::from_roots(["https://zaken.example/api"]);
+        assert!(roots
+            .require("https://zaken.example:443/api/items/1")
+            .is_ok());
+        for distinct_origin in [
+            "https://catalogus.example/item",
+            "http://zaken.example/item",
+            "https://zaken.example:8443/item",
+        ] {
+            assert!(roots.require(distinct_origin).is_err());
+        }
+        assert!(ResourceOrigins::default()
+            .require("https://zaken.example/item")
+            .is_err());
+    }
+}
+
+#[cfg(test)]
+mod role_projection_tests {
+    use super::*;
+    #[test]
+    fn current_initiators_only_and_deduplicated() {
+        let role = |case: &str, kind: &str, person: &str| json!({"zaak":case, "omschrijvingGeneriek":kind, "betrokkeneIdentificatie":{"inpBsn":person}});
+        let roles = [
+            role("case-a", "initiator", "person-1"),
+            role("case-a", "initiator", "person-1"),
+            role("case-b", "initiator", "person-2"),
+            role("case-a", "adviseur", "person-3"),
+        ];
+        assert_eq!(initiator_ids("case-a", &roles), json!(["person-1"]));
+        assert_eq!(initiator_ids("case-a", &roles[2..]), json!([]));
+    }
 }

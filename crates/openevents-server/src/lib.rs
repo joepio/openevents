@@ -25,7 +25,7 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use futures_util::Stream;
+use futures_util::{Stream, StreamExt};
 use openevents_core::{Actor, EventFilter, QueryRequest, Register, RegisterError};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -411,7 +411,17 @@ async fn get_events(
         Some(id) => parse_cursor(Some(&id)),
         None => state.register.head().unwrap_or(0),
     };
-    Sse::new(event_stream(state.register.clone(), actor, filter, start))
+    let lifetime = auth::remaining_lifetime(&actor);
+    let end = async move {
+        if let Some(duration) = lifetime {
+            // Tokio's timer has a bounded range. Reauthenticating after a year
+            // also avoids overflow for unusually long-lived credentials.
+            tokio::time::sleep(duration.min(std::time::Duration::from_secs(365 * 86400))).await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+    Sse::new(event_stream(state.register.clone(), actor, filter, start).take_until(end))
         .keep_alive(KeepAlive::default())
         .into_response()
 }

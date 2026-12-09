@@ -16,7 +16,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::broadcast::error::RecvError;
 
-use crate::{actor, error_response, problem, AppState};
+use crate::{error_response, problem, writer, AppState};
 
 /// Load the modules in `OPENEVENTS_MODULES` (a directory), with the JS runner from
 /// `OPENEVENTS_JS_RUNNER` (default `<dir>/js-runner.wasm`).
@@ -392,7 +392,7 @@ pub async fn wekkers(
     headers: HeaderMap,
     Query(k): Query<Klok>,
 ) -> Response {
-    let a = match actor(&state, &headers).await {
+    let a = match writer(&state, &headers).await {
         Ok(a) => a,
         Err(r) => return r,
     };

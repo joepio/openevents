@@ -46,6 +46,7 @@ Nog niet: vertrouwelijkheidaanduiding in de leesregel (dat vraagt een vergelijki
 | `OPENEVENTS_UI_CLIENT_ID` | publieke client bij de IdP voor inloggen in `/mijnoverheid` (authorization code met PKCE, geen geheim) |
 | `OPENEVENTS_NOTIFICATIES_AUTH` | exacte Authorization-header die Open Notificaties meestuurt; zonder deze variabele staat `/notificaties` uit |
 | `OPENEVENTS_ZGW_CLIENT_ID`, `OPENEVENTS_ZGW_SECRET` | om resources op te halen bij Open Zaak |
+| `OPENEVENTS_ZGW_RESOURCE_ORIGINS` | Toegestane origins (schema, host en poort; gescheiden door komma’s) voor zaak-, catalogus- en paginalinks van deze bron. De origin van `OPENEVENTS_IMPORT_ZAKEN` telt automatisch mee. Zonder import of expliciete origins worden geen resources verwerkt. Configureer dit ook bij upgrades, per bron (bijv. `OPENEVENTS_OG_ZGW_RESOURCE_ORIGINS`). Kies alleen vertrouwde origins waar het ZGW-token heen mag; gebruik HTTPS buiten een vertrouwd lokaal netwerk. Redirects worden niet gevolgd. |
 | `OPENEVENTS_NOTIFICATIES_API` | Notificaties API (bijvoorbeeld `https://notificaties.example.nl/api/v1`): OpenEvents abonneert zich zelf |
 | `OPENEVENTS_NOTIFICATIES_KANALEN` | kanalen voor het abonnement, komma's, standaard `zaken` |
 | `OPENEVENTS_IMPORT_ZAKEN` | Zaken API (`https://…/zaken/api/v1`): bij het opstarten haalt OpenEvents alle zaken op, met rollen, statussen, resultaat en documenten, alsof er voor elk een notificatie kwam. Zo staan ook zaken van vóór het abonnement in de spiegel. Opnieuw draaien verandert niets. |
@@ -56,3 +57,9 @@ Nog niet: vertrouwelijkheidaanduiding in de leesregel (dat vraagt een vergelijki
 | `OPENEVENTS_PSEUDONYM_CLAIMS` | welke claims een pseudoniem krijgen, komma's, standaard `bsn` |
 | `OPENEVENTS_BACKUP_DIR`, `OPENEVENTS_BACKUP_HOURS` | consistente backup elke n uur (standaard 24), laatste zeven bewaard (zie [beheer.md](beheer.md)) |
 | `OPENEVENTS_RESTORE` | backup die bij het opstarten in een lege opslag wordt geladen |
+
+Bij een rolwijziging leest de adapter de actuele rollen voor de zaak uit de Zaken-API;
+de afgeleide initiatorlijst wordt vervangen, niet aangevuld. Geef het bronaccount dus
+ook leesrecht op de rollenlijst. Een oude spiegel met al verouderde afgeleide rechten
+wordt hiermee niet automatisch gemigreerd: bouw die vóór ingebruikname opnieuw op uit
+de bron, of reconcilieer de rollen expliciet met de bron.
