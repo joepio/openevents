@@ -57,3 +57,9 @@ Nog niet: vertrouwelijkheidaanduiding in de leesregel (dat vraagt een vergelijki
 | `OPENEVENTS_PSEUDONYM_CLAIMS` | welke claims een pseudoniem krijgen, komma's, standaard `bsn` |
 | `OPENEVENTS_BACKUP_DIR`, `OPENEVENTS_BACKUP_HOURS` | consistente backup elke n uur (standaard 24), laatste zeven bewaard (zie [beheer.md](beheer.md)) |
 | `OPENEVENTS_RESTORE` | backup die bij het opstarten in een lege opslag wordt geladen |
+
+Bij een rolwijziging leest de adapter de actuele rollen voor de zaak uit de Zaken-API;
+de afgeleide initiatorlijst wordt vervangen, niet aangevuld. Geef het bronaccount dus
+ook leesrecht op de rollenlijst. Een oude spiegel met al verouderde afgeleide rechten
+wordt hiermee niet automatisch gemigreerd: bouw die vóór ingebruikname opnieuw op uit
+de bron, of reconcilieer de rollen expliciet met de bron.

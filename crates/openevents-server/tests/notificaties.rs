@@ -24,6 +24,19 @@ async fn fake_open_zaak(
     fetches: Arc<AtomicUsize>,
     afgesloten: Arc<std::sync::atomic::AtomicBool>,
 ) -> String {
+    fake_with_roles(
+        fetches,
+        afgesloten,
+        Arc::new(std::sync::atomic::AtomicBool::new(true)),
+    )
+    .await
+}
+
+async fn fake_with_roles(
+    fetches: Arc<AtomicUsize>,
+    afgesloten: Arc<std::sync::atomic::AtomicBool>,
+    initiator: Arc<std::sync::atomic::AtomicBool>,
+) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let b = base.clone();
@@ -33,6 +46,7 @@ async fn fake_open_zaak(
             "/zaken/api/v1/{resource}",
             get(move |Path(resource): Path<String>| {
                 let b = bl.clone();
+                let active = initiator.load(Ordering::SeqCst);
                 async move {
                     // Lists for the import: paginated (zaken, statussen, rollen) or a plain array.
                     let one = |r: &str, id: &str| resource_body(&b, r, id, false).unwrap();
@@ -43,10 +57,12 @@ async fn fake_open_zaak(
                         "statussen" => {
                             json!({ "count": 1, "next": null, "results": [one("statussen", "s1")] })
                         }
-                        "rollen" => {
+                        "rollen" if active => {
                             json!({ "count": 1, "next": null, "results": [one("rollen", "r1")] })
                         }
-                        "resultaten" => json!({ "count": 0, "next": null, "results": [] }),
+                        "rollen" | "resultaten" => {
+                            json!({ "count": 0, "next": null, "results": [] })
+                        }
                         _ => json!([]),
                     })
                 }
@@ -180,7 +196,8 @@ fn notificatie(base: &str, resource: &str, path: &str, actie: &str) -> Value {
 async fn notificaties_become_a_zaakspiegel() {
     let fetches = Arc::new(AtomicUsize::new(0));
     let afgesloten = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let base = fake_open_zaak(fetches.clone(), afgesloten.clone()).await;
+    let initiator = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let base = fake_with_roles(fetches.clone(), afgesloten.clone(), initiator.clone()).await;
     let register = Arc::new(Register::open(Arc::new(MemoryStore::new())).unwrap());
     let app = app(register, &base);
     let profile: Value =
@@ -373,6 +390,20 @@ async fn notificaties_become_a_zaakspiegel() {
         "GET",
         &format!("/subjects/{zaak}"),
         "Bearer dev:https://id.example.nl/x|rol=medewerker|zaaktypen=https://andere",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    // Once the source removes the role, the access projection follows it.
+    initiator.store(false, Ordering::SeqCst);
+    let removed = notificatie(&base, "rol", "rollen/r1", "destroy");
+    let (s, r) = call(&app, "POST", "/notificaties", AUTH, Some(removed)).await;
+    assert_eq!(s, StatusCode::NO_CONTENT, "{r}");
+    let (s, _) = call(
+        &app,
+        "GET",
+        &format!("/subjects/{zaak}"),
+        "Bearer dev:https://id.example.nl/priya|rol=inwoner|bsn=999993653",
         None,
     )
     .await;
