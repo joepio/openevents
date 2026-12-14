@@ -536,11 +536,21 @@ impl Profile {
     }
 }
 
-/// Error messages of a JSON Schema validation, as (JSON pointer, reason).
+/// Error messages of a JSON Schema validation, as (JSON pointer, reason). A missing
+/// required property points at the property itself, not at its parent, so a form can
+/// show the error next to the field.
 pub fn schema_errors(v: &jsonschema::Validator, instance: &Value) -> Vec<(String, String)> {
     v.iter_errors(instance)
         .take(20)
-        .map(|e| (e.instance_path.to_string(), e.to_string()))
+        .map(|e| {
+            let mut at = e.instance_path.to_string();
+            if let jsonschema::error::ValidationErrorKind::Required { property } = &e.kind {
+                if let Some(p) = property.as_str() {
+                    at = format!("{at}/{}", p.replace('~', "~0").replace('/', "~1"));
+                }
+            }
+            (at, e.to_string())
+        })
         .collect()
 }
 

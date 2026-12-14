@@ -93,6 +93,10 @@
           },
           "team": {
             "type": "string"
+          },
+          "gegevens": {
+            "type": "object",
+            "description": "Wat de inwoner in het meldformulier invulde (de antwoorden)."
           }
         }
       },
@@ -276,7 +280,9 @@
       "input": {
         "type": "object",
         "required": [
-          "hulpvraag"
+          "hulpvraag",
+          "leefgebieden",
+          "woonsituatie"
         ],
         "properties": {
           "hulpvraag": {
@@ -284,11 +290,283 @@
             "minLength": 5,
             "title": "Waar heeft u hulp bij nodig?"
           },
+          "leefgebieden": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Waarbij?",
+            "items": {
+              "enum": [
+                "huishouden",
+                "vervoer",
+                "woning",
+                "begeleiding",
+                "dagbesteding",
+                "anders"
+              ]
+            }
+          },
+          "vervoer": {
+            "type": "object",
+            "title": "Vervoer",
+            "properties": {
+              "hulpmiddel": {
+                "enum": [
+                  "geen",
+                  "rollator",
+                  "rolstoel",
+                  "scootmobiel"
+                ],
+                "title": "Gebruikt u een hulpmiddel?"
+              },
+              "afstand": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Hoe ver kunt u lopen (meter)?"
+              }
+            }
+          },
+          "woonsituatie": {
+            "enum": [
+              "alleen",
+              "met-partner",
+              "met-gezin",
+              "anders"
+            ],
+            "title": "Hoe woont u?"
+          },
+          "mantelzorger": {
+            "type": "object",
+            "title": "Mantelzorger",
+            "required": [
+              "naam"
+            ],
+            "properties": {
+              "naam": {
+                "type": "string",
+                "minLength": 1,
+                "title": "Naam"
+              },
+              "telefoonnummer": {
+                "type": "string",
+                "title": "Telefoonnummer"
+              },
+              "emailadres": {
+                "type": "string",
+                "format": "email",
+                "title": "E-mailadres"
+              }
+            }
+          },
+          "heeftMantelzorger": {
+            "type": "boolean",
+            "title": "Helpt iemand u nu al?"
+          },
           "namens": {
             "type": "string",
             "description": "KCC: voor wie"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "leefgebieden": {
+                  "contains": {
+                    "const": "vervoer"
+                  }
+                }
+              },
+              "required": [
+                "leefgebieden"
+              ]
+            },
+            "then": {
+              "required": [
+                "vervoer"
+              ],
+              "properties": {
+                "vervoer": {
+                  "required": [
+                    "hulpmiddel"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "heeftMantelzorger": {
+                  "const": true
+                }
+              },
+              "required": [
+                "heeftMantelzorger"
+              ]
+            },
+            "then": {
+              "required": [
+                "mantelzorger"
+              ]
+            }
+          }
+        ]
+      },
+      "formulier": {
+        "id": "wmo-melding",
+        "versie": "2026.1",
+        "titel": {
+          "nl": "Hulp vragen bij de gemeente (Wmo)"
+        },
+        "toelichting": {
+          "nl": "Vertel waar u hulp bij nodig heeft. Een consulent neemt binnen twee weken contact op voor een gesprek."
+        },
+        "onderwerp": "nieuw",
+        "weergaven": [
+          {
+            "naam": "standaard",
+            "stappen": [
+              {
+                "titel": {
+                  "nl": "Uw hulpvraag"
+                },
+                "elementen": [
+                  {
+                    "tekst": {
+                      "nl": "U hoeft nog niet te weten welke hulp het moet worden. Daar praten we samen over."
+                    }
+                  },
+                  {
+                    "gegeven": "/hulpvraag",
+                    "invoer": "meerdere-regels",
+                    "hulptekst": {
+                      "nl": "Bijvoorbeeld: ik kan sinds mijn operatie niet meer zelf boodschappen doen."
+                    }
+                  },
+                  {
+                    "gegeven": "/leefgebieden",
+                    "invoer": "vinkjes",
+                    "keuzeLabels": {
+                      "huishouden": {
+                        "nl": "Huishouden"
+                      },
+                      "vervoer": {
+                        "nl": "Vervoer"
+                      },
+                      "woning": {
+                        "nl": "Wonen en aanpassingen"
+                      },
+                      "begeleiding": {
+                        "nl": "Begeleiding"
+                      },
+                      "dagbesteding": {
+                        "nl": "Dagbesteding"
+                      },
+                      "anders": {
+                        "nl": "Iets anders"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "titel": {
+                  "nl": "Vervoer"
+                },
+                "tonenAls": {
+                  "gegeven": "/leefgebieden",
+                  "schema": {
+                    "contains": {
+                      "const": "vervoer"
+                    }
+                  }
+                },
+                "elementen": [
+                  {
+                    "gegeven": "/vervoer/hulpmiddel",
+                    "invoer": "keuzerondjes",
+                    "keuzeLabels": {
+                      "geen": {
+                        "nl": "Nee"
+                      },
+                      "rollator": {
+                        "nl": "Ja, een rollator"
+                      },
+                      "rolstoel": {
+                        "nl": "Ja, een rolstoel"
+                      },
+                      "scootmobiel": {
+                        "nl": "Ja, een scootmobiel"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/vervoer/afstand",
+                    "hulptekst": {
+                      "nl": "Een schatting is goed."
+                    }
+                  }
+                ]
+              },
+              {
+                "titel": {
+                  "nl": "Uw situatie"
+                },
+                "elementen": [
+                  {
+                    "gegeven": "/woonsituatie",
+                    "invoer": "keuzerondjes",
+                    "keuzeLabels": {
+                      "alleen": {
+                        "nl": "Alleen"
+                      },
+                      "met-partner": {
+                        "nl": "Met partner"
+                      },
+                      "met-gezin": {
+                        "nl": "Met gezin of kinderen"
+                      },
+                      "anders": {
+                        "nl": "Anders"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/heeftMantelzorger"
+                  },
+                  {
+                    "gegeven": "/mantelzorger/naam",
+                    "tonenAls": {
+                      "gegeven": "/heeftMantelzorger",
+                      "schema": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/mantelzorger/telefoonnummer",
+                    "tonenAls": {
+                      "gegeven": "/heeftMantelzorger",
+                      "schema": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/mantelzorger/emailadres",
+                    "tonenAls": {
+                      "gegeven": "/heeftMantelzorger",
+                      "schema": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     },
     "nl.vng.wmo.melding.persoonlijk-plan": {
@@ -306,6 +584,35 @@
             "title": "Uw situatie en wat u zelf wilt"
           }
         }
+      },
+      "formulier": {
+        "id": "wmo-persoonlijk-plan",
+        "versie": "2026.1",
+        "titel": {
+          "nl": "Persoonlijk plan (Wmo)"
+        },
+        "toelichting": {
+          "nl": "Beschrijf uw situatie en wat u zelf wilt, voordat we het gesprek voeren. Dit mag, het hoeft niet."
+        },
+        "onderwerp": "context",
+        "weergaven": [
+          {
+            "naam": "standaard",
+            "stappen": [
+              {
+                "titel": {
+                  "nl": "Uw plan"
+                },
+                "elementen": [
+                  {
+                    "gegeven": "/plan",
+                    "invoer": "meerdere-regels"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     },
     "nl.vng.wmo.melding.gesprek-gepland": {

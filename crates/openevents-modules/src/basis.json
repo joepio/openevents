@@ -253,6 +253,79 @@
         "create": "false",
         "write": "false"
       }
+    },
+    "openevents.inzending": {
+      "title": "Inzending",
+      "description": "De antwoorden van een persoon op een formulier (VNG API Lab, Formulieren next). Een concept mag onvolledig zijn; indienen doet de handeling waar het formulier bij hoort. Alleen via /formulieren/api/v1.",
+      "queryable": [
+        "invuller",
+        "status",
+        "formulierId",
+        "taak",
+        "contextUrn"
+      ],
+      "references": [
+        "taak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "invuller",
+          "formulier",
+          "status",
+          "antwoorden"
+        ],
+        "properties": {
+          "invuller": {
+            "type": "string"
+          },
+          "formulier": {
+            "type": "object"
+          },
+          "formulierId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "concept",
+              "ingediend"
+            ]
+          },
+          "antwoorden": {
+            "type": "object"
+          },
+          "context": {
+            "type": "object"
+          },
+          "contextUrn": {
+            "type": "string"
+          },
+          "taak": {
+            "type": "string"
+          },
+          "resultaat": {
+            "type": "object"
+          },
+          "aangemaakt": {
+            "type": "string"
+          },
+          "gewijzigd": {
+            "type": "string"
+          },
+          "ingediend": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "rules": {
+        "read": "invuller = actor() OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "invuller = actor()"
+      }
     }
   },
   "actions": {
@@ -421,6 +494,21 @@
         }
       ],
       "rule": "actor('rol') IN ('medewerker', 'kcc')"
+    },
+    "openevents.inzending.bewaard": {
+      "title": "Inzending bewaren",
+      "commits": [
+        {
+          "type": "openevents.inzending",
+          "op": "create",
+          "rule": "false"
+        },
+        {
+          "type": "openevents.inzending",
+          "op": "update",
+          "rule": "false"
+        }
+      ]
     }
   }
 }

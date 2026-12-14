@@ -3,7 +3,7 @@
   "personen": { "karel": { "rol": "inwoner" }, "sara": { "rol": "medewerker", "team": "wmo" } },
   "stappen": [
     { "nu": "2027-01-04T09:00:00Z" },
-    { "door": "karel", "doe": "nl.vng.wmo.melding.gedaan", "subject": "urn:wmo:2", "data": { "hulpvraag": "Een traplift, ik kom de trap niet meer op." } },
+    { "door": "karel", "doe": "nl.vng.wmo.melding.gedaan", "subject": "urn:wmo:2", "data": { "leefgebieden": ["huishouden"], "woonsituatie": "alleen", "hulpvraag": "Een traplift, ik kom de trap niet meer op." } },
     { "nu": "2027-01-20T09:00:00Z" },
     { "door": "karel", "doe": "nl.vng.wmo.melding.persoonlijk-plan", "subject": "urn:wmo:2", "data": { "plan": "te laat" }, "verwacht": "geweigerd", "reden": "zeven dagen" },
     { "wekkers": "2027-02-16T08:00:00Z" },

@@ -5,6 +5,7 @@
 
 pub mod auth;
 pub mod backup;
+pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
 pub mod metrics;
@@ -78,11 +79,14 @@ pub fn router(state: AppState) -> Router {
         .route("/mijn/taken/taken/{uuid}", get(mijn::get_taak))
         .route("/mijnoverheid", get(mijnoverheid))
         .route("/mijnoverheid/", get(mijnoverheid))
+        .route("/formulieren", get(formulieren_ui))
+        .route("/formulieren/", get(formulieren_ui))
         .route("/werkplek", get(werkplek))
         .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
         .route("/ui/", get(ui))
         .route("/ui/config", get(ui_config))
+        .nest("/formulieren/api/v1", formulieren::routes())
         .nest("/gesprekken/api/v1", gesprekken::routes())
         .nest("/klantinteracties", klantinteracties::routes())
         .nest("/signals", signalen::routes())
@@ -724,6 +728,16 @@ async fn put_profile(
 /// forms from the profiles. No code per domain.
 async fn werkplek() -> Response {
     let mut res = include_str!("werkplek.html").into_response();
+    res.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    res
+}
+
+/// Invulpagina for the Formulieren API: stappen, tonenAls, concept, indienen.
+async fn formulieren_ui() -> Response {
+    let mut res = include_str!("formulieren.html").into_response();
     res.headers_mut().insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("text/html; charset=utf-8"),

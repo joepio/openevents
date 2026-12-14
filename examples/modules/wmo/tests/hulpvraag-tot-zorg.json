@@ -11,7 +11,7 @@
   },
   "stappen": [
     { "nu": "2027-01-04T09:00:00Z" },
-    { "door": "kim", "doe": "nl.vng.wmo.melding.gedaan", "subject": "urn:wmo:1", "data": { "hulpvraag": "Ik kan het huishouden niet meer aan na mijn heupoperatie.", "namens": "https://id.example.nl/jan" } },
+    { "door": "kim", "doe": "nl.vng.wmo.melding.gedaan", "subject": "urn:wmo:1", "data": { "leefgebieden": ["huishouden"], "woonsituatie": "alleen", "hulpvraag": "Ik kan het huishouden niet meer aan na mijn heupoperatie.", "namens": "https://id.example.nl/jan" } },
     { "stand": "urn:wmo:1", "door": "jan", "bevat": { "status": "onderzoek", "onderzoekTot": "2027-02-15T23:59:59.000Z" } },
     { "stand": "urn:wmo:1", "door": "kim", "bevat": { "status": "onderzoek" }, "zonder": ["hulpvraag", "inwoner"] },
     { "stand": "urn:wmo:1", "door": "femke", "verwacht": "onzichtbaar" },

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulieren</title>
+<style>
+:root { --bg: #fff; --ink: #1b1b1b; --muted: #555; --line: #d6d6d6; --soft: #f3f5f7; --link: #01689b; --brand: #154273; --err: #b3261e; --ok-bg: #e5f1e0; --ok-ink: #275c1a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141619; --ink: #ececec; --muted: #a8adb3; --line: #33373c; --soft: #1e2125; --link: #6fb6e6; --brand: #2a6aa8; --err: #ff8a80; --ok-bg: #24391e; --ok-ink: #c6e6b8; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 "Fira Sans", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+a { color: var(--link); }
+select, button, input, textarea { font: inherit; color: inherit; }
+header { background: var(--brand); color: #fff; }
+.bar { max-width: 760px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.bar a { color: #fff; text-decoration: none; } .bar .brand { font-weight: 700; font-size: 20px; flex: 1; }
+.bar select { background: #fff; color: #1b1b1b; border-radius: 4px; border: 0; padding: 4px 6px; }
+main { max-width: 760px; margin: 0 auto; padding: 8px 16px 64px; }
+h1 { font-size: 28px; margin: 16px 0 4px; } h2 { font-size: 20px; margin: 28px 0 8px; }
+.muted { color: var(--muted); } .lead { font-size: 18px; color: var(--muted); }
+.kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 10px; display: flex; gap: 12px; align-items: center; }
+.kaart > div { flex: 1; } .kaart.taak { border-left: 4px solid var(--brand); }
+.knop { background: var(--brand); color: #fff; border: 0; border-radius: 4px; padding: 8px 18px; cursor: pointer; text-decoration: none; display: inline-block; }
+.knop.tweede { background: none; color: var(--link); border: 1px solid var(--line); }
+.stappen { display: flex; gap: 6px; list-style: none; padding: 0; margin: 12px 0 20px; flex-wrap: wrap; font-size: 14px; }
+.stappen li { padding: 2px 10px; border-radius: 12px; background: var(--soft); color: var(--muted); }
+.stappen li.nu { background: var(--brand); color: #fff; } .stappen li.fout { outline: 2px solid var(--err); }
+.vraag { margin: 0 0 20px; border: 0; padding: 0; }
+.vraag > label, .vraag > legend { display: block; font-weight: 600; margin: 0 0 4px; padding: 0; }
+.vraag .hulp { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+.vraag .melding { color: var(--err); font-weight: 600; font-size: 14px; margin: 0 0 4px; }
+.vraag.fout { border-left: 4px solid var(--err); padding-left: 12px; }
+.vraag input[type=text], .vraag input[type=number], .vraag input[type=date], .vraag input[type=email], .vraag textarea, .vraag select { width: 100%; max-width: 480px; padding: 8px 10px; border: 1px solid var(--muted); border-radius: 4px; background: var(--bg); }
+.vraag textarea { min-height: 110px; max-width: 100%; }
+.keuze { display: block; font-weight: 400; margin: 4px 0; } .keuze input { margin-right: 8px; }
+.herhaal { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 0 0 10px; }
+.knoppen { display: flex; gap: 12px; margin-top: 28px; }
+dl.overzicht { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 6px 14px; }
+dl.overzicht dt { color: var(--muted); } dl.overzicht dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ok { background: var(--ok-bg); color: var(--ok-ink); border-radius: 6px; padding: 12px 14px; }
+.err { color: var(--err); }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#">Formulieren</a>
+  <span><select id="wie" hidden aria-label="Vul in als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
+</div></header>
+<main id="view"><p class="muted">Laden...</p></main>
+<script>
+// Een invulpagina voor de Formulieren API (VNG API Lab, `next`). Alles komt uit de API:
+//   GET  /formulieren/api/v1/formulieren[/{id}]  definitie: gegevensschema en weergave
+//   POST /formulieren/api/v1/inzendingen         concept (eventueel bij een zaak en taak)
+//   PATCH .../inzendingen/{uuid}                 antwoorden bewaren (merge patch), indienen
+// De weergave bepaalt stappen, vragen en wat zichtbaar is (tonenAls, een stukje JSON Schema);
+// het gegevensschema bepaalt het soort invoer en wat geldig is. De pagina valideert niet
+// zelf: fouten komen bij indienen terug als invalidParams met de naam van het gegeven.
+const API = "/formulieren/api/v1";
+const S = { token: "", me: {}, cfg: {}, defs: {}, inz: null, stap: 0, fouten: {} };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const tekst = (t) => (t && typeof t === "object" ? t.nl ?? Object.values(t)[0] : t) ?? "";
+const store = (k, v) => v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
+const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const datum = (s) => s ? new Date(s).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : "";
+
+async function api(path, opts = {}) {
+  await fresh();
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", authorization: "Bearer " + S.token, ...(opts.headers || {}) } });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error(body?.detail || body?.title || r.statusText); e.body = body; e.status = r.status; throw e; }
+  return body;
+}
+const send = (method, path, body) => api(path, { method, body: JSON.stringify(body) });
+const def = async (url) => S.defs[url] ??= await api(API + "/formulieren/" + url.split("/").pop());
+
+// ---------- JSON Pointer en een klein stukje JSON Schema (voor tonenAls) ----------
+const delen = (p) => p.split("/").slice(1).map((s) => s.replace(/~1/g, "/").replace(/~0/g, "~"));
+const lees = (o, p) => delen(p).reduce((x, k) => x?.[k], o);
+function zet(o, p, v) {
+  const d = delen(p); let x = o;
+  d.slice(0, -1).forEach((k, i) => { if (x[k] == null || typeof x[k] !== "object") x[k] = /^\d+$/.test(d[i + 1]) ? [] : {}; x = x[k]; });
+  if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) delete x[d.at(-1)]; else x[d.at(-1)] = v;
+}
+const soort = (v) => v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v;
+function geldig(s, v) {
+  if (s === true || s == null) return true;
+  if (s === false) return false;
+  if (v === undefined) return !("const" in s || "enum" in s || "type" in s || "contains" in s || "minItems" in s || "minLength" in s) && geldigRest(s, v);
+  if (s.type) { const t = [].concat(s.type), k = soort(v); if (!t.includes(k) && !(k === "integer" && t.includes("number"))) return false; }
+  if ("const" in s && JSON.stringify(s.const) !== JSON.stringify(v)) return false;
+  if (s.enum && !s.enum.some((e) => JSON.stringify(e) === JSON.stringify(v))) return false;
+  if (typeof v === "number") { if (s.minimum != null && v < s.minimum) return false; if (s.maximum != null && v > s.maximum) return false; }
+  if (typeof v === "string") { if (s.minLength != null && v.length < s.minLength) return false; if (s.pattern && !new RegExp(s.pattern, "u").test(v)) return false; }
+  if (Array.isArray(v)) {
+    if (s.minItems != null && v.length < s.minItems) return false;
+    if (s.maxItems != null && v.length > s.maxItems) return false;
+    if (s.contains && !v.some((x) => geldig(s.contains, x))) return false;
+    if (s.items && !v.every((x) => geldig(s.items, x))) return false;
+  }
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    if (s.required && !s.required.every((k) => k in v)) return false;
+    if (s.properties && !Object.entries(s.properties).every(([k, p]) => !(k in v) || geldig(p, v[k]))) return false;
+  }
+  return geldigRest(s, v);
+}
+const geldigRest = (s, v) => (!s.not || !geldig(s.not, v)) && (s.allOf || []).every((x) => geldig(x, v)) && (!s.anyOf || s.anyOf.some((x) => geldig(x, v))) && (!s.oneOf || s.oneOf.filter((x) => geldig(x, v)).length === 1);
+// tonenAls: pointers zijn absoluut, of relatief aan het item binnen een herhaalde vraag.
+const zichtbaar = (el, basis = "") => !el.tonenAls || geldig(el.tonenAls.schema, lees(S.inz.antwoorden, basis + el.tonenAls.gegeven));
+// Het deel van het gegevensschema op een pointer (properties en items, ook uit allOf/then).
+function schemaOp(s, p) {
+  for (const k of delen(p)) {
+    if (!s) return {};
+    if (/^\d+$/.test(k)) { s = s.items; continue; }
+    s = s.properties?.[k] ?? [...(s.allOf || []).flatMap((x) => [x, x.then].filter(Boolean))].map((x) => x.properties?.[k]).find(Boolean);
+  }
+  return s || {};
+}
+// Verplicht: in required van de ouder, ook in een then waarvan de if nu geldt.
+function verplicht(s, p) {
+  const stap = (s, v, d) => [s, ...(s.allOf || []).filter((x) => x.then && (!x.if || geldig(x.if, v ?? {}))).map((x) => x.then)].some((x) =>
+    d.length === 1 ? (x.required || []).includes(d[0]) : x.properties?.[d[0]] && stap(x.properties[d[0]], v?.[d[0]], d.slice(1)) || (/^\d+$/.test(d[0]) && x.items && stap(x.items, v?.[d[0]], d.slice(1))));
+  return stap(s, S.inz.antwoorden, delen(p));
+}
+
+// ---------- weergave ----------
+const weergave = (d) => (d.weergaven || []).find((w) => !w.dialect || w.dialect.includes("formulieren")) || { stappen: [{ titel: d.titel, elementen: Object.keys(d.gegevensschema.properties || {}).map((k) => ({ gegeven: "/" + k })) }] };
+const zichtbareStappen = (d) => weergave(d).stappen.filter((s) => zichtbaar(s));
+function vraagHtml(d, el, basis = "") {
+  if (!zichtbaar(el, basis)) return "";
+  if (!el.gegeven) return `<p>${esc(tekst(el.tekst))}</p>`;
+  const p = basis + el.gegeven, s = schemaOp(d.gegevensschema, p.replace(/\/\d+(?=\/|$)/g, "/0")), v = lees(S.inz.antwoorden, p);
+  const label = tekst(el.label) || s.title || delen(p).at(-1), id = "v" + p.replace(/\W/g, "_");
+  const req = verplicht(d.gegevensschema, p) ? "" : ` <span class="muted">(niet verplicht)</span>`;
+  const fout = S.fouten[p], hulp = tekst(el.hulptekst) || s.description;
+  const kop = (tag) => `<${tag} ${tag === "label" ? `for="${id}"` : ""}>${esc(label)}${req}</${tag}>${hulp ? `<p class="hulp">${esc(hulp)}</p>` : ""}${fout ? `<p class="melding">${esc(fout)}</p>` : ""}`;
+  const wrap = (tag, inner) => `<${tag === "legend" ? "fieldset" : "div"} class="vraag${fout ? " fout" : ""}" data-p="${esc(p)}">${kop(tag)}${inner}</${tag === "legend" ? "fieldset" : "div"}>`;
+  const keuzes = (s.enum || s.items?.enum || []).map((w) => [w, tekst(el.keuzeLabels?.[w]) || String(w)]);
+  // Herhaalde vraag: een lijst van objecten met elementen per item.
+  if (s.type === "array" && el.elementen) {
+    const items = Array.isArray(v) ? v : [];
+    return wrap("legend", items.map((_, i) => `<div class="herhaal">${el.elementen.map((e) => vraagHtml(d, e, `${p}/${i}`)).join("")}<button type="button" class="knop tweede" data-weg="${esc(p)}" data-i="${i}">Verwijderen</button></div>`).join("") + `<button type="button" class="knop tweede" data-erbij="${esc(p)}">Toevoegen</button>`);
+  }
+  if (s.type === "object" && el.elementen) return wrap("legend", el.elementen.map((e) => vraagHtml(d, e, p)).join(""));
+  if (keuzes.length && (s.type === "array" || el.invoer === "vinkjes"))
+    return wrap("legend", keuzes.map(([w, l]) => `<label class="keuze"><input type="checkbox" name="${id}" data-zet="${esc(p)}" data-lijst value="${esc(w)}" ${(v || []).includes(w) ? "checked" : ""}>${esc(l)}</label>`).join(""));
+  if (keuzes.length && (el.invoer === "keuzelijst" || (keuzes.length > 6 && el.invoer !== "keuzerondjes")))
+    return wrap("label", `<select id="${id}" data-zet="${esc(p)}"><option value=""></option>${keuzes.map(([w, l]) => `<option value="${esc(w)}" ${v === w ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`);
+  if (keuzes.length) return wrap("legend", keuzes.map(([w, l]) => `<label class="keuze"><input type="radio" name="${id}" data-zet="${esc(p)}" value="${esc(w)}" ${v === w ? "checked" : ""}>${esc(l)}</label>`).join(""));
+  if (s.type === "boolean") return wrap("legend", [[true, "Ja"], [false, "Nee"]].map(([w, l]) => `<label class="keuze"><input type="radio" name="${id}" data-zet="${esc(p)}" data-bool value="${w}" ${v === w ? "checked" : ""}>${l}</label>`).join(""));
+  if (s.type === "integer" || s.type === "number") return wrap("label", `<input type="number" id="${id}" data-zet="${esc(p)}" data-getal value="${esc(v)}" ${s.minimum != null ? `min="${s.minimum}"` : ""}>`);
+  if (el.invoer === "meerdere-regels") return wrap("label", `<textarea id="${id}" data-zet="${esc(p)}">${esc(v)}</textarea>`);
+  const type = el.invoer === "datum" || s.format === "date" ? "date" : s.format === "email" ? "email" : "text";
+  return wrap("label", `<input type="${type}" id="${id}" data-zet="${esc(p)}" value="${esc(v)}">`);
+}
+
+// Welke gegevens staan op een zichtbare plek? Verborgen gegevens worden niet ingediend.
+function zichtbarePointers(d) {
+  const uit = [];
+  const loop = (els, basis) => els.forEach((el) => {
+    if (!zichtbaar(el, basis) || !el.gegeven) return;
+    const p = basis + el.gegeven; uit.push(p);
+    const v = lees(S.inz.antwoorden, p);
+    if (el.elementen && Array.isArray(v)) v.forEach((_, i) => loop(el.elementen, `${p}/${i}`));
+    else if (el.elementen) loop(el.elementen, p);
+  });
+  zichtbareStappen(d).forEach((s) => loop(s.elementen, ""));
+  return uit;
+}
+// Merge patch die alles wist wat nu niet zichtbaar is (null verwijdert, RFC 7396).
+function wisVerborgen(d) {
+  const zicht = zichtbarePointers(d), patch = {};
+  const loop = (o, p, uit) => Object.keys(o || {}).forEach((k) => {
+    const q = `${p}/${k}`;
+    if (!zicht.some((z) => z === q || z.startsWith(q + "/"))) uit[k] = null;
+    else if (o[k] && typeof o[k] === "object" && !Array.isArray(o[k]) && !zicht.includes(q)) { const sub = {}; loop(o[k], q, sub); if (Object.keys(sub).length) uit[k] = sub; }
+  });
+  loop(S.inz.antwoorden, "", patch);
+  return patch;
+}
+
+// ---------- schermen ----------
+async function overzicht() {
+  const [lijst, mijn, taken] = await Promise.all([
+    api(API + "/formulieren"), api(API + "/inzendingen"),
+    send("POST", "/query", { type: "openevents.taak", mine: true, filter: "status = 'open'", pageSize: 100 }).then((r) => r.results).catch(() => []),
+  ]);
+  const perHandeling = Object.fromEntries(lijst.results.map((f) => [f.handeling, f]));
+  const doen = taken.filter((t) => perHandeling[t.handeling]?.onderwerp === "context");
+  const concept = mijn.results.filter((i) => i.status === "concept"), klaar = mijn.results.filter((i) => i.status === "ingediend");
+  const titel = (i) => esc(tekst(lijst.results.find((f) => f.canonicalUrl === i.formulier.canonicalUrl)?.titel) || i.formulier.canonicalUrl);
+  $("view").innerHTML = `<h1>Formulieren</h1><p class="lead">Vraag iets aan, of geef de gemeente wat ze van u nodig heeft.</p>
+    ${doen.length ? `<h2>Gevraagd door de gemeente</h2>${doen.map((t) => `<div class="kaart taak"><div><strong>${esc(t.titel)}</strong>${t.deadline ? `<div class="muted">Uiterlijk ${datum(t.deadline)}</div>` : ""}</div><a class="knop" href="#taak/${encodeURIComponent(t._meta.subject)}">Invullen</a></div>`).join("")}` : ""}
+    ${concept.length ? `<h2>Verder invullen</h2>${concept.map((i) => `<div class="kaart"><div><strong>${titel(i)}</strong><div class="muted">Bewaard op ${datum(i.gewijzigd)}</div></div><a class="knop tweede" href="#inzending/${i.uuid}">Verder</a></div>`).join("")}` : ""}
+    <h2>Aanvragen en melden</h2>${lijst.results.filter((f) => f.onderwerp !== "context").map((f) => `<div class="kaart"><div><strong>${esc(tekst(f.titel))}</strong><div class="muted">${esc(tekst(f.toelichting))}</div></div><button class="knop" data-start="${esc(f.canonicalUrl)}">Starten</button></div>`).join("") || `<p class="muted">Geen formulieren.</p>`}
+    ${klaar.length ? `<h2>Ingediend</h2>${klaar.map((i) => `<div class="kaart"><div><strong>${titel(i)}</strong><div class="muted">Ingediend op ${datum(i.ingediend)}</div></div><a href="#inzending/${i.uuid}">Bekijken</a></div>`).join("")}` : ""}`;
+}
+
+// Een taak met een formulier: verder met het concept voor die taak, of een nieuw concept
+// bij de zaak van de taak.
+async function vanTaak(id) {
+  const t = await api("/subjects/" + encodeURIComponent(id));
+  const taak = t.state || t;
+  const f = (await api(API + "/formulieren")).results.find((x) => x.handeling === taak.handeling);
+  if (!f) throw new Error("Bij deze taak hoort geen formulier.");
+  const al = (await api(API + "/inzendingen?status=concept")).results.find((i) => i.taak === id);
+  const inz = al || await send("POST", API + "/inzendingen", { formulier: { canonicalUrl: f.canonicalUrl, versie: f.versie }, context: { urn: taak.zaak }, taak: id, antwoorden: {} });
+  location.replace("#inzending/" + inz.uuid);
+}
+
+async function invullen(uuid) {
+  if (S.inz?.uuid !== uuid) { S.inz = await api(API + "/inzendingen/" + uuid); S.stap = 0; S.fouten = {}; }
+  const d = await def(S.inz.formulier.canonicalUrl);
+  if (S.inz.status === "ingediend") return bekijk(d);
+  const stappen = zichtbareStappen(d), laatste = S.stap >= stappen.length;
+  const foutStap = (s) => Object.keys(S.fouten).some((p) => s.elementen.some((e) => e.gegeven && (p === e.gegeven || p.startsWith(e.gegeven + "/"))));
+  $("view").innerHTML = `<h1>${esc(tekst(d.titel))}</h1>${d.toelichting ? `<p class="lead">${esc(tekst(d.toelichting))}</p>` : ""}
+    <ol class="stappen">${stappen.map((s, i) => `<li class="${i === S.stap ? "nu" : ""} ${foutStap(s) ? "fout" : ""}">${esc(tekst(s.titel))}</li>`).join("")}<li class="${laatste ? "nu" : ""}">Controleren</li></ol>
+    ${S.fout ? `<p class="err" role="alert">${esc(S.fout)}</p>` : ""}
+    <form id="stap" novalidate>${laatste ? controle(d) : `<h2>${esc(tekst(stappen[S.stap].titel))}</h2>${stappen[S.stap].toelichting ? `<p>${esc(tekst(stappen[S.stap].toelichting))}</p>` : ""}${stappen[S.stap].elementen.map((e) => vraagHtml(d, e)).join("")}`}
+    <div class="knoppen">${S.stap > 0 ? `<button type="button" class="knop tweede" data-naar="${S.stap - 1}">Vorige</button>` : `<button type="button" class="knop tweede" data-later>Later verder</button>`}
+    <button class="knop" type="submit">${laatste ? "Indienen" : "Volgende"}</button></div></form>`;
+  const form = $("stap");
+  form.oninput = form.onchange = (e) => {
+    const x = e.target; if (!x.dataset.zet) return;
+    let v = x.value;
+    if ("lijst" in x.dataset) v = [...form.querySelectorAll(`input[name="${x.name}"]:checked`)].map((c) => c.value);
+    else if ("bool" in x.dataset) v = x.value === "true";
+    else if ("getal" in x.dataset) v = x.value === "" ? undefined : Number(x.value);
+    zet(S.inz.antwoorden, x.dataset.zet, v);
+    delete S.fouten[x.dataset.zet];
+    if (!Object.keys(S.fouten).length) S.fout = "";
+    if (e.type === "change" && (x.type === "radio" || x.type === "checkbox" || x.tagName === "SELECT")) invullen(uuid); // tonenAls kan veranderen
+  };
+  form.onclick = (e) => {
+    const b = e.target;
+    if (b.dataset.naar) { bewaar(d).then(() => { S.stap = +b.dataset.naar; invullen(uuid); }); }
+    if ("later" in b.dataset) { bewaar(d).then(() => { location.hash = ""; }); }
+    if (b.dataset.erbij) { const l = lees(S.inz.antwoorden, b.dataset.erbij) || []; zet(S.inz.antwoorden, b.dataset.erbij, [...l, {}]); invullen(uuid); }
+    if (b.dataset.weg) { const l = [...lees(S.inz.antwoorden, b.dataset.weg)]; l.splice(+b.dataset.i, 1); zet(S.inz.antwoorden, b.dataset.weg, l); invullen(uuid); }
+  };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!laatste) { await bewaar(d); S.stap++; return invullen(uuid); }
+    try {
+      S.inz = await send("PATCH", API + "/inzendingen/" + uuid, { antwoorden: wisVerborgen(d), status: "ingediend" });
+      S.fouten = {}; S.fout = "";
+    } catch (err) {
+      if (err.status !== 422) { S.fout = err.message; return invullen(uuid); }
+      // Fouten per gegeven: de naam is het pad met punten (vervoer.hulpmiddel).
+      S.fouten = {};
+      for (const p of err.body?.invalidParams || []) S.fouten["/" + (p.name || "").split(".").join("/")] = p.reason;
+      S.fout = "Er klopt nog iets niet. " + (Object.keys(S.fouten).some((k) => k === "/") ? err.body.invalidParams.map((p) => p.reason).join(" ") : "Kijk bij de gemarkeerde vragen.");
+      const i = zichtbareStappen(d).findIndex(foutStap);
+      if (i >= 0) S.stap = i;
+    }
+    invullen(uuid);
+  };
+}
+// Concept bewaren bij elke stap: alleen de antwoorden, als merge patch.
+async function bewaar(d) {
+  S.inz = await send("PATCH", API + "/inzendingen/" + S.inz.uuid, { antwoorden: { ...S.inz.antwoorden, ...wisVerborgen(d) } });
+}
+function waarde(d, p, v) {
+  const s = schemaOp(d.gegevensschema, p);
+  const el = weergave(d).stappen.flatMap((x) => x.elementen).find((e) => e.gegeven === p);
+  const label = (w) => tekst(el?.keuzeLabels?.[w]) || w;
+  if (Array.isArray(v)) return v.map((x) => typeof x === "object" ? JSON.stringify(x) : label(x)).join(", ");
+  if (typeof v === "boolean") return v ? "Ja" : "Nee";
+  return s.enum ? label(v) : String(v);
+}
+function controle(d) {
+  const rijen = zichtbarePointers(d).map((p) => [p, lees(S.inz.antwoorden, p)]).filter(([, v]) => v !== undefined && (typeof v !== "object" || Array.isArray(v)));
+  return `<h2>Controleer uw antwoorden</h2><dl class="overzicht">${rijen.map(([p, v]) => `<dt>${esc(schemaOp(d.gegevensschema, p).title || p)}</dt><dd>${esc(waarde(d, p, v))}</dd>`).join("")}</dl>`;
+}
+function bekijk(d) {
+  $("view").innerHTML = `<h1>${esc(tekst(d.titel))}</h1><p class="ok" role="status">Ingediend op ${datum(S.inz.ingediend)}. U krijgt bericht van de gemeente.</p>
+    ${controle(d).replace("Controleer uw antwoorden", "Uw antwoorden")}<p><a href="#">Terug naar formulieren</a></p>`;
+}
+
+async function render() {
+  if (!S.token) return;
+  const h = decodeURIComponent(location.hash.slice(1));
+  try {
+    if (h.startsWith("inzending/")) await invullen(h.slice(10));
+    else if (h.startsWith("taak/")) await vanTaak(h.slice(5));
+    else { S.inz = null; await overzicht(); }
+  } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p><p><a href="#">Terug</a></p>`; }
+}
+addEventListener("hashchange", () => { S.fout = ""; render(); });
+document.addEventListener("click", async (e) => {
+  const url = e.target.dataset?.start;
+  if (!url) return;
+  const f = await def(url);
+  const inz = await send("POST", API + "/inzendingen", { formulier: { canonicalUrl: url, versie: f.versie }, antwoorden: {} });
+  location.hash = "inzending/" + inz.uuid;
+});
+
+// ---------- inloggen (zelfde als /mijnoverheid: OIDC met PKCE, of een persona in dev) ----------
+const terug = () => location.origin + location.pathname;
+const b64 = (a) => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const discover = () => fetch(S.cfg.login.issuer.replace(/\/$/, "") + "/.well-known/openid-configuration").then((r) => r.json());
+async function login() {
+  const conf = await discover();
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(32))), state = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const challenge = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  store("formulieren-pkce", { verifier, state, hash: location.hash });
+  location.href = conf.authorization_endpoint + "?" + new URLSearchParams({ client_id: S.cfg.login.clientId, response_type: "code", scope: "openid", redirect_uri: terug(), code_challenge: challenge, code_challenge_method: "S256", state });
+}
+async function tokens(body) {
+  const conf = await discover();
+  const r = await fetch(conf.token_endpoint, { method: "POST", body: new URLSearchParams({ client_id: S.cfg.login.clientId, ...body }) });
+  if (!r.ok) throw new Error("Inloggen mislukt");
+  const t = await r.json();
+  const o = { access: t.access_token, refresh: t.refresh_token, exp: Date.now() + t.expires_in * 1000, logout: conf.end_session_endpoint, id: t.id_token };
+  store("formulieren-oidc", o);
+  S.token = o.access;
+}
+async function fresh() {
+  const o = stored("formulieren-oidc");
+  if (o && S.token === o.access && Date.now() > o.exp - 30000) await tokens({ grant_type: "refresh_token", refresh_token: o.refresh }).catch(uitloggen);
+}
+function uitloggen() {
+  const o = stored("formulieren-oidc");
+  store("formulieren-oidc");
+  location.href = o?.logout ? o.logout + "?" + new URLSearchParams({ client_id: S.cfg.login.clientId, post_logout_redirect_uri: terug(), ...(o.id ? { id_token_hint: o.id } : {}) }) : terug();
+}
+async function start(token) {
+  S.token = token; S.inz = null;
+  S.me = await api("/me");
+  render();
+}
+
+(async () => {
+  S.cfg = await fetch("/ui/config").then((r) => r.json());
+  $("in").onclick = (e) => { e.preventDefault(); login(); };
+  $("uit").onclick = (e) => { e.preventDefault(); uitloggen(); };
+  const q = new URLSearchParams(location.search), pkce = stored("formulieren-pkce");
+  try {
+    if (q.get("code") && pkce && q.get("state") === pkce.state) {
+      store("formulieren-pkce");
+      await tokens({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: terug(), code_verifier: pkce.verifier });
+      history.replaceState(null, "", terug() + (pkce.hash || ""));
+    }
+    const o = stored("formulieren-oidc");
+    if (o) { $("uit").hidden = false; return await start(o.access); }
+  } catch { store("formulieren-oidc"); }
+  $("in").hidden = !S.cfg.login;
+  const mensen = (S.cfg.personas || []).filter((p) => p.claims?.rol === "inwoner");
+  if (!S.cfg.devAuth || !mensen.length) {
+    $("view").innerHTML = S.cfg.login ? `<h1>Formulieren</h1><p>Log in om een formulier in te vullen.</p>` : `<p class="err">Geen inlog ingesteld en geen dev-modus.</p>`;
+    return;
+  }
+  const sel = $("wie");
+  sel.hidden = false;
+  sel.innerHTML = mensen.map((p) => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+  const kies = () => {
+    const p = mensen.find((x) => x.id === sel.value) || mensen[0];
+    store("formulieren-persona", p.id);
+    start("dev:" + p.id + Object.entries(p.claims || {}).map(([k, v]) => `|${k}=${v}`).join(""));
+  };
+  sel.value = mensen.some((p) => p.id === stored("formulieren-persona")) ? stored("formulieren-persona") : mensen[0].id;
+  sel.onchange = kies;
+  kies();
+})();
+</script>
+</body>
+</html>
