@@ -139,15 +139,142 @@
       "input": {
         "type": "object",
         "required": [
-          "kenteken"
+          "kenteken",
+          "contact"
         ],
         "properties": {
+          "adres": {
+            "type": "object",
+            "title": "Uw adres",
+            "required": [
+              "postcode",
+              "huisnummer"
+            ],
+            "properties": {
+              "postcode": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{3}[A-Z]{2}$",
+                "title": "Postcode"
+              },
+              "huisnummer": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999,
+                "title": "Huisnummer"
+              },
+              "huisletter": {
+                "type": "string",
+                "pattern": "^[A-Za-z]$",
+                "title": "Huisletter"
+              },
+              "huisnummertoevoeging": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,4}$",
+                "title": "Toevoeging"
+              },
+              "straat": {
+                "type": "string",
+                "title": "Straat"
+              },
+              "woonplaats": {
+                "type": "string",
+                "title": "Woonplaats"
+              },
+              "nummeraanduiding": {
+                "type": "string",
+                "title": "Adres in de BAG",
+                "description": "gevuld als het adres in de BAG is gevonden"
+              }
+            }
+          },
           "kenteken": {
             "type": "string",
-            "pattern": "^[A-Z0-9-]{6,8}$",
+            "pattern": "^[A-Za-z0-9]{1,3}-?[A-Za-z0-9]{1,3}-?[A-Za-z0-9]{1,3}$",
+            "minLength": 6,
+            "maxLength": 8,
             "title": "Kenteken"
+          },
+          "contact": {
+            "type": "object",
+            "title": "Contactgegevens",
+            "required": [
+              "emailadres"
+            ],
+            "properties": {
+              "emailadres": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "title": "E-mailadres"
+              },
+              "telefoonnummer": {
+                "type": "string",
+                "pattern": "^\\+?[0-9 ()-]{6,20}$",
+                "title": "Telefoonnummer"
+              }
+            }
           }
         }
+      },
+      "formulier": {
+        "id": "parkeervergunning",
+        "versie": "2026.1",
+        "titel": {
+          "nl": "Parkeervergunning voor bewoners aanvragen"
+        },
+        "toelichting": {
+          "nl": "Woont u in een vergunningsgebied? Dan kunt u een vergunning aanvragen voor een auto die op uw naam staat. U betaalt naar rato voor de rest van het jaar."
+        },
+        "onderwerp": "nieuw",
+        "voorinvullen": "voorinvullen",
+        "weergaven": [
+          {
+            "naam": "inwoner",
+            "stappen": [
+              {
+                "titel": {
+                  "nl": "Uw auto"
+                },
+                "elementen": [
+                  {
+                    "gegeven": "/adres",
+                    "invoer": "adres"
+                  },
+                  {
+                    "gegeven": "/kenteken",
+                    "hulptekst": {
+                      "nl": "Het kenteken moet op uw naam staan, als eigenaar of als berijder (lease). Bijvoorbeeld AB-123-C."
+                    }
+                  }
+                ]
+              },
+              {
+                "titel": {
+                  "nl": "Contactgegevens"
+                },
+                "elementen": [
+                  {
+                    "tekst": {
+                      "nl": "Als we een vraag hebben over uw aanvraag, nemen we contact met u op."
+                    }
+                  },
+                  {
+                    "gegeven": "/contact/emailadres",
+                    "hulptekst": {
+                      "nl": "We sturen hier een bevestiging naartoe."
+                    }
+                  },
+                  {
+                    "gegeven": "/contact/telefoonnummer",
+                    "hulptekst": {
+                      "nl": "Bijvoorbeeld 06 12345678."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     },
     "nl.vng.parkeren.vergunning.aangeboden": {
@@ -200,6 +327,21 @@
           }
         }
       }
+    },
+    "nl.vng.parkeren.gebied.vastgesteld": {
+      "title": "Vergunningsgebied vaststellen (beheer)",
+      "commits": [
+        {
+          "type": "nl.vng.parkeren.gebied",
+          "op": "create",
+          "rule": "false"
+        },
+        {
+          "type": "nl.vng.parkeren.gebied",
+          "op": "update",
+          "rule": "false"
+        }
+      ]
     }
   },
   "personas": [

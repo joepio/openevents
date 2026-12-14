@@ -10,5 +10,27 @@
     "nl.vng.verhuizing.verhuizing.verwerkt"
   ],
   "actor": "urn:openevents:module:parkeren",
-  "claims": { "rol": "systeem" }
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "voorinvullen": {
+      "title": "Voorinvullen",
+      "description": "Wat het formulier al weet uit de basisregistraties, met de bron per gegeven.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "formulier": {
+            "type": "string"
+          },
+          "context": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
 }

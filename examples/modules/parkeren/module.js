@@ -14,10 +14,9 @@ const T = "nl.vng.parkeren.vergunning";
 const h = (s) => P + s;
 const ACTIEF = ["actief", "wacht-op-betaling"];
 
-const persoonVan = (actor) => {
-  const r = query("nl.vng.basisregistraties.persoon", { op: "=", args: [{ property: "actor" }, actor] });
-  return r.length ? r[0] : null;
-};
+const persoonVan = brp.persoon;
+// AB123C, ab-123-c en AB-123-C zijn hetzelfde kenteken.
+const kaal = (k) => String(k || "").replace(/-/g, "").toUpperCase();
 const eq = (veld, waarde) => ({ op: "=", args: [{ property: veld }, waarde] });
 const en = (...args) => ({ op: "and", args });
 const inLijst = (veld, lijst) => ({ op: "in", args: [{ property: veld }, lijst] });
@@ -27,13 +26,23 @@ const restMaanden = (nu) => 12 - new Date(nu).getUTCMonth();
 const naarRato = (jaartarief, nu) => Math.round((jaartarief * restMaanden(nu)) / 12);
 const eindeJaar = (nu) => `${new Date(nu).getUTCFullYear()}-12-31T23:59:59.000Z`;
 
+// Het voertuig bij een kenteken zoals het is ingetypt, of null.
+function voertuig(kenteken) {
+  const precies = query("nl.vng.basisregistraties.voertuig", eq("kenteken", kenteken));
+  if (precies.length) return precies[0];
+  const r = query("nl.vng.basisregistraties.voertuig", null).filter((v) => kaal(v.kenteken) === kaal(kenteken));
+  return r.length ? r[0] : null;
+}
 function voertuigOk(kenteken, actor) {
-  const r = query("nl.vng.basisregistraties.voertuig", eq("kenteken", kenteken));
-  return r.length && (r[0].houder === actor || r[0].berijder === actor);
+  const v = voertuig(kenteken);
+  return v && (v.houder === actor || v.berijder === actor);
 }
 
 function verwerk(i) {
-  const e = i.handeling, d = e.data || {}, v = i.stand, nu = i.nu, zaak = e.subject;
+  const e = i.handeling, v = i.stand, nu = i.nu, zaak = e.subject;
+  let d = e.data || {};
+  // Het kenteken zoals de RDW het schrijft, ook als het anders is ingetypt.
+  if (d.kenteken) d = { ...d, kenteken: (voertuig(d.kenteken) || {}).kenteken || kaal(d.kenteken) };
   const soort = soortVan(e.type, P);
 
   if (soort === "aangevraagd") {
@@ -174,4 +183,17 @@ function mogelijk(i) {
   if (["actief", "wachtlijst", "wacht-op-betaling"].includes(v.status)) uit.push(h("kenteken-gewijzigd"), h("opgezegd"));
   if (v.status === "actief" && i.nu >= tijd.weken(v.geldigTot, -4)) uit.push(h("verlengd"));
   return uit;
+}
+
+// Voorinvullen: het adres uit de BRP (vast) en, als er één auto op uw naam staat, het
+// kenteken uit de RDW.
+function vraag(i) {
+  if (i.vraag !== "voorinvullen") return { fout: "Onbekende vraag." };
+  const p = persoonVan(i.actor.id);
+  const antwoorden = {}, bronnen = {};
+  const adres = p && p.adres && stand(p.adres);
+  if (adres) { antwoorden.adres = bag.alsAdres(adres); bronnen["/adres"] = { bron: "BRP", wijzigbaar: false }; }
+  const autos = query("nl.vng.basisregistraties.voertuig", null).filter((v) => v.houder === i.actor.id || v.berijder === i.actor.id);
+  if (autos.length === 1) { antwoorden.kenteken = autos[0].kenteken; bronnen["/kenteken"] = { bron: "RDW", wijzigbaar: true }; }
+  return { antwoorden, bronnen };
 }

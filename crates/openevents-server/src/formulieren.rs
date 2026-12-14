@@ -20,6 +20,16 @@
 //!   `GET /formulieren/{id}` (public)
 //! - `GET /inzendingen`, `POST /inzendingen`, `GET /inzendingen/{uuid}`,
 //!   `PATCH /inzendingen/{uuid}` (merge patch; `status: ingediend` submits)
+//! - `GET /adressen?postcode=&huisnummer=` (OpenEvents extra): the BAG lookup a form
+//!   does for the bouwsteen Adres, answered by the basisregistraties module
+//!
+//! **Voorinvullen** (the lab's open point 3, option "the dienst fills the concept"): a
+//! `formulier` block may name a `voorinvullen` vraag of the handeling's module. On
+//! `POST /inzendingen` that vraag gets `{ formulier, context }` and answers
+//! `{ antwoorden, bronnen: { "/pointer": { bron, wijzigbaar } } }`. Contactgegevens
+//! (`/contact`) come from the invuller's last inzending when the module gives none. The
+//! inzending keeps `voorinvulling` (pointer: bron, wijzigbaar, waarde); a pointer that is
+//! not wijzigbaar keeps its value whatever a client sends.
 
 #![allow(clippy::result_large_err)] // handlers return a ready Response as the error
 
@@ -45,6 +55,7 @@ pub fn routes() -> Router<AppState> {
         .route("/formulieren/{id}", get(read_formulier))
         .route("/inzendingen", get(list_inzendingen).post(create))
         .route("/inzendingen/{uuid}", get(read).patch(update))
+        .route("/adressen", get(adressen))
 }
 
 fn base(headers: &HeaderMap) -> String {
@@ -127,6 +138,8 @@ fn register_fout(e: RegisterError) -> Response {
 struct Formulier {
     handeling: String,
     onderwerp: String,
+    module: Option<String>,
+    voorinvullen: Option<String>,
     definitie: Value,
 }
 
@@ -157,6 +170,8 @@ fn formulieren(state: &AppState, headers: &HeaderMap) -> Vec<Formulier> {
             out.push(Formulier {
                 handeling: naam.clone(),
                 onderwerp: f["onderwerp"].as_str().unwrap_or("nieuw").into(),
+                module: a["module"].as_str().map(String::from),
+                voorinvullen: f["voorinvullen"].as_str().map(String::from),
                 definitie: strip_nulls(definitie),
             });
         }
@@ -257,7 +272,7 @@ fn weergave(headers: &HeaderMap, r: &Value) -> Value {
         "gewijzigd": r["gewijzigd"],
         "ingediend": r.get("ingediend").cloned().unwrap_or(Value::Null),
     });
-    for k in ["context", "taak", "resultaat"] {
+    for k in ["context", "taak", "resultaat", "voorinvulling"] {
         if let Some(v) = r.get(k).filter(|v| !v.is_null()) {
             out[k] = v.clone();
         }
@@ -415,12 +430,23 @@ async fn create(
     let uuid = uuid::Uuid::now_v7().to_string();
     let subject = format!("urn:uuid:{uuid}");
     let nu = iso(Utc::now());
+    let (mut antwoorden, voorinvulling) =
+        match voorinvullen(&state, &a, f, context_urn.as_deref()).await {
+            Ok(v) => v,
+            Err(r) => return r,
+        };
+    if let Some(eigen) = b.get("antwoorden").filter(|v| v.is_object()) {
+        merge(&mut antwoorden, eigen);
+    }
+    vastzetten(&mut antwoorden, &voorinvulling);
     let mut data = json!({
         "invuller": a.id, "formulier": { "canonicalUrl": f.definitie["canonicalUrl"], "versie": f.definitie["versie"] },
         "formulierId": id_uit(url), "status": "concept",
-        "antwoorden": b.get("antwoorden").filter(|v| v.is_object()).cloned().unwrap_or(json!({})),
-        "aangemaakt": nu, "gewijzigd": nu,
+        "antwoorden": antwoorden, "aangemaakt": nu, "gewijzigd": nu,
     });
+    if !voorinvulling.as_object().is_none_or(|m| m.is_empty()) {
+        data["voorinvulling"] = voorinvulling;
+    }
     if let Some(c) = &context_urn {
         data["context"] = json!({ "urn": c });
         data["contextUrn"] = json!(c);
@@ -465,7 +491,11 @@ async fn update(
         );
     }
     if let Some(p) = b.get("antwoorden").filter(|p| p.is_object()) {
-        let data = json!({ "antwoorden": p, "gewijzigd": iso(Utc::now()) });
+        // Apply, put prefilled values that may not change back, and store the difference.
+        let mut nieuw = r["antwoorden"].clone();
+        merge(&mut nieuw, p);
+        vastzetten(&mut nieuw, &r["voorinvulling"]);
+        let data = json!({ "antwoorden": verschil(&r["antwoorden"], &nieuw), "gewijzigd": iso(Utc::now()) });
         if let Err(e) = bewaar(&state, &a, &format!("urn:uuid:{uuid}"), data).await {
             return register_fout(e);
         }
@@ -516,6 +546,193 @@ async fn dien_in(state: &AppState, headers: &HeaderMap, a: &Actor, uuid: &str) -
     }
     match eigen(state, a, uuid) {
         Ok(r) => Json(weergave(headers, &r)).into_response(),
+        Err(r) => r,
+    }
+}
+
+// ---------- voorinvullen ----------
+
+/// The prefilled antwoorden and where they came from: the module's `voorinvullen` vraag,
+/// then contactgegevens from the invuller's last inzending.
+async fn voorinvullen(
+    state: &AppState,
+    a: &Actor,
+    f: &Formulier,
+    context: Option<&str>,
+) -> Result<(Value, Value), Response> {
+    let mut antwoorden = json!({});
+    let mut bronnen = Map::new();
+    if let (Some(module), Some(vraag)) = (&f.module, &f.voorinvullen) {
+        let id = id_uit(f.definitie["canonicalUrl"].as_str().unwrap_or(""));
+        let v = modules::vraag_aan(
+            state,
+            a,
+            module,
+            vraag,
+            json!({ "formulier": id, "context": context }),
+            Utc::now(),
+        )
+        .await?;
+        if v["antwoorden"].is_object() {
+            antwoorden = v["antwoorden"].clone();
+        }
+        for (p, b) in v["bronnen"].as_object().into_iter().flatten() {
+            let mut b = b.clone();
+            if let Some(w) = antwoorden.pointer(p) {
+                b["waarde"] = w.clone();
+            }
+            bronnen.insert(p.clone(), b);
+        }
+    }
+    let heeft_contact = f.definitie["gegevensschema"]["properties"]
+        .get("contact")
+        .is_some();
+    if heeft_contact && antwoorden.get("contact").is_none() {
+        if let Some(c) = laatste_contact(state, a) {
+            bronnen.insert(
+                "/contact".into(),
+                json!({ "bron": "eerder ingevuld", "wijzigbaar": true, "waarde": c }),
+            );
+            antwoorden["contact"] = c;
+        }
+    }
+    Ok((antwoorden, Value::Object(bronnen)))
+}
+
+/// Contactgegevens from the invuller's most recent ingediende inzending.
+fn laatste_contact(state: &AppState, a: &Actor) -> Option<Value> {
+    let q: QueryRequest = serde_json::from_value(json!({
+        "type": INZENDING, "mine": true, "pageSize": 50,
+        "filter": { "op": "=", "args": [{ "property": "status" }, "ingediend"] },
+    }))
+    .ok()?;
+    let res = state.register.query(a, &q).ok()?;
+    res["results"]
+        .as_array()?
+        .iter()
+        .filter(|r| {
+            r["antwoorden"]["contact"]
+                .as_object()
+                .is_some_and(|m| !m.is_empty())
+        })
+        .max_by(|x, y| x["ingediend"].as_str().cmp(&y["ingediend"].as_str()))
+        .map(|r| r["antwoorden"]["contact"].clone())
+}
+
+/// RFC 7396 merge of `patch` into `doel` (null removes).
+fn merge(doel: &mut Value, patch: &Value) {
+    match (doel.as_object_mut(), patch.as_object()) {
+        (Some(d), Some(p)) => {
+            for (k, v) in p {
+                if v.is_null() {
+                    d.remove(k);
+                } else if v.is_object() && d.get(k).is_some_and(|x| x.is_object()) {
+                    merge(d.get_mut(k).unwrap(), v);
+                } else {
+                    d.insert(k.clone(), v.clone());
+                }
+            }
+        }
+        _ => *doel = patch.clone(),
+    }
+}
+
+/// Prefilled values that may not change are put back, whatever the client sent.
+fn vastzetten(antwoorden: &mut Value, voorinvulling: &Value) {
+    for (p, b) in voorinvulling.as_object().into_iter().flatten() {
+        if b["wijzigbaar"] == false {
+            if let Some(w) = b.get("waarde") {
+                zet(antwoorden, p, w.clone());
+            }
+        }
+    }
+}
+
+fn zet(doel: &mut Value, pointer: &str, waarde: Value) {
+    let delen: Vec<String> = pointer
+        .split('/')
+        .skip(1)
+        .map(|d| d.replace("~1", "/").replace("~0", "~"))
+        .collect();
+    let Some((laatste, pad)) = delen.split_last() else {
+        return;
+    };
+    let mut x = doel;
+    for d in pad {
+        let volgende = match x {
+            Value::Array(a) => match d.parse::<usize>().ok().filter(|i| *i < a.len()) {
+                Some(i) => &mut a[i],
+                None => return,
+            },
+            Value::Object(m) => m.entry(d.clone()).or_insert_with(|| json!({})),
+            _ => return,
+        };
+        x = volgende;
+    }
+    match x {
+        Value::Array(a) => {
+            if let Some(i) = laatste.parse::<usize>().ok().filter(|i| *i < a.len()) {
+                a[i] = waarde;
+            }
+        }
+        Value::Object(m) => {
+            m.insert(laatste.clone(), waarde);
+        }
+        _ => {}
+    }
+}
+
+/// The merge patch that turns `oud` into `nieuw` (RFC 7396: null removes).
+fn verschil(oud: &Value, nieuw: &Value) -> Value {
+    match (oud.as_object(), nieuw.as_object()) {
+        (Some(o), Some(n)) => {
+            let mut uit = Map::new();
+            for k in o.keys().filter(|k| !n.contains_key(*k)) {
+                uit.insert(k.clone(), Value::Null);
+            }
+            for (k, v) in n {
+                match o.get(k) {
+                    Some(w) if w == v => {}
+                    Some(w) if w.is_object() && v.is_object() => {
+                        uit.insert(k.clone(), verschil(w, v));
+                    }
+                    _ => {
+                        uit.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+            Value::Object(uit)
+        }
+        _ => nieuw.clone(),
+    }
+}
+
+// ---------- adressen ----------
+
+#[derive(Deserialize)]
+pub struct AdresVraag {
+    postcode: Option<String>,
+    huisnummer: Option<String>,
+    huisletter: Option<String>,
+    huisnummertoevoeging: Option<String>,
+}
+
+/// BAG lookup for the bouwsteen Adres: postcode and huisnummer, optionally huisletter and
+/// toevoeging. Answers the matching adressen, so a form can fill straat and woonplaats or
+/// let the invuller pick a toevoeging.
+async fn adressen(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<AdresVraag>,
+) -> Response {
+    let a = match reader(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let data = json!({ "postcode": q.postcode, "huisnummer": q.huisnummer,
+        "huisletter": q.huisletter, "huisnummertoevoeging": q.huisnummertoevoeging });
+    match modules::vraag_aan(&state, &a, "basisregistraties", "adres", data, Utc::now()).await {
+        Ok(v) => Json(v).into_response(),
         Err(r) => r,
     }
 }

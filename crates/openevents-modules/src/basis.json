@@ -317,6 +317,10 @@
               "string",
               "null"
             ]
+          },
+          "voorinvulling": {
+            "type": "object",
+            "description": "per JSON Pointer: bron, wijzigbaar en de voorgevulde waarde"
           }
         }
       },

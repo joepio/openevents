@@ -1,0 +1,161 @@
+[
+ {
+  "id": "urn:pg:centrum",
+  "type": "nl.vng.parkeren.gebied",
+  "naam": "Centrum",
+  "plafond": 40,
+  "perAdres": 2,
+  "jaartarief": 12000
+ },
+ {
+  "id": "urn:bag:kerkstraat-1",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Kerkstraat",
+  "huisnummer": "1",
+  "postcode": "1234AB",
+  "woonplaats": "Demodam",
+  "parkeergebied": "urn:pg:centrum"
+ },
+ {
+  "id": "urn:bag:kerkstraat-3",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Kerkstraat",
+  "huisnummer": "3",
+  "postcode": "1234AB",
+  "woonplaats": "Demodam",
+  "parkeergebied": "urn:pg:centrum"
+ },
+ {
+  "id": "urn:bag:stationsplein-5",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Stationsplein",
+  "huisnummer": "5",
+  "postcode": "1234AC",
+  "woonplaats": "Demodam",
+  "parkeergebied": "urn:pg:centrum"
+ },
+ {
+  "id": "urn:bag:molenweg-8",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Molenweg",
+  "huisnummer": "8",
+  "postcode": "1235CD",
+  "woonplaats": "Demodam"
+ },
+ {
+  "id": "urn:bag:molenweg-10a",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Molenweg",
+  "huisnummer": "10",
+  "postcode": "1235CD",
+  "woonplaats": "Demodam",
+  "huisletter": "A"
+ },
+ {
+  "id": "urn:bag:molenweg-10b",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Molenweg",
+  "huisnummer": "10",
+  "postcode": "1235CD",
+  "woonplaats": "Demodam",
+  "huisletter": "B"
+ },
+ {
+  "id": "urn:bag:havenweg-12-1",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Havenweg",
+  "huisnummer": "12",
+  "postcode": "1236EF",
+  "woonplaats": "Demodam",
+  "huisnummertoevoeging": "1"
+ },
+ {
+  "id": "urn:bag:havenweg-12-2",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Havenweg",
+  "huisnummer": "12",
+  "postcode": "1236EF",
+  "woonplaats": "Demodam",
+  "huisnummertoevoeging": "2"
+ },
+ {
+  "id": "urn:bag:havenweg-12-3",
+  "type": "nl.vng.basisregistraties.adres",
+  "straat": "Havenweg",
+  "huisnummer": "12",
+  "postcode": "1236EF",
+  "woonplaats": "Demodam",
+  "huisnummertoevoeging": "3"
+ },
+ {
+  "id": "urn:brp:jan",
+  "type": "nl.vng.basisregistraties.persoon",
+  "actor": "https://id.example.nl/jan",
+  "naam": "Jan Jansen",
+  "geboortedatum": "1980-05-01",
+  "adres": "urn:bag:kerkstraat-1",
+  "partner": "urn:brp:mira",
+  "kinderen": [
+   "urn:brp:tim"
+  ]
+ },
+ {
+  "id": "urn:brp:mira",
+  "type": "nl.vng.basisregistraties.persoon",
+  "actor": "https://id.example.nl/mira",
+  "naam": "Mira Jansen",
+  "geboortedatum": "1982-02-11",
+  "adres": "urn:bag:kerkstraat-1",
+  "partner": "urn:brp:jan",
+  "kinderen": [
+   "urn:brp:tim"
+  ]
+ },
+ {
+  "id": "urn:brp:tim",
+  "type": "nl.vng.basisregistraties.persoon",
+  "actor": "urn:geen-digid:tim",
+  "naam": "Tim Jansen",
+  "geboortedatum": "2015-09-30",
+  "adres": "urn:bag:kerkstraat-1"
+ },
+ {
+  "id": "urn:brp:els",
+  "type": "nl.vng.basisregistraties.persoon",
+  "actor": "https://id.example.nl/els",
+  "naam": "Els Bakker",
+  "geboortedatum": "1990-01-01",
+  "adres": "urn:bag:kerkstraat-3"
+ },
+ {
+  "id": "urn:brp:karel",
+  "type": "nl.vng.basisregistraties.persoon",
+  "actor": "https://id.example.nl/karel",
+  "naam": "Karel de Vries",
+  "geboortedatum": "1948-07-14",
+  "adres": "urn:bag:molenweg-10b"
+ },
+ {
+  "id": "urn:brp:kees",
+  "type": "nl.vng.basisregistraties.persoon",
+  "actor": "https://id.example.nl/kees",
+  "naam": "Kees de Wit",
+  "geboortedatum": "1950-01-01",
+  "adres": "urn:bag:molenweg-8"
+ },
+ {
+  "id": "urn:rdw:ab-123-c",
+  "type": "nl.vng.basisregistraties.voertuig",
+  "kenteken": "AB-123-C",
+  "houder": "https://id.example.nl/jan",
+  "soort": "personenauto"
+ },
+ {
+  "id": "urn:rdw:zz-999-z",
+  "type": "nl.vng.basisregistraties.voertuig",
+  "kenteken": "ZZ-999-Z",
+  "houder": "urn:org:leasemaatschappij",
+  "berijder": "https://id.example.nl/els",
+  "soort": "personenauto"
+ }
+]

@@ -280,8 +280,10 @@
       "input": {
         "type": "object",
         "required": [
+          "contact",
           "hulpvraag",
           "leefgebieden",
+          "voorWie",
           "woonsituatie"
         ],
         "properties": {
@@ -365,6 +367,166 @@
           "namens": {
             "type": "string",
             "description": "KCC: voor wie"
+          },
+          "aanvrager": {
+            "type": "object",
+            "title": "Uw gegevens",
+            "properties": {
+              "naam": {
+                "type": "string",
+                "title": "Naam"
+              },
+              "adres": {
+                "type": "object",
+                "title": "Adres",
+                "required": [
+                  "postcode",
+                  "huisnummer"
+                ],
+                "properties": {
+                  "postcode": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{3}[A-Z]{2}$",
+                    "title": "Postcode"
+                  },
+                  "huisnummer": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99999,
+                    "title": "Huisnummer"
+                  },
+                  "huisletter": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]$",
+                    "title": "Huisletter"
+                  },
+                  "huisnummertoevoeging": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{1,4}$",
+                    "title": "Toevoeging"
+                  },
+                  "straat": {
+                    "type": "string",
+                    "title": "Straat"
+                  },
+                  "woonplaats": {
+                    "type": "string",
+                    "title": "Woonplaats"
+                  },
+                  "nummeraanduiding": {
+                    "type": "string",
+                    "title": "Adres in de BAG",
+                    "description": "gevuld als het adres in de BAG is gevonden"
+                  }
+                }
+              }
+            }
+          },
+          "voorWie": {
+            "enum": [
+              "mezelf",
+              "iemand-anders"
+            ],
+            "title": "Voor wie vraagt u hulp?"
+          },
+          "ander": {
+            "type": "object",
+            "title": "Voor wie",
+            "required": [
+              "naam",
+              "geboortedatum",
+              "relatie",
+              "adres"
+            ],
+            "properties": {
+              "naam": {
+                "type": "string",
+                "minLength": 2,
+                "title": "Naam"
+              },
+              "geboortedatum": {
+                "type": "string",
+                "format": "date",
+                "title": "Geboortedatum"
+              },
+              "relatie": {
+                "enum": [
+                  "partner",
+                  "ouder",
+                  "kind",
+                  "familie",
+                  "buur",
+                  "anders"
+                ],
+                "title": "Wat is uw relatie?"
+              },
+              "adres": {
+                "type": "object",
+                "title": "Adres",
+                "required": [
+                  "postcode",
+                  "huisnummer",
+                  "straat",
+                  "woonplaats"
+                ],
+                "properties": {
+                  "postcode": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{3}[A-Z]{2}$",
+                    "title": "Postcode"
+                  },
+                  "huisnummer": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99999,
+                    "title": "Huisnummer"
+                  },
+                  "huisletter": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]$",
+                    "title": "Huisletter"
+                  },
+                  "huisnummertoevoeging": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{1,4}$",
+                    "title": "Toevoeging"
+                  },
+                  "straat": {
+                    "type": "string",
+                    "title": "Straat"
+                  },
+                  "woonplaats": {
+                    "type": "string",
+                    "title": "Woonplaats"
+                  },
+                  "nummeraanduiding": {
+                    "type": "string",
+                    "title": "Adres in de BAG",
+                    "description": "gevuld als het adres in de BAG is gevonden"
+                  }
+                }
+              }
+            }
+          },
+          "contact": {
+            "type": "object",
+            "title": "Contactgegevens",
+            "required": [
+              "emailadres"
+            ],
+            "properties": {
+              "emailadres": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "title": "E-mailadres"
+              },
+              "telefoonnummer": {
+                "type": "string",
+                "pattern": "^\\+?[0-9 ()-]{6,20}$",
+                "title": "Telefoonnummer"
+              }
+            }
           }
         },
         "allOf": [
@@ -410,6 +572,23 @@
                 "mantelzorger"
               ]
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "voorWie": {
+                  "const": "iemand-anders"
+                }
+              },
+              "required": [
+                "voorWie"
+              ]
+            },
+            "then": {
+              "required": [
+                "ander"
+              ]
+            }
           }
         ]
       },
@@ -427,6 +606,94 @@
           {
             "naam": "standaard",
             "stappen": [
+              {
+                "titel": {
+                  "nl": "Voor wie"
+                },
+                "elementen": [
+                  {
+                    "gegeven": "/aanvrager/naam"
+                  },
+                  {
+                    "gegeven": "/aanvrager/adres",
+                    "invoer": "adres"
+                  },
+                  {
+                    "gegeven": "/voorWie",
+                    "invoer": "keuzerondjes",
+                    "keuzeLabels": {
+                      "mezelf": {
+                        "nl": "Voor mezelf"
+                      },
+                      "iemand-anders": {
+                        "nl": "Voor iemand anders, bijvoorbeeld mijn moeder"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/ander/naam",
+                    "tonenAls": {
+                      "gegeven": "/voorWie",
+                      "schema": {
+                        "const": "iemand-anders"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/ander/geboortedatum",
+                    "invoer": "datum",
+                    "tonenAls": {
+                      "gegeven": "/voorWie",
+                      "schema": {
+                        "const": "iemand-anders"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/ander/relatie",
+                    "invoer": "keuzelijst",
+                    "tonenAls": {
+                      "gegeven": "/voorWie",
+                      "schema": {
+                        "const": "iemand-anders"
+                      }
+                    },
+                    "keuzeLabels": {
+                      "partner": {
+                        "nl": "Partner"
+                      },
+                      "ouder": {
+                        "nl": "Ouder"
+                      },
+                      "kind": {
+                        "nl": "Kind"
+                      },
+                      "familie": {
+                        "nl": "Ander familielid"
+                      },
+                      "buur": {
+                        "nl": "Buur of kennis"
+                      },
+                      "anders": {
+                        "nl": "Anders"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/ander/adres",
+                    "invoer": "adres",
+                    "tonenAls": {
+                      "gegeven": "/voorWie",
+                      "schema": {
+                        "const": "iemand-anders"
+                      }
+                    },
+                    "hulptekst": {
+                      "nl": "Woont deze persoon buiten de gemeente? Vul dan straat en woonplaats zelf in."
+                    }
+                  }
+                ]
+              },
               {
                 "titel": {
                   "nl": "Uw hulpvraag"
@@ -563,10 +830,35 @@
                     }
                   }
                 ]
+              },
+              {
+                "titel": {
+                  "nl": "Contactgegevens"
+                },
+                "elementen": [
+                  {
+                    "tekst": {
+                      "nl": "Als we een vraag hebben over uw aanvraag, nemen we contact met u op."
+                    }
+                  },
+                  {
+                    "gegeven": "/contact/emailadres",
+                    "hulptekst": {
+                      "nl": "We sturen hier een bevestiging naartoe."
+                    }
+                  },
+                  {
+                    "gegeven": "/contact/telefoonnummer",
+                    "hulptekst": {
+                      "nl": "Bijvoorbeeld 06 12345678."
+                    }
+                  }
+                ]
               }
             ]
           }
-        ]
+        ],
+        "voorinvullen": "voorinvullen"
       }
     },
     "nl.vng.wmo.melding.persoonlijk-plan": {

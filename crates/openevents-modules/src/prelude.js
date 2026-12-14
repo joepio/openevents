@@ -153,6 +153,50 @@ const bestaat = (subject) => stand(subject) != null;
 // Resultaten van een query: filter in CQL2-tekst of -JSON. opties: { sort, pageSize, fields }.
 const query = (type, filter, opties) => vraag({ op: "query", type, filter, ...(opties || {}) }).results;
 
+// ---------- basisregistraties (de demo-stand-in van BRP en BAG) ----------
+
+const _eq = (veld, waarde) => ({ op: "=", args: [{ property: veld }, waarde] });
+const brp = {
+  // De persoon die bij een actor hoort, of null.
+  persoon(actor) {
+    const r = query("nl.vng.basisregistraties.persoon", _eq("actor", actor));
+    return r.length ? r[0] : null;
+  },
+};
+const bag = {
+  // Een BAG-adres als de bouwsteen Adres uit de formulieren.
+  alsAdres(a) {
+    if (!a) return null;
+    return {
+      nummeraanduiding: a._meta.subject, postcode: a.postcode, huisnummer: Number(a.huisnummer),
+      ...(a.huisletter ? { huisletter: a.huisletter } : {}),
+      ...(a.huisnummertoevoeging ? { huisnummertoevoeging: a.huisnummertoevoeging } : {}),
+      straat: a.straat, woonplaats: a.woonplaats,
+    };
+  },
+  // Het BAG-adres bij een ingevuld Adres: op nummeraanduiding, of op postcode, huisnummer,
+  // huisletter en toevoeging (die moeten dan precies kloppen). Null als het er niet is.
+  zoek(adres) {
+    if (!adres) return null;
+    if (typeof adres === "string") adres = { nummeraanduiding: adres };
+    if (adres.nummeraanduiding) {
+      const a = stand(adres.nummeraanduiding);
+      return a && a._meta.type === "nl.vng.basisregistraties.adres" ? a : null;
+    }
+    const pc = String(adres.postcode || "").replace(/\s+/g, "").toUpperCase();
+    const klein = (s) => String(s || "").toLowerCase();
+    const r = query("nl.vng.basisregistraties.adres", { op: "and", args: [_eq("postcode", pc), _eq("huisnummer", String(adres.huisnummer))] })
+      .filter((a) => klein(a.huisletter) === klein(adres.huisletter) && klein(a.huisnummertoevoeging) === klein(adres.huisnummertoevoeging));
+    return r.length === 1 ? r[0] : null;
+  },
+  // "Kerkstraat 1A-2, 1234 AB Demodam"
+  leesbaar(a) {
+    if (!a) return "";
+    const nr = `${a.huisnummer}${a.huisletter || ""}${a.huisnummertoevoeging ? "-" + a.huisnummertoevoeging : ""}`;
+    return `${a.straat} ${nr}, ${String(a.postcode).replace(/^(\d{4})/, "$1 ")} ${a.woonplaats}`;
+  },
+};
+
 // ---------- antwoorden ----------
 
 const weiger = (reden) => ({ weiger: reden });

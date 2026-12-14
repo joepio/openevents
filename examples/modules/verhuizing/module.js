@@ -14,10 +14,7 @@ const PERSOON = "nl.vng.basisregistraties.persoon";
 const h = (s) => P + s;
 const MAX_BEWONERS = 6;
 
-const persoonVan = (actor) => {
-  const r = query(PERSOON, { op: "=", args: [{ property: "actor" }, actor] });
-  return r.length ? r[0] : null;
-};
+const persoonVan = brp.persoon;
 
 function verwerk(i) {
   const e = i.handeling, d = e.data || {}, v = i.stand, nu = i.nu, zaak = e.subject;
@@ -28,22 +25,24 @@ function verwerk(i) {
     if (v) return weiger("Deze aangifte bestaat al.");
     const ik = persoonVan(i.actor.id);
     if (!ik) return weiger("U staat niet in de basisregistratie van deze gemeente. Verhuist u van buiten de gemeente, geef het dan ook hier door; dat kan nog niet in deze demo.");
-    const adres = stand(d.naar);
-    if (!adres || adres._meta.type !== "nl.vng.basisregistraties.adres") return weiger("Dit adres kennen we niet (BAG).");
+    const adres = bag.zoek(d.naar);
+    if (!adres) return weiger("Dit adres kennen we niet (BAG). Controleer postcode, huisnummer en toevoeging.");
     if (adres._meta.subject === ik.adres) return weiger("U woont al op dit adres.");
+    const naar = adres._meta.subject;
     if (d.datum > tijd.datum(tijd.weken(nu, 4))) return weiger("U kunt uw verhuizing ten vroegste vier weken van tevoren doorgeven.");
     if (d.datum < tijd.datum(tijd.dagen(nu, -5))) return weiger("U bent te laat: geef een verhuizing uiterlijk vijf dagen erna door. Neem contact op met de gemeente.");
     const gezin = [ik.partner, ...(ik.kinderen || [])].filter(Boolean);
-    const mee = d.meeverhuizers || [];
+    // De gezinsleden met een vinkje.
+    const mee = (d.meeverhuizers || []).filter((m) => m.verhuistMee).map((m) => m.persoon);
     const vreemd = mee.filter((p) => !gezin.includes(p));
     if (vreemd.length) return weiger("U kunt alleen uw partner en kinderen meeverhuizen; anderen geven het zelf door.");
     const verhuizers = [ik._meta.subject, ...mee];
     const personen = verhuizers.map((p) => (p === ik._meta.subject ? ik : stand(p)));
     // Wie woont er al?
-    const bewoners = query(PERSOON, { op: "=", args: [{ property: "adres" }, d.naar] })
+    const bewoners = query(PERSOON, { op: "=", args: [{ property: "adres" }, naar] })
       .filter((p) => !verhuizers.includes(p._meta.subject));
     const basis = {
-      aangever: i.actor.id, verhuizers, verhuizerActors: personen.map((p) => p.actor), naar: d.naar,
+      aangever: i.actor.id, verhuizers, verhuizerActors: personen.map((p) => p.actor), naar,
       van: ik.adres || null, datum: d.datum,
     };
     if (bewoners.length + verhuizers.length > MAX_BEWONERS)
@@ -155,4 +154,25 @@ function mogelijk(i) {
   if (v.status === "in-onderzoek") uit.push(h("onderzocht"));
   if (!["verwerkt", "afgewezen", "ingetrokken"].includes(v.status)) uit.push(h("ingetrokken"));
   return uit;
+}
+
+// Voorinvullen: het huidige adres (vast, uit de BRP) en de partner en kinderen die mee
+// kunnen verhuizen (met een vinkje, aan voor wie nu op hetzelfde adres woont).
+function vraag(i) {
+  if (i.vraag !== "voorinvullen") return { fout: "Onbekende vraag." };
+  const ik = brp.persoon(i.actor.id);
+  if (!ik) return { antwoorden: {}, bronnen: {} };
+  const antwoorden = {}, bronnen = {};
+  const nu = bag.alsAdres(ik.adres && stand(ik.adres));
+  if (nu) { antwoorden.huidigAdres = nu; bronnen["/huidigAdres"] = { bron: "BRP", wijzigbaar: false }; }
+  const gezin = [ik.partner, ...(ik.kinderen || [])].filter(Boolean).map(stand).filter(Boolean);
+  if (gezin.length) {
+    antwoorden.meeverhuizers = gezin.map((p) => ({ persoon: p._meta.subject, naam: p.naam, geboortedatum: p.geboortedatum, verhuistMee: p.adres === ik.adres }));
+    gezin.forEach((_, n) => {
+      bronnen[`/meeverhuizers/${n}/persoon`] = { bron: "BRP", wijzigbaar: false };
+      bronnen[`/meeverhuizers/${n}/naam`] = { bron: "BRP", wijzigbaar: false };
+    });
+    bronnen["/meeverhuizers"] = { bron: "BRP", wijzigbaar: true, vasteLijst: true };
+  }
+  return { antwoorden, bronnen };
 }

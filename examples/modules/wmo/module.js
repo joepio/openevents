@@ -172,3 +172,13 @@ function mogelijk(i) {
   if (m.status === "aanvraag") uit.push(h("besloten"));
   return uit;
 }
+
+// Voorinvullen: naam en adres van de invuller uit de BRP (vast).
+function vraag(i) {
+  if (i.vraag !== "voorinvullen") return { fout: "Onbekende vraag." };
+  const p = brp.persoon(i.actor.id);
+  if (!p) return { antwoorden: {}, bronnen: {} };
+  const adres = p.adres && stand(p.adres);
+  const aanvrager = { naam: p.naam, ...(adres ? { adres: bag.alsAdres(adres) } : {}) };
+  return { antwoorden: { aanvrager, voorWie: "mezelf" }, bronnen: { "/aanvrager": { bron: "BRP", wijzigbaar: false } } };
+}

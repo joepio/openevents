@@ -5,21 +5,68 @@
   "types": {
     "nl.vng.verhuizing.verhuizing": {
       "title": "Aangifte verhuizing",
-      "queryable": ["aangever", "status", "naar", "datum", "toestemmingVan"],
-      "references": ["naar"],
+      "queryable": [
+        "aangever",
+        "status",
+        "naar",
+        "datum",
+        "toestemmingVan"
+      ],
+      "references": [
+        "naar"
+      ],
       "schema": {
         "type": "object",
-        "required": ["aangever", "verhuizers", "naar", "datum", "status"],
+        "required": [
+          "aangever",
+          "verhuizers",
+          "naar",
+          "datum",
+          "status"
+        ],
         "properties": {
-          "aangever": { "type": "string" },
-          "verhuizers": { "type": "array", "items": { "type": "string" } },
-          "verhuizerActors": { "type": "array", "items": { "type": "string" } },
-          "naar": { "type": "string" },
-          "datum": { "type": "string", "format": "date" },
-          "status": { "enum": ["aangegeven", "wacht-op-toestemming", "in-onderzoek", "gepland", "verwerkt", "afgewezen", "ingetrokken"] },
-          "toestemmingVan": { "type": "string" },
-          "reden": { "type": "string" },
-          "verwerkt": { "type": "string" }
+          "aangever": {
+            "type": "string"
+          },
+          "verhuizers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verhuizerActors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "naar": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "enum": [
+              "aangegeven",
+              "wacht-op-toestemming",
+              "in-onderzoek",
+              "gepland",
+              "verwerkt",
+              "afgewezen",
+              "ingetrokken"
+            ]
+          },
+          "toestemmingVan": {
+            "type": "string"
+          },
+          "reden": {
+            "type": "string"
+          },
+          "verwerkt": {
+            "type": "string"
+          }
         }
       },
       "rules": {
@@ -29,7 +76,15 @@
         "mine": "aangever = actor()",
         "about": "actor('rol') IN ('kcc', 'systeem')",
         "fields": [
-          { "when": "toestemmingVan = actor() AND NOT aangever = actor()", "show": ["naar", "datum", "status", "verhuizers"] }
+          {
+            "when": "toestemmingVan = actor() AND NOT aangever = actor()",
+            "show": [
+              "naar",
+              "datum",
+              "status",
+              "verhuizers"
+            ]
+          }
         ]
       }
     }
@@ -41,12 +96,315 @@
       "rule": "actor('rol') = 'inwoner'",
       "input": {
         "type": "object",
-        "required": ["naar", "datum"],
+        "required": [
+          "naar",
+          "datum",
+          "woning",
+          "contact"
+        ],
         "properties": {
-          "naar": { "type": "string", "title": "Nieuw adres" },
-          "datum": { "type": "string", "format": "date", "title": "Verhuisdatum" },
-          "meeverhuizers": { "type": "array", "items": { "type": "string" }, "title": "Wie verhuizen er mee (partner, kinderen)" }
-        }
+          "huidigAdres": {
+            "type": "object",
+            "title": "Uw adres nu",
+            "required": [
+              "postcode",
+              "huisnummer"
+            ],
+            "properties": {
+              "postcode": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{3}[A-Z]{2}$",
+                "title": "Postcode"
+              },
+              "huisnummer": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999,
+                "title": "Huisnummer"
+              },
+              "huisletter": {
+                "type": "string",
+                "pattern": "^[A-Za-z]$",
+                "title": "Huisletter"
+              },
+              "huisnummertoevoeging": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,4}$",
+                "title": "Toevoeging"
+              },
+              "straat": {
+                "type": "string",
+                "title": "Straat"
+              },
+              "woonplaats": {
+                "type": "string",
+                "title": "Woonplaats"
+              },
+              "nummeraanduiding": {
+                "type": "string",
+                "title": "Adres in de BAG",
+                "description": "gevuld als het adres in de BAG is gevonden"
+              }
+            }
+          },
+          "naar": {
+            "type": "object",
+            "title": "Uw nieuwe adres",
+            "required": [
+              "postcode",
+              "huisnummer",
+              "nummeraanduiding"
+            ],
+            "properties": {
+              "postcode": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{3}[A-Z]{2}$",
+                "title": "Postcode"
+              },
+              "huisnummer": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999,
+                "title": "Huisnummer"
+              },
+              "huisletter": {
+                "type": "string",
+                "pattern": "^[A-Za-z]$",
+                "title": "Huisletter"
+              },
+              "huisnummertoevoeging": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,4}$",
+                "title": "Toevoeging"
+              },
+              "straat": {
+                "type": "string",
+                "title": "Straat"
+              },
+              "woonplaats": {
+                "type": "string",
+                "title": "Woonplaats"
+              },
+              "nummeraanduiding": {
+                "type": "string",
+                "title": "Adres in de BAG",
+                "description": "gevuld als het adres in de BAG is gevonden"
+              }
+            }
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Verhuisdatum"
+          },
+          "woning": {
+            "enum": [
+              "koop",
+              "huur",
+              "inwonend",
+              "anders"
+            ],
+            "title": "Hoe gaat u daar wonen?"
+          },
+          "hoofdbewoner": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Naam van de hoofdbewoner"
+          },
+          "meeverhuizers": {
+            "type": "array",
+            "title": "Wie verhuizen er mee?",
+            "items": {
+              "type": "object",
+              "required": [
+                "persoon",
+                "verhuistMee"
+              ],
+              "properties": {
+                "persoon": {
+                  "type": "string"
+                },
+                "naam": {
+                  "type": "string",
+                  "title": "Naam"
+                },
+                "geboortedatum": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Geboortedatum"
+                },
+                "verhuistMee": {
+                  "type": "boolean",
+                  "title": "Verhuist mee"
+                }
+              }
+            }
+          },
+          "contact": {
+            "type": "object",
+            "title": "Contactgegevens",
+            "required": [
+              "emailadres"
+            ],
+            "properties": {
+              "emailadres": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                "title": "E-mailadres"
+              },
+              "telefoonnummer": {
+                "type": "string",
+                "pattern": "^\\+?[0-9 ()-]{6,20}$",
+                "title": "Telefoonnummer"
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "woning": {
+                  "const": "inwonend"
+                }
+              },
+              "required": [
+                "woning"
+              ]
+            },
+            "then": {
+              "required": [
+                "hoofdbewoner"
+              ]
+            }
+          }
+        ]
+      },
+      "formulier": {
+        "id": "verhuizing",
+        "versie": "2026.1",
+        "titel": {
+          "nl": "Verhuizing doorgeven"
+        },
+        "toelichting": {
+          "nl": "Geef uw nieuwe adres door. Dat kan vanaf vier weken voor de verhuizing tot vijf dagen erna. Uw partner en minderjarige kinderen kunt u meeverhuizen."
+        },
+        "onderwerp": "nieuw",
+        "voorinvullen": "voorinvullen",
+        "weergaven": [
+          {
+            "naam": "inwoner",
+            "stappen": [
+              {
+                "titel": {
+                  "nl": "Uw nieuwe adres"
+                },
+                "elementen": [
+                  {
+                    "gegeven": "/huidigAdres",
+                    "invoer": "adres"
+                  },
+                  {
+                    "gegeven": "/naar",
+                    "invoer": "adres",
+                    "hulptekst": {
+                      "nl": "Vul postcode en huisnummer in; we zoeken het adres op."
+                    }
+                  },
+                  {
+                    "gegeven": "/datum",
+                    "invoer": "datum"
+                  },
+                  {
+                    "gegeven": "/woning",
+                    "invoer": "keuzerondjes",
+                    "keuzeLabels": {
+                      "koop": {
+                        "nl": "In een koopwoning"
+                      },
+                      "huur": {
+                        "nl": "In een huurwoning"
+                      },
+                      "inwonend": {
+                        "nl": "Bij iemand in (inwonend)"
+                      },
+                      "anders": {
+                        "nl": "Anders"
+                      }
+                    }
+                  },
+                  {
+                    "gegeven": "/hoofdbewoner",
+                    "tonenAls": {
+                      "gegeven": "/woning",
+                      "schema": {
+                        "const": "inwonend"
+                      }
+                    },
+                    "hulptekst": {
+                      "nl": "We vragen deze persoon om toestemming."
+                    }
+                  }
+                ]
+              },
+              {
+                "titel": {
+                  "nl": "Wie verhuizen er mee?"
+                },
+                "tonenAls": {
+                  "gegeven": "/meeverhuizers",
+                  "schema": {
+                    "minItems": 1
+                  }
+                },
+                "elementen": [
+                  {
+                    "tekst": {
+                      "nl": "Dit zijn uw partner en kinderen volgens de Basisregistratie Personen. Wie niet meeverhuist, laat u uit staan."
+                    }
+                  },
+                  {
+                    "gegeven": "/meeverhuizers",
+                    "elementen": [
+                      {
+                        "gegeven": "/naam"
+                      },
+                      {
+                        "gegeven": "/verhuistMee",
+                        "invoer": "vinkje"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "titel": {
+                  "nl": "Contactgegevens"
+                },
+                "elementen": [
+                  {
+                    "tekst": {
+                      "nl": "Als we een vraag hebben over uw aanvraag, nemen we contact met u op."
+                    }
+                  },
+                  {
+                    "gegeven": "/contact/emailadres",
+                    "hulptekst": {
+                      "nl": "We sturen hier een bevestiging naartoe."
+                    }
+                  },
+                  {
+                    "gegeven": "/contact/telefoonnummer",
+                    "hulptekst": {
+                      "nl": "Bijvoorbeeld 06 12345678."
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     },
     "nl.vng.verhuizing.verhuizing.toestemming-gegeven": {
@@ -58,7 +416,15 @@
       "title": "Geen toestemming geven",
       "module": "verhuizing",
       "rule": "toestemmingVan = actor()",
-      "input": { "type": "object", "properties": { "reden": { "type": "string", "title": "Waarom niet?" } } }
+      "input": {
+        "type": "object",
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Waarom niet?"
+          }
+        }
+      }
     },
     "nl.vng.verhuizing.verhuizing.onderzocht": {
       "title": "Adresonderzoek afronden",
@@ -66,10 +432,21 @@
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
       "input": {
         "type": "object",
-        "required": ["uitkomst"],
+        "required": [
+          "uitkomst"
+        ],
         "properties": {
-          "uitkomst": { "enum": ["akkoord", "afgewezen"], "title": "Uitkomst" },
-          "toelichting": { "type": "string", "title": "Toelichting" }
+          "uitkomst": {
+            "enum": [
+              "akkoord",
+              "afgewezen"
+            ],
+            "title": "Uitkomst"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
         }
       }
     },

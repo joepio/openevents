@@ -34,6 +34,7 @@ async fn app() -> Router {
         register: Arc::new(Register::open(Arc::new(MemoryStore::new())).unwrap()),
         auth: AuthConfig {
             dev_auth: true,
+            admins: vec!["urn:admin".into()],
             ..Default::default()
         },
         tickets: Arc::new(Tickets::default()),
@@ -123,7 +124,7 @@ async fn wmo_melding_via_formulier() {
         "namens is niet voor inwoners"
     );
     assert_eq!(
-        def["weergaven"][0]["stappen"][1]["tonenAls"]["gegeven"],
+        def["weergaven"][0]["stappen"][2]["tonenAls"]["gegeven"],
         "/leefgebieden"
     );
     let url = def["canonicalUrl"].as_str().unwrap().to_string();
@@ -167,7 +168,8 @@ async fn wmo_melding_via_formulier() {
         &pad,
         Some(JAN),
         Some(json!({
-            "antwoorden": { "leefgebieden": ["vervoer"], "woonsituatie": "alleen" }
+            "antwoorden": { "leefgebieden": ["vervoer"], "woonsituatie": "alleen", "voorWie": "mezelf",
+            "contact": { "emailadres": "jan@example.nl" } }
         })),
     )
     .await;
@@ -305,4 +307,205 @@ async fn wmo_melding_via_formulier() {
 
 fn urlencoding(s: &str) -> String {
     s.replace(':', "%3A")
+}
+
+/// Load examples/modules/basisregistraties/demo.json as the beheerder.
+async fn demodata(app: &Router) {
+    let data: Vec<Value> = serde_json::from_str(
+        &std::fs::read_to_string(root("examples/modules/basisregistraties/demo.json")).unwrap(),
+    )
+    .unwrap();
+    for (actie, prefix) in [
+        ("nl.vng.parkeren.gebied.vastgesteld", "nl.vng.parkeren."),
+        (
+            "nl.vng.basisregistraties.ingeschreven",
+            "nl.vng.basisregistraties.",
+        ),
+    ] {
+        let commits: Vec<Value> = data
+            .iter()
+            .filter(|r| r["type"].as_str().unwrap().starts_with(prefix))
+            .map(|r| {
+                let mut d = r.clone();
+                let o = d.as_object_mut().unwrap();
+                let id = o.remove("id").unwrap();
+                let ty = o.remove("type").unwrap();
+                json!({ "resourceId": id, "type": ty, "resourceData": d })
+            })
+            .collect();
+        let (s, b) = call(
+            app,
+            "POST",
+            "/events",
+            Some("dev:urn:admin"),
+            Some(json!({
+            "specversion": "1.0", "id": actie, "source": "urn:test", "type": actie,
+            "subject": commits[0]["resourceId"], "data": { "commits": commits } })),
+        )
+        .await;
+        assert_eq!(s, StatusCode::CREATED, "{b}");
+    }
+}
+
+#[tokio::test]
+async fn voorinvullen_en_adressen() {
+    let app = app().await;
+    demodata(&app).await;
+    const JAN_: &str = "dev:https://id.example.nl/jan|rol=inwoner";
+
+    // Adres opzoeken: drie toevoegingen, een huisletter, niets gevonden, een foute postcode.
+    let (_, r) = call(
+        &app,
+        "GET",
+        &format!("{API}/adressen?postcode=1236%20ef&huisnummer=12"),
+        Some(JAN_),
+        None,
+    )
+    .await;
+    assert_eq!(r["adressen"].as_array().unwrap().len(), 3, "{r}");
+    let (_, r) = call(
+        &app,
+        "GET",
+        &format!("{API}/adressen?postcode=1235CD&huisnummer=10&huisletter=a"),
+        Some(JAN_),
+        None,
+    )
+    .await;
+    assert_eq!(
+        r["adressen"][0]["nummeraanduiding"], "urn:bag:molenweg-10a",
+        "{r}"
+    );
+    let (_, r) = call(
+        &app,
+        "GET",
+        &format!("{API}/adressen?postcode=9999ZZ&huisnummer=1"),
+        Some(JAN_),
+        None,
+    )
+    .await;
+    assert_eq!(r["adressen"], json!([]));
+    let (s, _) = call(
+        &app,
+        "GET",
+        &format!("{API}/adressen?postcode=12AB&huisnummer=1"),
+        Some(JAN_),
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Verhuizing: huidig adres vast uit de BRP, partner en kind klaar om mee te verhuizen.
+    let (s, inz) = call(
+        &app,
+        "POST",
+        &format!("{API}/inzendingen"),
+        Some(JAN_),
+        Some(json!({
+            "formulier": { "canonicalUrl": "x/formulieren/verhuizing" },
+            "antwoorden": { "huidigAdres": { "postcode": "1111AA", "huisnummer": 9 } }
+        })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{inz}");
+    assert_eq!(
+        inz["antwoorden"]["huidigAdres"]["straat"], "Kerkstraat",
+        "vast gegeven wint van wat de client stuurt"
+    );
+    assert_eq!(inz["voorinvulling"]["/huidigAdres"]["bron"], "BRP");
+    assert_eq!(
+        inz["antwoorden"]["meeverhuizers"].as_array().unwrap().len(),
+        2,
+        "{inz}"
+    );
+    let pad = format!("{API}/inzendingen/{}", inz["uuid"].as_str().unwrap());
+    let morgen = (chrono::Utc::now() + chrono::Duration::days(7))
+        .format("%Y-%m-%d")
+        .to_string();
+    let (s, inz) = call(&app, "PATCH", &pad, Some(JAN_), Some(json!({ "antwoorden": {
+        "huidigAdres": null,
+        "naar": { "postcode": "1236EF", "huisnummer": 12, "huisnummertoevoeging": "2", "straat": "Havenweg", "woonplaats": "Demodam", "nummeraanduiding": "urn:bag:havenweg-12-2" },
+        "datum": morgen, "woning": "huur",
+        "meeverhuizers": [ { "persoon": "urn:brp:els", "naam": "Mira Jansen", "verhuistMee": true }, { "persoon": "urn:brp:tim", "naam": "Tim Jansen", "verhuistMee": false } ],
+        "contact": { "emailadres": "jan@example.nl" } } }))).await;
+    assert_eq!(s, StatusCode::OK, "{inz}");
+    assert_eq!(
+        inz["antwoorden"]["huidigAdres"]["straat"], "Kerkstraat",
+        "wissen van een vast gegeven telt niet"
+    );
+    assert_eq!(
+        inz["antwoorden"]["meeverhuizers"][0]["persoon"], "urn:brp:mira",
+        "persoon in de lijst staat vast"
+    );
+    let (s, inz) = call(
+        &app,
+        "PATCH",
+        &pad,
+        Some(JAN_),
+        Some(json!({ "status": "ingediend" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{inz}");
+    let (_, v) = call(
+        &app,
+        "GET",
+        &format!(
+            "/subjects/{}",
+            inz["resultaat"]["urn"]
+                .as_str()
+                .unwrap()
+                .replace(':', "%3A")
+        ),
+        Some(JAN_),
+        None,
+    )
+    .await;
+    let v = v.to_string();
+    assert!(
+        v.contains("urn:bag:havenweg-12-2")
+            && v.contains("urn:brp:mira")
+            && !v.contains("urn:brp:tim"),
+        "{v}"
+    );
+
+    // Parkeervergunning: kenteken uit de RDW, contact van de vorige inzending; kleine letters zonder streepjes mag.
+    let (_, inz) = call(
+        &app,
+        "POST",
+        &format!("{API}/inzendingen"),
+        Some(JAN_),
+        Some(json!({
+        "formulier": { "canonicalUrl": "x/formulieren/parkeervergunning" } })),
+    )
+    .await;
+    assert_eq!(inz["antwoorden"]["kenteken"], "AB-123-C", "{inz}");
+    assert_eq!(inz["antwoorden"]["contact"]["emailadres"], "jan@example.nl");
+    assert_eq!(inz["voorinvulling"]["/contact"]["bron"], "eerder ingevuld");
+    let pad = format!("{API}/inzendingen/{}", inz["uuid"].as_str().unwrap());
+    let (s, inz) = call(
+        &app,
+        "PATCH",
+        &pad,
+        Some(JAN_),
+        Some(json!({ "antwoorden": { "kenteken": "ab123c" }, "status": "ingediend" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{inz}");
+    let (_, v) = call(
+        &app,
+        "GET",
+        &format!(
+            "/subjects/{}",
+            inz["resultaat"]["urn"]
+                .as_str()
+                .unwrap()
+                .replace(':', "%3A")
+        ),
+        Some(JAN_),
+        None,
+    )
+    .await;
+    assert!(
+        v.to_string().contains("\"kenteken\":\"AB-123-C\""),
+        "kenteken zoals de RDW het schrijft: {v}"
+    );
 }

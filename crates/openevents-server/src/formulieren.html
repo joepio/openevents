@@ -26,7 +26,7 @@ h1 { font-size: 28px; margin: 16px 0 4px; } h2 { font-size: 20px; margin: 28px 0
 .stappen li { padding: 2px 10px; border-radius: 12px; background: var(--soft); color: var(--muted); }
 .stappen li.nu { background: var(--brand); color: #fff; } .stappen li.fout { outline: 2px solid var(--err); }
 .vraag { margin: 0 0 20px; border: 0; padding: 0; }
-.vraag > label, .vraag > legend { display: block; font-weight: 600; margin: 0 0 4px; padding: 0; }
+.vraag > label, .vraag > legend, .vraag > p.label { display: block; font-weight: 600; margin: 0 0 4px; padding: 0; }
 .vraag .hulp { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
 .vraag .melding { color: var(--err); font-weight: 600; font-size: 14px; margin: 0 0 4px; }
 .vraag.fout { border-left: 4px solid var(--err); padding-left: 12px; }
@@ -39,6 +39,12 @@ dl.overzicht { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 
 dl.overzicht dt { color: var(--muted); } dl.overzicht dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .ok { background: var(--ok-bg); color: var(--ok-ink); border-radius: 6px; padding: 12px 14px; }
 .err { color: var(--err); }
+.bron { font-size: 14px; color: var(--muted); margin: 2px 0 0; }
+.vast { background: var(--soft); border-radius: 4px; padding: 8px 12px; white-space: pre-wrap; }
+.adres { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.adres label { font-weight: 400; font-size: 14px; display: block; }
+.adres input.postcode { width: 9em !important; } .adres input.nr { width: 6em !important; } .adres input.kort { width: 6em !important; }
+.gevonden { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid var(--brand); background: var(--soft); }
 </style>
 </head>
 <body>
@@ -123,6 +129,47 @@ function verplicht(s, p) {
   return stap(s, S.inz.antwoorden, delen(p));
 }
 
+// ---------- voorinvulling en adressen ----------
+// voorinvulling: per pointer { bron, wijzigbaar, waarde }. Een pointer geldt ook voor wat eronder valt.
+const bronVan = (p) => Object.entries(S.inz?.voorinvulling || {}).filter(([k]) => p === k || p.startsWith(k + "/")).sort((a, b) => b[0].length - a[0].length)[0]?.[1];
+const vast = (p) => Object.entries(S.inz?.voorinvulling || {}).some(([k, b]) => b.wijzigbaar === false && (p === k || p.startsWith(k + "/")));
+const BRONNEN = { BRP: "de Basisregistratie Personen", RDW: "het kentekenregister (RDW)", BAG: "de Basisregistratie Adressen" };
+const bronTekst = (b, aanpasbaar) => b ? `<p class="bron">Uit ${esc(BRONNEN[b.bron] || b.bron)}.${aanpasbaar ? " Klopt het niet? Pas het aan." : b.bron === "BRP" ? " Klopt dit niet? Geef het door aan de gemeente." : ""}</p>` : "";
+const leesbaarAdres = (a) => a && a.straat ? `${a.straat} ${a.huisnummer}${a.huisletter || ""}${a.huisnummertoevoeging ? "-" + a.huisnummertoevoeging : ""}, ${String(a.postcode).replace(/^(\d{4})/, "$1 ")} ${a.woonplaats}` : a?.postcode ? `${String(a.postcode).replace(/^(\d{4})/, "$1 ")} ${a.huisnummer || ""}` : "";
+const postcodeNormaal = (s) => String(s || "").replace(/\s+/g, "").toUpperCase();
+S.adressen = {};
+// Opzoeken zodra postcode en huisnummer er zijn; één treffer vult het adres aan.
+async function zoekAdres(p) {
+  const a = lees(S.inz.antwoorden, p) || {};
+  if (!/^[1-9][0-9]{3}[A-Z]{2}$/.test(a.postcode || "") || !(a.huisnummer > 0)) { delete S.adressen[p]; return false; }
+  const r = await api(`${API}/adressen?` + new URLSearchParams({ postcode: a.postcode, huisnummer: a.huisnummer })).catch(() => ({ adressen: [] }));
+  S.adressen[p] = r.adressen || [];
+  const past = S.adressen[p].filter((x) => (!a.huisletter || x.huisletter === a.huisletter) && (!a.huisnummertoevoeging || x.huisnummertoevoeging === a.huisnummertoevoeging));
+  if (past.length === 1) zet(S.inz.antwoorden, p, { ...past[0] });
+  return true;
+}
+function adresHtml(d, p, s, v, id) {
+  v = v || {};
+  if (vast(p)) return `<p class="vast">${esc(leesbaarAdres(v))}</p>`;
+  const veld = (k, label, cls, extra = "") => `<div><label for="${id}_${k}">${label}</label><input type="text" class="${cls}" id="${id}_${k}" data-adres="${esc(p)}" data-k="${k}" value="${esc(v[k] ?? "")}" ${extra}></div>`;
+  return `<div class="adres">${veld("postcode", "Postcode", "postcode", 'autocomplete="postal-code" maxlength="7"')}${veld("huisnummer", "Huisnummer", "nr", 'inputmode="numeric"')}</div>
+    <div data-uitkomst="${esc(p)}" aria-live="polite">${adresUitkomst(p, s, v, id)}</div>`;
+}
+// Wat er onder postcode en huisnummer staat: het gevonden adres, een keuze, of zelf invullen.
+// Dit deel wordt los ververst, zodat wie aan het typen is niet uit een veld valt.
+function adresUitkomst(p, s, v, id) {
+  const gevonden = S.adressen[p], bagVerplicht = (s.required || []).includes("nummeraanduiding");
+  const veld = (k, label, cls, extra = "") => `<div><label for="${id}_${k}">${label}</label><input type="text" class="${cls}" id="${id}_${k}" data-adres="${esc(p)}" data-k="${k}" value="${esc(v[k] ?? "")}" ${extra}></div>`;
+  if (v.nummeraanduiding) return `<p class="gevonden" role="status">${esc(leesbaarAdres(v))}</p>`;
+  if (gevonden?.length > 1) return `<p class="hulp">Er zijn meer adressen op dit nummer. Welk adres?</p>` + gevonden.map((a) => `<label class="keuze"><input type="radio" name="${id}_kies" data-kies="${esc(p)}" value="${esc(a.nummeraanduiding)}">${esc(leesbaarAdres(a))}</label>`).join("");
+  if (gevonden && !gevonden.length || (!gevonden && !v.nummeraanduiding && v.straat)) {
+    let html = `<p class="melding">We vinden dit adres niet in de Basisregistratie Adressen.${bagVerplicht ? " Controleer postcode en huisnummer." : " Klopt het toch? Vul de rest zelf in."}</p>`;
+    if (!bagVerplicht) html += `<div class="adres">${veld("huisletter", "Huisletter", "kort", 'maxlength="1"')}${veld("huisnummertoevoeging", "Toevoeging", "kort", 'maxlength="4"')}</div><div class="adres">${veld("straat", "Straat", "")}${veld("woonplaats", "Woonplaats", "")}</div>`;
+    return html;
+  }
+  return "";
+}
+
 // ---------- weergave ----------
 const weergave = (d) => (d.weergaven || []).find((w) => !w.dialect || w.dialect.includes("formulieren")) || { stappen: [{ titel: d.titel, elementen: Object.keys(d.gegevensschema.properties || {}).map((k) => ({ gegeven: "/" + k })) }] };
 const zichtbareStappen = (d) => weergave(d).stappen.filter((s) => zichtbaar(s));
@@ -131,15 +178,22 @@ function vraagHtml(d, el, basis = "") {
   if (!el.gegeven) return `<p>${esc(tekst(el.tekst))}</p>`;
   const p = basis + el.gegeven, s = schemaOp(d.gegevensschema, p.replace(/\/\d+(?=\/|$)/g, "/0")), v = lees(S.inz.antwoorden, p);
   const label = tekst(el.label) || s.title || delen(p).at(-1), id = "v" + p.replace(/\W/g, "_");
-  const req = verplicht(d.gegevensschema, p) ? "" : ` <span class="muted">(niet verplicht)</span>`;
-  const fout = S.fouten[p], hulp = tekst(el.hulptekst) || s.description;
-  const kop = (tag) => `<${tag} ${tag === "label" ? `for="${id}"` : ""}>${esc(label)}${req}</${tag}>${hulp ? `<p class="hulp">${esc(hulp)}</p>` : ""}${fout ? `<p class="melding">${esc(fout)}</p>` : ""}`;
-  const wrap = (tag, inner) => `<${tag === "legend" ? "fieldset" : "div"} class="vraag${fout ? " fout" : ""}" data-p="${esc(p)}">${kop(tag)}${inner}</${tag === "legend" ? "fieldset" : "div"}>`;
+  const req = verplicht(d.gegevensschema, p) || vast(p) ? "" : ` <span class="muted">(niet verplicht)</span>`;
+  // Fouten op dit gegeven, of (bij een samengesteld gegeven als een adres) eronder.
+  const onder = Object.entries(S.fouten).filter(([k]) => k.startsWith(p + "/") && !(el.elementen)).map(([k, r]) => `${schemaOp(d.gegevensschema, k).title || delen(k).at(-1)}: ${r}`);
+  const fout = [S.fouten[p], ...onder].filter(Boolean).join(" "), hulp = tekst(el.hulptekst) || (el.invoer === "adres" ? "" : s.description);
+  const bron = bronVan(p), alleenLezen = vast(p);
+  const kop = (tag) => `<${tag === "div" ? "p" : tag} ${tag === "label" ? `for="${id}"` : tag === "div" ? 'class="label"' : ""}>${esc(label)}${req}</${tag === "div" ? "p" : tag}>${hulp ? `<p class="hulp">${esc(hulp)}</p>` : ""}${fout ? `<p class="melding">${esc(fout)}</p>` : ""}`;
+  const wrap = (tag, inner) => `<${tag === "legend" ? "fieldset" : "div"} class="vraag${fout ? " fout" : ""}" data-p="${esc(p)}">${kop(tag)}${inner}${el.elementen ? "" : bronTekst(bron && (bron.waarde !== undefined || alleenLezen) ? bron : null, !alleenLezen)}</${tag === "legend" ? "fieldset" : "div"}>`;
+  if (el.invoer === "adres") return wrap("legend", adresHtml(d, p, s, v, id));
+  // Vooringevuld en niet te wijzigen: tonen, niet vragen.
+  if (alleenLezen && !el.elementen) return wrap("div", `<p class="vast">${esc(v == null ? "" : typeof v === "object" ? leesbaarAdres(v) || JSON.stringify(v) : waarde(d, p, v))}</p>`);
   const keuzes = (s.enum || s.items?.enum || []).map((w) => [w, tekst(el.keuzeLabels?.[w]) || String(w)]);
   // Herhaalde vraag: een lijst van objecten met elementen per item.
   if (s.type === "array" && el.elementen) {
     const items = Array.isArray(v) ? v : [];
-    return wrap("legend", items.map((_, i) => `<div class="herhaal">${el.elementen.map((e) => vraagHtml(d, e, `${p}/${i}`)).join("")}<button type="button" class="knop tweede" data-weg="${esc(p)}" data-i="${i}">Verwijderen</button></div>`).join("") + `<button type="button" class="knop tweede" data-erbij="${esc(p)}">Toevoegen</button>`);
+    const vasteLijst = bronVan(p)?.vasteLijst;
+    return wrap("legend", items.map((_, i) => `<div class="herhaal">${el.elementen.map((e) => vraagHtml(d, e, `${p}/${i}`)).join("")}${vasteLijst ? "" : `<button type="button" class="knop tweede" data-weg="${esc(p)}" data-i="${i}">Verwijderen</button>`}</div>`).join("") + (vasteLijst ? bronTekst(bronVan(p), true) : `<button type="button" class="knop tweede" data-erbij="${esc(p)}">Toevoegen</button>`));
   }
   if (s.type === "object" && el.elementen) return wrap("legend", el.elementen.map((e) => vraagHtml(d, e, p)).join(""));
   if (keuzes.length && (s.type === "array" || el.invoer === "vinkjes"))
@@ -147,6 +201,7 @@ function vraagHtml(d, el, basis = "") {
   if (keuzes.length && (el.invoer === "keuzelijst" || (keuzes.length > 6 && el.invoer !== "keuzerondjes")))
     return wrap("label", `<select id="${id}" data-zet="${esc(p)}"><option value=""></option>${keuzes.map(([w, l]) => `<option value="${esc(w)}" ${v === w ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`);
   if (keuzes.length) return wrap("legend", keuzes.map(([w, l]) => `<label class="keuze"><input type="radio" name="${id}" data-zet="${esc(p)}" value="${esc(w)}" ${v === w ? "checked" : ""}>${esc(l)}</label>`).join(""));
+  if (s.type === "boolean" && el.invoer === "vinkje") return `<div class="vraag" data-p="${esc(p)}"><label class="keuze"><input type="checkbox" data-zet="${esc(p)}" data-vinkje ${v ? "checked" : ""}>${esc(label)}</label></div>`;
   if (s.type === "boolean") return wrap("legend", [[true, "Ja"], [false, "Nee"]].map(([w, l]) => `<label class="keuze"><input type="radio" name="${id}" data-zet="${esc(p)}" data-bool value="${w}" ${v === w ? "checked" : ""}>${l}</label>`).join(""));
   if (s.type === "integer" || s.type === "number") return wrap("label", `<input type="number" id="${id}" data-zet="${esc(p)}" data-getal value="${esc(v)}" ${s.minimum != null ? `min="${s.minimum}"` : ""}>`);
   if (el.invoer === "meerdere-regels") return wrap("label", `<textarea id="${id}" data-zet="${esc(p)}">${esc(v)}</textarea>`);
@@ -218,14 +273,42 @@ async function invullen(uuid) {
     <ol class="stappen">${stappen.map((s, i) => `<li class="${i === S.stap ? "nu" : ""} ${foutStap(s) ? "fout" : ""}">${esc(tekst(s.titel))}</li>`).join("")}<li class="${laatste ? "nu" : ""}">Controleren</li></ol>
     ${S.fout ? `<p class="err" role="alert">${esc(S.fout)}</p>` : ""}
     <form id="stap" novalidate>${laatste ? controle(d) : `<h2>${esc(tekst(stappen[S.stap].titel))}</h2>${stappen[S.stap].toelichting ? `<p>${esc(tekst(stappen[S.stap].toelichting))}</p>` : ""}${stappen[S.stap].elementen.map((e) => vraagHtml(d, e)).join("")}`}
-    <div class="knoppen">${S.stap > 0 ? `<button type="button" class="knop tweede" data-naar="${S.stap - 1}">Vorige</button>` : `<button type="button" class="knop tweede" data-later>Later verder</button>`}
+    <div class="knoppen">${S.stap > 0 ? `<button type="button" class="knop tweede" data-naar="${S.stap - 1}">Vorige</button>` : ""}<button type="button" class="knop tweede" data-later>Later verder</button>
     <button class="knop" type="submit">${laatste ? "Indienen" : "Volgende"}</button></div></form>`;
   const form = $("stap");
   form.oninput = form.onchange = (e) => {
-    const x = e.target; if (!x.dataset.zet) return;
+    const x = e.target;
+    if (x.dataset.kies && e.type === "change") {
+      zet(S.inz.antwoorden, x.dataset.kies, { ...S.adressen[x.dataset.kies].find((a) => a.nummeraanduiding === x.value) });
+      for (const k of Object.keys(S.fouten)) if (k.startsWith(x.dataset.kies)) delete S.fouten[k];
+      return invullen(uuid);
+    }
+    if (x.dataset.adres) {
+      const p = x.dataset.adres, k = x.dataset.k, a = { ...(lees(S.inz.antwoorden, p) || {}) };
+      let w = x.value.trim();
+      if (k === "postcode") w = postcodeNormaal(w);
+      if (k === "huisnummer") w = w === "" ? undefined : parseInt(w, 10) || undefined;
+      a[k] = w === "" ? undefined : w;
+      if (["postcode", "huisnummer"].includes(k)) { delete a.nummeraanduiding; delete a.straat; delete a.woonplaats; delete a.huisletter; delete a.huisnummertoevoeging; }
+      zet(S.inz.antwoorden, p, Object.fromEntries(Object.entries(a).filter(([, y]) => y !== undefined)));
+      for (const f of Object.keys(S.fouten)) if (f.startsWith(p)) delete S.fouten[f];
+      if (["postcode", "huisnummer"].includes(k)) {
+        const vak = form.querySelector(`[data-uitkomst="${CSS.escape(p)}"]`);
+        delete S.adressen[p];
+        if (vak) vak.innerHTML = "";
+        clearTimeout(S.adresKlok);
+        S.adresKlok = setTimeout(async () => {
+          if (!(await zoekAdres(p)) || !vak.isConnected) return;
+          vak.innerHTML = adresUitkomst(p, schemaOp(d.gegevensschema, p), lees(S.inz.antwoorden, p) || {}, "v" + p.replace(/\W/g, "_"));
+        }, 350);
+      }
+      return;
+    }
+    if (!x.dataset.zet) return;
     let v = x.value;
     if ("lijst" in x.dataset) v = [...form.querySelectorAll(`input[name="${x.name}"]:checked`)].map((c) => c.value);
     else if ("bool" in x.dataset) v = x.value === "true";
+    else if ("vinkje" in x.dataset) v = x.checked;
     else if ("getal" in x.dataset) v = x.value === "" ? undefined : Number(x.value);
     zet(S.inz.antwoorden, x.dataset.zet, v);
     delete S.fouten[x.dataset.zet];
@@ -267,11 +350,26 @@ function waarde(d, p, v) {
   const label = (w) => tekst(el?.keuzeLabels?.[w]) || w;
   if (Array.isArray(v)) return v.map((x) => typeof x === "object" ? JSON.stringify(x) : label(x)).join(", ");
   if (typeof v === "boolean") return v ? "Ja" : "Nee";
+  if (s.format === "date") return datum(v);
   return s.enum ? label(v) : String(v);
 }
 function controle(d) {
-  const rijen = zichtbarePointers(d).map((p) => [p, lees(S.inz.antwoorden, p)]).filter(([, v]) => v !== undefined && (typeof v !== "object" || Array.isArray(v)));
-  return `<h2>Controleer uw antwoorden</h2><dl class="overzicht">${rijen.map(([p, v]) => `<dt>${esc(schemaOp(d.gegevensschema, p).title || p)}</dt><dd>${esc(waarde(d, p, v))}</dd>`).join("")}</dl>`;
+  const rijen = [];
+  const loop = (els, basis) => els.forEach((el) => {
+    if (!zichtbaar(el, basis) || !el.gegeven) return;
+    const p = basis + el.gegeven, v = lees(S.inz.antwoorden, p), s = schemaOp(d.gegevensschema, p.replace(/\/\d+(?=\/|$)/g, "/0"));
+    const label = tekst(el.label) || s.title || delen(p).at(-1);
+    if (v === undefined || v === null) return;
+    if (el.invoer === "adres") rijen.push([label, leesbaarAdres(v)]);
+    else if (Array.isArray(v) && el.elementen) rijen.push([label, v.map((item, i) => el.elementen.filter((e) => e.gegeven).map((e) => {
+      const w = lees(item, e.gegeven), es = schemaOp(d.gegevensschema, `${p}/0${e.gegeven}`);
+      return es.type === "boolean" ? `${es.title}: ${w ? "ja" : "nee"}` : w;
+    }).filter((x) => x !== undefined).join(", ")).join("\n")]);
+    else if (el.elementen) loop(el.elementen, p);
+    else if (typeof v !== "object" || Array.isArray(v)) rijen.push([label, waarde(d, p, v)]);
+  });
+  zichtbareStappen(d).forEach((st) => loop(st.elementen, ""));
+  return `<h2>Controleer uw antwoorden</h2><dl class="overzicht">${rijen.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
 }
 function bekijk(d) {
   $("view").innerHTML = `<h1>${esc(tekst(d.titel))}</h1><p class="ok" role="status">Ingediend op ${datum(S.inz.ingediend)}. U krijgt bericht van de gemeente.</p>

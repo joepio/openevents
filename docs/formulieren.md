@@ -16,7 +16,29 @@ OpenEvents biedt de Formulieren API uit het VNG API Lab (`apis/rest/formulieren/
 
 Eén extra veld zit niet in het lab: `onderwerp` in het profielblok. `nieuw` maakt bij indienen een nieuwe zaak, `context` vraagt een bestaande zaak (`context.urn` verplicht). De lijst `/formulieren` geeft ook `handeling` mee, zodat een app een taak met een formulier kan verbinden.
 
-Voorbeeld: `examples/modules/wmo/profiel.json`, met `wmo-melding` (drie stappen, een stap Vervoer met `tonenAls`, mantelzorger-vragen bij "Ja", if/then in het gegevensschema) en `wmo-persoonlijk-plan` (bij een zaak; rondt de taak van de inwoner af).
+Voorbeelden:
+
+- `verhuizing` (module verhuizing): huidig adres vast uit de BRP, nieuw adres opzoeken in de BAG (moet erin staan), verhuisdatum, inwonend met hoofdbewoner (if/then), partner en kinderen uit de BRP als vaste lijst met een vinkje, contactgegevens.
+- `parkeervergunning` (module parkeren): adres vast uit de BRP, kenteken uit de RDW als er één auto op uw naam staat (aanpasbaar; `ab123c` wordt `AB-123-C`), contactgegevens.
+- `wmo-melding` (module wmo): naam en adres vast uit de BRP, voor mezelf of voor iemand anders (met een adres dat buiten de gemeente mag liggen), hulpvraag, een stap Vervoer met `tonenAls`, mantelzorger bij "Ja", contactgegevens.
+- `wmo-persoonlijk-plan`: bij een zaak; rondt de taak van de inwoner af.
+
+Demodata (het gezin Jansen, Els met een leaseauto, Karel, adressen met huisletters en toevoegingen): `examples/modules/basisregistraties/demo.sh`.
+
+## Voorinvullen
+
+Het lab noemt twee opties (open punt 3). Hier is gekozen voor: de dienst vult het concept. Het `formulier`-blok noemt een vraag van de module (`"voorinvullen": "voorinvullen"`). Bij `POST /inzendingen` krijgt die vraag `{ formulier, context }` en antwoordt `{ antwoorden, bronnen }`, met per JSON Pointer een bron (`BRP`, `RDW`, `eerder ingevuld`) en of het gegeven `wijzigbaar` is. De module kijkt met haar eigen rechten in de basisregistraties, dus de regels voor wat voorgevuld mag worden staan op één plek. Contactgegevens (`/contact`) komen uit de laatste inzending van dezelfde invuller, voor elk formulier.
+
+De inzending krijgt `voorinvulling` (OpenEvents-uitbreiding). Een gegeven dat niet wijzigbaar is, zet de server na elke wijziging terug: wat een client ook stuurt, het huidige adres blijft het BRP-adres. `vasteLijst` op een lijst betekent: items niet toevoegen of weghalen (wel het vinkje per item).
+
+## Adressen
+
+Het formulier zoekt een adres op met `GET /formulieren/api/v1/adressen?postcode=&huisnummer=` (OpenEvents-uitbreiding; de vraag `adres` van de module basisregistraties, in het echt de PDOK Locatieserver of de BAG API). De invulpagina kent `invoer: "adres"` voor een gegeven in de vorm van de bouwsteen Adres (`postcode`, `huisnummer`, `huisletter`, `huisnummertoevoeging`, `straat`, `woonplaats`, `nummeraanduiding`):
+
+- postcode wordt genormaliseerd (`1236 ef` wordt `1236EF`);
+- één treffer vult straat en woonplaats aan; meer treffers (huisletters, toevoegingen) geven een keuze;
+- niets gevonden: als het gegevensschema `nummeraanduiding` verplicht stelt (verhuizen kan alleen naar een BAG-adres), een melding; anders mag de invuller straat en woonplaats zelf invullen (een moeder in een andere gemeente);
+- het opzoeken ververst alleen het deel onder de velden, zodat wie typt niet uit een veld valt.
 
 ## Endpoints
 
@@ -50,4 +72,9 @@ Wat de spec nog moet zeggen:
 5. **Formulier bij een zaak.** Sommige formulieren horen bij een bestaande zaak (persoonlijk plan, aanvullende gegevens). De definitie kan dat nu niet zeggen; hier is `onderwerp: context` een eigen uitbreiding. Voorstel: een veld in de definitie dat `context` verplicht maakt.
 6. **Verschillende invullers.** De Wmo-melding heeft een gegeven `namens` dat alleen het KCC invult. Hier is het uit het gegevensschema voor inwoners gehaald. Als een weergave `kcc` andere gegevens vraagt dan `inwoner`, is dan het gegevensschema per weergave anders, of is het een tweede formulier?
 7. **Versies en concepten.** Wat gebeurt met een concept als er een nieuwe versie van het formulier komt? Hier is er steeds één versie.
-8. **Bijlagen** (invoer `bestand`) zijn nog niet gebouwd: OpenEvents heeft geen documentopslag. Volgens de lab-keuze wordt dat een verwijzing naar de Documenten API.
+8. **Voorinvullen** is hier gebouwd als "de dienst vult het concept" (lab open punt 3). Dat werkt goed, maar de spec mist dan nog: hoe de inzending laat zien waar een gegeven vandaan komt en of het mag veranderen (hier `voorinvulling` met `bron` en `wijzigbaar`), en dat de server een niet-wijzigbaar gegeven bewaakt. Zonder dat kan een renderer een BRP-adres niet als vast tonen.
+9. **Bouwsteen Adres.** Bijna elk formulier vraagt een adres. Voorstel: een bouwsteen `Adres` naast `Contactgegevens`, met de namen uit de BAG (postcode, huisnummer, huisletter, huisnummertoevoeging, nummeraanduiding) en `invoer: "adres"` als hint, en in de service-beschrijving hoe opzoeken werkt (welke API, wat bij geen of meer treffers). Of het adres in de BAG moet staan, is gewoon `required: ["nummeraanduiding"]` in het gegevensschema.
+10. **Tekst per item.** In een vaste lijst ("Mira Jansen, verhuist mee") moet het label uit de gegevens komen. Nu staat de naam als alleen-lezen vraag in het item. Een label met een pointer (`label: { gegeven: "/naam" }`) zou netter zijn.
+11. **Relatieve datums.** "Vanaf vier weken voor tot vijf dagen na vandaag" kan JSON Schema niet zeggen. Hier beslist de module bij indienen. De spec kan zeggen dat zulke regels bij de dienst horen en dat de weigering als 422 terugkomt (dat doet het hier).
+12. **Een enkel vinkje.** Voor een boolean als vinkje is `invoer: "vinkje"` gebruikt; die waarde staat nog niet in de lijst van het lab.
+13. **Bijlagen** (invoer `bestand`) zijn nog niet gebouwd: OpenEvents heeft geen documentopslag. Volgens de lab-keuze wordt dat een verwijzing naar de Documenten API.

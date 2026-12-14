@@ -5,7 +5,8 @@
 // - indienen zonder hulpmiddel geeft de fout bij die vraag (if/then in het gegevensschema);
 // - de mantelzorger-vragen verschijnen pas bij "Ja", en verborgen antwoorden gaan niet mee;
 // - na indienen staat er een taak "persoonlijk plan" klaar, die hij met een formulier afrondt.
-// Nodig: OpenEvents met de modules en dev-modus op OE.
+// Nodig: OpenEvents met de modules, dev-modus en de demodata
+// (examples/modules/basisregistraties/demo.sh), op een lege OpenEvents.
 //   NODE_PATH=$(npm root -g) node e2e/formulieren.cjs
 const { chromium } = require("playwright");
 const OE = process.env.OE || "http://localhost:8080";
@@ -22,17 +23,22 @@ const SHOTS = process.env.SHOTS;
   await page.waitForSelector("h2:has-text('Aanvragen en melden')");
   await shot("formulieren-start");
   await page.click(".kaart:has-text('Hulp vragen') button");
+  await page.waitForSelector("h2:has-text('Voor wie')");
+  ok(await page.locator("input[value=mezelf]:checked").count() === 1, "voor mezelf staat al aan");
+  await page.click("button:has-text('Volgende')");
   await page.waitForSelector("h2:has-text('Uw hulpvraag')");
-  ok(await page.locator(".stappen li").count() === 3, "stappen zonder Vervoer: Uw hulpvraag, Uw situatie, Controleren");
+  ok(await page.locator(".stappen li").count() === 5, "stappen zonder Vervoer: Voor wie, Uw hulpvraag, Uw situatie, Contactgegevens, Controleren");
   await page.fill("textarea", "Ik kom niet meer bij de supermarkt sinds mijn heupoperatie.");
   await page.click("label.keuze:has-text('Huishouden') input");
   await page.click("label.keuze:has-text('Vervoer') input");
-  ok(await page.locator(".stappen li").count() === 4, "Vervoer aangevinkt: de stap Vervoer verschijnt (tonenAls)");
+  ok(await page.locator(".stappen li").count() === 6, "Vervoer aangevinkt: de stap Vervoer verschijnt (tonenAls)");
   await shot("formulieren-stap1");
   await page.click("button:has-text('Later verder')");
   await page.waitForSelector("h2:has-text('Verder invullen')");
   ok(true, "concept bewaard, staat onder Verder invullen");
   await page.click(".kaart:has-text('Hulp vragen') a:has-text('Verder')");
+  await page.waitForSelector("h2:has-text('Voor wie')");
+  await page.click("button:has-text('Volgende')");
   await page.waitForSelector("textarea");
   ok((await page.inputValue("textarea")).includes("supermarkt"), "antwoorden zijn terug");
   await page.click("button:has-text('Volgende')");
@@ -48,6 +54,9 @@ const SHOTS = process.env.SHOTS;
   await page.click(".vraag:has-text('Helpt iemand') label:has-text('Nee') input");
   ok(await page.locator("label:has-text('Naam')").count() === 0, "bij Nee weer verborgen");
   await page.click("button:has-text('Volgende')");
+  await page.waitForSelector("h2:has-text('Contactgegevens')");
+  await page.fill(".vraag:has-text('E-mailadres') input", "karel@example.nl");
+  await page.click("button:has-text('Volgende')");
   await page.waitForSelector("h2:has-text('Controleer')");
   await page.click("button:has-text('Indienen')");
   await page.waitForSelector(".vraag.fout");
@@ -56,6 +65,9 @@ const SHOTS = process.env.SHOTS;
   await shot("formulieren-fout");
   await page.click("label.keuze:has-text('rollator') input");
   await page.click("button:has-text('Volgende')");
+  await page.waitForSelector("h2:has-text('Uw situatie')");
+  await page.click("button:has-text('Volgende')");
+  await page.waitForSelector("h2:has-text('Contactgegevens')");
   await page.click("button:has-text('Volgende')");
   await page.waitForSelector("h2:has-text('Controleer')");
   await shot("formulieren-controle");
@@ -63,7 +75,7 @@ const SHOTS = process.env.SHOTS;
   await page.waitForSelector(".ok");
   ok(true, "ingediend");
   const tekst = await page.textContent("main");
-  ok(tekst.includes("rollator") && !tekst.includes("Els"), "verborgen mantelzorger is niet meegestuurd");
+  ok(tekst.includes("rollator") && !tekst.includes("Els\n") && !tekst.includes("Mantelzorger"), "verborgen mantelzorger is niet meegestuurd");
   await shot("formulieren-ingediend");
 
   await page.goto(OE + "/formulieren#");
