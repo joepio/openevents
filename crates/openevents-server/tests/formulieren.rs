@@ -509,3 +509,122 @@ async fn voorinvullen_en_adressen() {
         "kenteken zoals de RDW het schrijft: {v}"
     );
 }
+
+/// Every formulier hangs together: each element points at a gegeven that exists in the
+/// gegevensschema, each tonenAls too, and every gegeven that is required (also via
+/// if/then) has an element to fill it in. A lab finding: the same rule lives in the
+/// gegevensschema and the weergave, so they need a check.
+#[tokio::test]
+async fn weergaven_dekken_het_gegevensschema() {
+    fn schema_op<'a>(s: &'a Value, pointer: &str) -> Option<&'a Value> {
+        let mut s = s;
+        for d in pointer.split('/').skip(1) {
+            s = if d.chars().all(|c| c.is_ascii_digit()) {
+                s.get("items")?
+            } else {
+                s["properties"].get(d).or_else(|| {
+                    s["allOf"]
+                        .as_array()?
+                        .iter()
+                        .find_map(|x| x["then"]["properties"].get(d))
+                })?
+            };
+        }
+        Some(s)
+    }
+    fn elementen(els: &Value, basis: &str, uit: &mut Vec<(String, Option<String>)>) {
+        for el in els.as_array().into_iter().flatten() {
+            let tonen = el["tonenAls"]["gegeven"]
+                .as_str()
+                .map(|g| format!("{basis}{g}"));
+            if let Some(g) = el["gegeven"].as_str() {
+                let p = format!("{basis}{g}");
+                uit.push((p.clone(), tonen));
+                if el.get("elementen").is_some() {
+                    let sub = if el["elementen"].is_array() {
+                        format!("{p}/0")
+                    } else {
+                        p.clone()
+                    };
+                    elementen(&el["elementen"], &sub, uit);
+                }
+            } else if let Some(t) = tonen {
+                uit.push((String::new(), Some(t)));
+            }
+        }
+    }
+    let app = app().await;
+    let (_, lijst) = call(&app, "GET", &format!("{API}/formulieren"), None, None).await;
+    let mut fouten = vec![];
+    for f in lijst["results"].as_array().unwrap() {
+        let id = f["canonicalUrl"]
+            .as_str()
+            .unwrap()
+            .rsplit('/')
+            .next()
+            .unwrap();
+        let (_, def) = call(&app, "GET", &format!("{API}/formulieren/{id}"), None, None).await;
+        let schema = &def["gegevensschema"];
+        for w in def["weergaven"].as_array().unwrap() {
+            let mut els = vec![];
+            for st in w["stappen"].as_array().unwrap() {
+                if let Some(t) = st["tonenAls"]["gegeven"].as_str() {
+                    els.push((String::new(), Some(t.to_string())));
+                }
+                elementen(&st["elementen"], "", &mut els);
+            }
+            for (p, t) in &els {
+                if !p.is_empty() && schema_op(schema, p).is_none() {
+                    fouten.push(format!(
+                        "{id}: element {p} staat niet in het gegevensschema"
+                    ));
+                }
+                if let Some(t) = t {
+                    if schema_op(schema, t).is_none() {
+                        fouten.push(format!(
+                            "{id}: tonenAls {t} staat niet in het gegevensschema"
+                        ));
+                    }
+                }
+            }
+            let gedekt = |p: &str| {
+                els.iter().any(|(e, _)| {
+                    e == p || e.starts_with(&format!("{p}/")) || p.starts_with(&format!("{e}/"))
+                })
+            };
+            let mut verplicht: Vec<String> = schema["required"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|r| r.as_str())
+                .map(|r| format!("/{r}"))
+                .collect();
+            for x in schema["allOf"].as_array().into_iter().flatten() {
+                verplicht.extend(
+                    x["then"]["required"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|r| r.as_str())
+                        .map(|r| format!("/{r}")),
+                );
+                for (k, v) in x["then"]["properties"].as_object().into_iter().flatten() {
+                    verplicht.extend(
+                        v["required"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|r| r.as_str())
+                            .map(|r| format!("/{k}/{r}")),
+                    );
+                }
+            }
+            for p in verplicht {
+                if !gedekt(&p) {
+                    fouten.push(format!("{id}: verplicht gegeven {p} heeft geen element"));
+                }
+            }
+        }
+    }
+    assert!(fouten.is_empty(), "{}", fouten.join("\n"));
+}

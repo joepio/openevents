@@ -536,20 +536,41 @@ impl Profile {
     }
 }
 
-/// Error messages of a JSON Schema validation, as (JSON pointer, reason). A missing
+/// Errors of a JSON Schema validation, as (JSON pointer, code, reason). A missing
 /// required property points at the property itself, not at its parent, so a form can
-/// show the error next to the field.
-pub fn schema_errors(v: &jsonschema::Validator, instance: &Value) -> Vec<(String, String)> {
+/// show the error next to the field. The code names the keyword that failed
+/// (`required`, `type`, `enum`, `pattern`, `minLength`, `maxLength`, `minimum`,
+/// `maximum`, `format`, `minItems`, `maxItems`), or `schema` for the rest, so a client
+/// can choose its own text.
+pub fn schema_errors(
+    v: &jsonschema::Validator,
+    instance: &Value,
+) -> Vec<(String, &'static str, String)> {
+    use jsonschema::error::ValidationErrorKind as K;
     v.iter_errors(instance)
         .take(20)
         .map(|e| {
             let mut at = e.instance_path.to_string();
-            if let jsonschema::error::ValidationErrorKind::Required { property } = &e.kind {
+            if let K::Required { property } = &e.kind {
                 if let Some(p) = property.as_str() {
                     at = format!("{at}/{}", p.replace('~', "~0").replace('/', "~1"));
                 }
             }
-            (at, e.to_string())
+            let code = match &e.kind {
+                K::Required { .. } => "required",
+                K::Type { .. } => "type",
+                K::Enum { .. } | K::Constant { .. } => "enum",
+                K::Pattern { .. } => "pattern",
+                K::MinLength { .. } => "minLength",
+                K::MaxLength { .. } => "maxLength",
+                K::Minimum { .. } | K::ExclusiveMinimum { .. } => "minimum",
+                K::Maximum { .. } | K::ExclusiveMaximum { .. } => "maximum",
+                K::Format { .. } => "format",
+                K::MinItems { .. } => "minItems",
+                K::MaxItems { .. } => "maxItems",
+                _ => "schema",
+            };
+            (at, code, e.to_string())
         })
         .collect()
 }

@@ -1625,7 +1625,7 @@ impl Register {
                     return invalid(
                         "The handeling's data is not valid.",
                         errs.into_iter()
-                            .map(|(p, r)| ip(format!("/data{p}"), "schema", r))
+                            .map(|(p, c, r)| ip(format!("/data{p}"), c, r))
                             .collect(),
                     );
                 }
@@ -2401,7 +2401,7 @@ impl Register {
                 if !errs.is_empty() {
                     return Ok(Err(CommitProblem::Invalid(
                         errs.into_iter()
-                            .map(|(p, r)| ip(format!("{ptr}{p}"), "schema", r))
+                            .map(|(p, c, r)| ip(format!("{ptr}{p}"), c, r))
                             .collect(),
                     )));
                 }

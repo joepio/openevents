@@ -47,7 +47,9 @@ Het formulier zoekt een adres op met `GET /formulieren/api/v1/adressen?postcode=
 - `GET /inzendingen?status=&context=&formulier=`: alleen eigen inzendingen.
 - `GET /inzendingen/{uuid}`, `PATCH /inzendingen/{uuid}`: merge patch op `antwoorden`; `status: ingediend` dient in. Ingediend is definitief (409). Andermans inzending is 404.
 
-Fouten zijn problem+json met `invalidParams`; `name` is het pad van het gegeven met punten (`vervoer.hulpmiddel`). Een ontbrekend verplicht gegeven wijst naar dat gegeven zelf, met `code: required`.
+Fouten zijn problem+json met `invalidParams`; `name` is het pad van het gegeven met punten (`vervoer.hulpmiddel`), ook voor een ontbrekend verplicht gegeven. `code` is het JSON Schema-woord dat faalde (`required`, `type`, `enum`, `pattern`, `minLength`, `maxLength`, `minimum`, `maximum`, `format`, `minItems`, `maxItems`) of `geweigerd` als de module weigert; `reason` is een Nederlandse zin die een formulier zo kan tonen. Die codes gelden in heel OpenEvents, niet alleen hier.
+
+Test `weergaven_dekken_het_gegevensschema` controleert elk formulier: elk element en elke `tonenAls` wijst naar een bestaand gegeven, en elk verplicht gegeven (ook via if/then) heeft een element.
 
 ## De invulpagina
 
@@ -56,6 +58,8 @@ Fouten zijn problem+json met `invalidParams`; `name` is het pad van het gegeven 
 Test: `cargo test -p openevents-server --test formulieren` en `e2e/formulieren.cjs` (Playwright).
 
 ## Bevindingen voor het lab
+
+De spec-kant hiervan wordt verwerkt in lab PR #72 (branch `formulieren-opzet`). Wat OpenEvents zelf kon doen, is gedaan: foutcodes en de naam van het gegeven (punt 3), en de samenhangcheck tussen gegevensschema en weergave (punt 2). De rest volgt zodra de spec er is.
 
 Wat werkte zonder iets te verzinnen:
 

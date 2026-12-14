@@ -215,7 +215,7 @@ async fn actions_decide_what_a_commit_may_do() {
     assert_eq!(s, StatusCode::FORBIDDEN);
     let (s, b, _) = post(SUZANNE, bijdrage("e4", "urn:uuid:b-4", json!(42))).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(b["invalidParams"][0]["code"], "schema");
+    assert_eq!(b["invalidParams"][0]["code"], "type");
     // The server sets `verzender`; the client may not.
     let (s, b, _) = post(SUZANNE, ev("e4b", "nl.vng.gesprekken.bijdrage.toegevoegd", "urn:uuid:b-4b",
         json!({ "resourceData": { "gesprek": G1, "tekstGespreksBijdrage": "x", "verzender": "https://id.example.nl/iemand" } }))).await;

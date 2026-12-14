@@ -95,19 +95,30 @@ fn dotted(name: &str) -> String {
     rest.trim_start_matches('/').replace('/', ".")
 }
 
+/// A sentence a form can show as is, per code of the JSON Schema check. A refusal by the
+/// module (`geweigerd`) and unknown codes keep their own reason.
+fn tekst_voor(code: &str, reason: &str) -> String {
+    match code {
+        "required" => "Dit is verplicht.",
+        "type" | "pattern" | "format" => "Dit heeft niet de goede vorm.",
+        "enum" => "Kies een van de mogelijkheden.",
+        "minLength" => "Dit is te kort.",
+        "maxLength" => "Dit is te lang.",
+        "minimum" => "Dit is te laag.",
+        "maximum" => "Dit is te hoog.",
+        "minItems" => "Kies er minstens één.",
+        "maxItems" => "Kies er minder.",
+        _ => reason,
+    }
+    .to_string()
+}
+
 fn register_fout(e: RegisterError) -> Response {
     match e {
         RegisterError::Invalid(msg, params) => {
             let list: Vec<Value> = params
                 .iter()
-                .map(|p| {
-                    // A missing gegeven gets the code and a sentence a form can show as is.
-                    if p.reason.ends_with("is a required property") {
-                        json!({ "name": dotted(&p.name), "code": "required", "reason": "Dit is verplicht." })
-                    } else {
-                        json!({ "name": dotted(&p.name), "code": p.code, "reason": p.reason })
-                    }
-                })
+                .map(|p| json!({ "name": dotted(&p.name), "code": p.code, "reason": tekst_voor(&p.code, &p.reason) }))
                 .collect();
             let detail = params
                 .iter()
