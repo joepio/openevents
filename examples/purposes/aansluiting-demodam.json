@@ -1,0 +1,12 @@
+{
+  "$comment": "Lokale aansluiting van Demodam op de doelbindingen (ADR-0009): koppeling aan het eigen verwerkingsregister en eventueel een smallere actor-regel.",
+  "bindings": [
+    { "purpose": "https://example.org/doelbindingen/gesprekken/inzage-betrokkene",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/mijnomgeving" },
+    { "purpose": "https://example.org/doelbindingen/gesprekken/behandelen",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/zaakafhandeling",
+      "actor": "actor('rol') IN ('behandelaar', 'medewerker')" },
+    { "purpose": "https://example.org/doelbindingen/gesprekken/kcc-te-woord-staan",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/klantcontact" }
+  ]
+}
