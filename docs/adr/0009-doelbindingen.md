@@ -101,7 +101,7 @@ Een register zonder aansluiting voor een doelbinding past die doelbinding niet t
 
 ### Hoe het register het gebruikt
 
-1. **Werkstap bepalen.** Het register bepaalt per verzoek de werkstap uit de geverifieerde context: een claim in het token (`werkstap`), gezet door de werkplek-app via token exchange of door de IdP, plus de context die erbij hoort (zoals `vraagZaak` bij een statusvraag). Een werkstap of zaaknummer dat de client zelf in de body zet, is nooit het bewijs. Een inwoner zonder werkstap valt onder de standaardwerkstap voor inwoners (`mijn-zaken`).
+1. **Werkstap bepalen.** Het register bepaalt per verzoek de werkstap uit een geverifieerde verklaring van een vertrouwde issuer, plus de context die erbij hoort (zoals `vraagZaak`). De [afspraak over werkcontext](../doelbindingenregister-werkcontext.md) werkt uit hoe een werkplek dat verklaart op basis van de actuele taak of het contact, met een afzonderlijk JWT als eerste transportvoorstel. Een werkstap of zaaknummer dat de client zelf in de body zet, is nooit het bewijs. Een inwoner zonder werkstap valt onder de standaardwerkstap voor inwoners (`mijn-zaken`); de gewone actor- en zaaktoets blijven gelden.
 2. **Eén aansluiting.** Het register zoekt de ene aansluiting voor die werkstap en controleert versie, type, schema, de `actor`-regel van het doel en de lokale `actor`-regel. Ontbreekt er iets, is de context tegenstrijdig of de versie onbekend: geen toegang. Er is geen terugval naar een algemene regel.
 3. **Lezen.** De leesregel is de `read` van dat ene doel, met `AND` op het filter van de client, zoals in ADR-0004: één boom, vóór telling en paginering, ook op de stroom. Geen match is geen onderwerp, niet een leeg object.
 4. **Velden.** Je krijgt alleen de `fields` van dat doel, min `excluded`. Filteren en sorteren mag alleen op die velden. Een client mag minder vragen, niet meer.
@@ -141,13 +141,13 @@ De kern van wat VNG beheert is dus het doel, de grondslag en welke gegevens erbi
 - Een gemeente schrijft geen regels meer, ze kiest doelbindingen en koppelt ze aan haar verwerkingsregister.
 - De filters in een doelbinding gebruiken veldnamen van de gedeelde schema's. Een doelbinding hangt dus aan een schemaversie, en verandert mee als het schema verandert.
 - De engine wordt eenvoudiger dan met samengevoegde doelen: per verzoek één filter en één veldenlijst, zoals nu.
-- Een app moet de werkstap meegeven via het token. De werkplek wisselt van token als de medewerker van een telefoontje naar een werktaak gaat. Dat is een nieuwe afspraak tussen werkplek, IdP en register.
+- De werkplek levert per werkstap gebonden context. Als de medewerker van een telefoontje naar een werktaak gaat, levert de werkplek nieuwe context. Dat is een nieuwe afspraak tussen werkplek, IdP en register.
 - Een overzicht over meerdere doelen heen ("alles wat ik mag zien") bestaat niet meer in één query. Dat is de bedoeling: elk scherm hoort bij een werkstap.
 - Lokaal recht dat niet in een VNG-doelbinding past, kan in een eigen doelbinding van de gemeente, met een eigen URI. Het mechanisme is hetzelfde.
 
 ## Open vragen
 
-- **Werkstap in het token.** Eigen claim `werkstap`, of past dit op `processing_activity_id` uit het NLgov AuthZEN-profiel of op een scope? En wie mag een token met een werkstap uitgeven?
+- **Uitwisselprofielen.** Hoe dragen we dezelfde werkcontext over tussen onafhankelijke implementaties? Kan `processing_activity_id` uit het NLgov AuthZEN-profiel de lokaal gekoppelde verwerking aanvullen zonder de werkstap te vervangen?
 - **Filtertaal.** Voorbeelden gebruiken CQL2 met `actor()`. Voor een standaard moeten operatoren, typen, relaties en ontbrekende waarden overdraagbaar beschreven zijn, zodat twee leveranciers dezelfde beslissing nemen zonder OpenEvents.
 - **Veldnamen.** Engels camelCase zoals JSON Commit (generiek protocol), of Nederlands zoals de domeinschema's in het lab? Dit voorstel kiest Engels voor de structuur en Nederlands voor de inhoud.
 - **Relatie met AuthZEN.** Het NLgov AuthZEN-profiel heeft `processing_activity_id` (zie ook de werkstap hierboven). Is een AuthZEN-aanroep daarmee een tweede manier om hetzelfde register te bevragen, of laten we AuthZEN weg zoals in ADR-0004?

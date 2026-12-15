@@ -1,0 +1,18 @@
+{
+  "iss": "https://werkplek.example.org/demodam",
+  "sub": "medewerker-B",
+  "aud": "https://register.example.org/demodam",
+  "iat": 1893456000,
+  "exp": 1893456120,
+  "workContext": {
+    "version": "0.1.0",
+    "tenant": "https://example.org/organisaties/demodam",
+    "workflow": "statuscontact",
+    "role": "kcc",
+    "taskRef": "contact-07",
+    "vraagZaak": {
+      "type": "nl.example.zaak",
+      "id": "Z-01"
+    }
+  }
+}

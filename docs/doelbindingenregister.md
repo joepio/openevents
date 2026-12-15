@@ -20,7 +20,7 @@ Het [voorbeeldpakket](../examples/purposes/zaakoverzicht/register.json) en het [
 
 ## Hoe beslist de dienst?
 
-1. Bepaal binnen de eigen organisatie uit de geverifieerde sessie en actuele taak wat de werkstap is. De server bepaalt ook de actieve rol en bij een statusvraag de bijbehorende zaak (`vraagZaak`). Een opgegeven doel of zaaknummer is nooit zelf het bewijs.
+1. Bepaal binnen de eigen organisatie uit de geverifieerde sessie en actuele taak wat de werkstap is. De server bepaalt ook de actieve rol en bij een statusvraag de bijbehorende zaak (`vraagZaak`). De [afspraak over werkcontext](doelbindingenregister-werkcontext.md) beschrijft hoe de werkplekbackend dit controleerbaar aan het register meegeeft. Een opgegeven doel of zaaknummer is nooit zelf het bewijs.
 2. Zoek in de lokaal geactiveerde versie één aansluiting voor deze stap. Controleer doelversie, type, schema, actor en eventuele lokale beperking. Bij ontbrekende of tegenstrijdige context, onbekende regels of een ongeldige versie: geen toegang. Geen terugval naar een algemeen profiel.
 3. Pas het zaakfilter vóór telling en paginering toe. Geen match betekent geen zaak, niet een leeg object. Een geldige actor zonder relatie tot deze zaak is onvoldoende.
 4. Geef van een toegestane zaak uitsluitend de genoemde velden terug. Een ontbrekende veldlijst is ongeldig. Een expliciete uitsluiting in `excluded` heeft altijd voorrang; een tegenstrijdige veldlijst blokkeert publicatie. Een client mag minder vragen, niet meer.

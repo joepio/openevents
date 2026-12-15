@@ -88,3 +88,15 @@ if __name__ == "__main__":
         "processingActivity": "https://example.org/proefstad/verwerkingen/balie",
     })
     check(projections(imported, validator) == {"balie": views["statuscontact"]}, "Verkeerde lokale koppeling")
+
+    # De fictieve werkcontext sluit aan op dezelfde werkstap, zaak en doelversie.
+    claims = json.loads(read("werkcontext-statusvraag.json"))
+    context = claims["workContext"]
+    check(context["version"] == "0.1.0", "Verkeerde versie van het werkcontextcontract")
+    check(claims["iat"] < claims["exp"] <= claims["iat"] + 120, "Geldigheidsvenster te ruim")
+    check(context["vraagZaak"] == {
+        "type": register["subjectType"],
+        "id": fixture["zaak"]["identificatie"],
+    }, "Werkcontext wijst niet naar de fictieve zaak")
+    check(views[context["workflow"]] == set(fixture["views"]["statuscontact"]),
+          "Werkcontext kiest niet de beperkte veldenset")
