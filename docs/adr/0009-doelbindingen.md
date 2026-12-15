@@ -122,7 +122,7 @@ Eén engine, één register, en toch per doelbinding een eigen, toetsbare API.
 
 ### Wat in het profiel blijft
 
-Het profiel houdt types, schema's, verwijzingen, handelingen, bewaartermijnen en `mine`. `rules.read`, `rules.fields` en `rules.about` vervallen: dat staat in de doelbindingen. `rules.create` en `rules.write` worden `actions` in een doelbinding. Inzage door de betrokkene zelf is ook een doelbinding (AVG art. 15), meestal met `read` gelijk aan de `mine`-regel.
+Het profiel houdt types, schema's, verwijzingen, handelingen, bewaartermijnen en `mine`. `rules.read`, `rules.fields` en `rules.about` vervallen: dat staat in de doelbindingen. `rules.create` en `rules.write` worden `actions` in een doelbinding. Inzage door de betrokkene zelf is ook een doelbinding, met een grondslag uit art. 6 (art. 15 is een recht, geen grondslag), meestal met `read` gelijk aan de `mine`-regel.
 
 Er komt geen migratie voor oude profielen: OpenEvents is nog in de vroege fase.
 

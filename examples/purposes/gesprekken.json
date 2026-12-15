@@ -5,21 +5,28 @@
       "id": "https://example.org/doelbindingen/gesprekken/inzage-betrokkene",
       "version": "0.1.0",
       "title": "Eigen gesprekken inzien en voeren",
-      "description": "De inwoner of ondernemer, of wie namens hem optreedt, ziet en voert de gesprekken waarin hij deelnemer is.",
+      "description": "De inwoner of ondernemer, of wie namens hem optreedt, ziet en voert de gesprekken waarin hij deelnemer is. Het recht op inzage (AVG art. 15) is hier een gevolg, geen grondslag.",
       "legalBasis": [
-        { "type": "avg-6-1-e", "title": "Taak van algemeen belang" },
-        { "type": "avg-15", "title": "Recht van inzage", "source": "https://eur-lex.europa.eu/eli/reg/2016/679/oj" }
+        {
+          "type": "avg-6-1-e",
+          "title": "Taak van algemeen belang"
+        }
       ],
       "access": {
         "nl.vng.gesprekken.gesprek": {
           "read": "gespreksdeelnames.partij = actor() OR gespreksdeelnames.actor = actor()",
           "fields": "*",
-          "actions": ["nl.vng.gesprekken.gesprek.gestart", "nl.vng.gesprekken.gesprek.afgesloten"]
+          "actions": [
+            "nl.vng.gesprekken.gesprek.gestart",
+            "nl.vng.gesprekken.gesprek.afgesloten"
+          ]
         },
         "nl.vng.gesprekken.bijdrage": {
           "read": "gesprek.gespreksdeelnames.partij = actor() OR gesprek.gespreksdeelnames.actor = actor()",
           "fields": "*",
-          "actions": ["nl.vng.gesprekken.bijdrage.toegevoegd"]
+          "actions": [
+            "nl.vng.gesprekken.bijdrage.toegevoegd"
+          ]
         }
       }
     },
@@ -28,18 +35,29 @@
       "version": "0.1.0",
       "title": "Gesprek voeren om een zaak te behandelen",
       "description": "De medewerker van het team dat de zaak behandelt, voert het gesprek met de inwoner over die zaak.",
-      "legalBasis": [ { "type": "avg-6-1-e", "title": "Taak van algemeen belang" } ],
+      "legalBasis": [
+        {
+          "type": "avg-6-1-e",
+          "title": "Taak van algemeen belang"
+        }
+      ],
       "actor": "actor('rol') <> 'kcc'",
       "access": {
         "nl.vng.gesprekken.gesprek": {
           "read": "team = actor('team')",
           "fields": "*",
-          "actions": ["nl.vng.gesprekken.gesprek.gestart", "nl.vng.gesprekken.deelname.toegevoegd", "nl.vng.gesprekken.gesprek.afgesloten"]
+          "actions": [
+            "nl.vng.gesprekken.gesprek.gestart",
+            "nl.vng.gesprekken.deelname.toegevoegd",
+            "nl.vng.gesprekken.gesprek.afgesloten"
+          ]
         },
         "nl.vng.gesprekken.bijdrage": {
           "read": "gesprek.team = actor('team')",
           "fields": "*",
-          "actions": ["nl.vng.gesprekken.bijdrage.toegevoegd"]
+          "actions": [
+            "nl.vng.gesprekken.bijdrage.toegevoegd"
+          ]
         }
       }
     },
@@ -47,14 +65,24 @@
       "id": "https://example.org/doelbindingen/gesprekken/kcc-te-woord-staan",
       "version": "0.1.0",
       "title": "Inwoner te woord staan aan het KCC",
-      "description": "De KCC-medewerker ziet over welke gesprekken een inwoner beschikt en hoe ver die zijn, maar niet wat erin gezegd is.",
-      "legalBasis": [ { "type": "avg-6-1-e", "title": "Taak van algemeen belang" } ],
+      "description": "De KCC-medewerker ziet alleen de gesprekken van de inwoner uit het geverifieerde contact (contactPartij), en daarvan onderwerp en stand, niet wat erin gezegd is.",
+      "legalBasis": [
+        {
+          "type": "avg-6-1-e",
+          "title": "Taak van algemeen belang"
+        }
+      ],
       "actor": "actor('rol') = 'kcc'",
       "access": {
         "nl.vng.gesprekken.gesprek": {
-          "read": "TRUE",
-          "about": true,
-          "fields": ["gespreksonderwerp", "aanleidingZaak", "team", "aanvangsmomentGesprek", "momentEindeGesprek"]
+          "read": "gespreksdeelnames.partij = actor('contactPartij')",
+          "fields": [
+            "gespreksonderwerp",
+            "aanleidingZaak",
+            "team",
+            "aanvangsmomentGesprek",
+            "momentEindeGesprek"
+          ]
         }
       }
     }
