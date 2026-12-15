@@ -53,12 +53,13 @@ niet: bewaartermijn, wissen met de zaak, virusscan.
    versturen is dan dezelfde handeling).
 4. Eventstroom als kanaal: bij elk event over een eigen zaak leest het kanaal die zaak
    opnieuw met één query, namens de melder: de melding, de berichten (`include`) en
-   wat de melder nu mag (`"handelingen": true`):
+   wat de melder nu mag (`include` met `{ "handelingen": true }`):
 
    ```json
    { "type": "nl.vng.openbareruimte.melding", "mine": true,
-     "filter": "_meta.subject = 'urn:uuid:...'", "handelingen": true,
-     "include": [ { "type": "openevents.bericht", "via": "zaak", "as": "berichten" } ] }
+     "filter": "_meta.subject = 'urn:uuid:...'",
+     "include": [ { "type": "openevents.bericht", "via": "zaak", "as": "berichten" },
+                  { "handelingen": true } ] }
    ```
 
 Test: `examples/modules/openbareruimte/tests/kanaal-namens-aanvullen.json`.

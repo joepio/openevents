@@ -652,10 +652,11 @@ async fn get_timeline(
     }
 }
 
-/// `POST /query`. Besides the query itself, `"handelingen": true` puts under
-/// `_handelingen` in each result what the caller may do with it now (as
-/// `GET /handelingen?subject=`), so one query gives a channel or portal everything
-/// it shows: the zaken, with `include` their berichten, and the buttons.
+/// `POST /query`. Besides what is stored, `include` can also take what the server
+/// computes per caller: `{ "handelingen": true }` puts under `_included.handelingen`
+/// (or the name in `as`) what the caller may do with each result now, as
+/// `GET /handelingen?subject=`. So one query gives a channel or portal everything it
+/// shows: the zaken, their berichten and the buttons.
 async fn post_query(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -666,13 +667,21 @@ async fn post_query(
         Err(r) => return r,
     };
     let bad = |detail: &str| problem(StatusCode::BAD_REQUEST, "Bad request", detail, None);
-    let Some(Json(body)) = body else {
+    let Some(Json(mut body)) = body else {
         return bad("Body must be a query object with at least type.");
     };
-    let handelingen = body
-        .get("handelingen")
-        .and_then(|h| h.as_bool())
-        .unwrap_or(false);
+    // Computed includes are taken out here; the register handles the stored ones.
+    let mut computed: Vec<String> = Vec::new();
+    if let Some(list) = body.get_mut("include").and_then(|i| i.as_array_mut()) {
+        list.retain(|i| {
+            if i.get("handelingen").and_then(|h| h.as_bool()) == Some(true) {
+                computed.push(i["as"].as_str().unwrap_or("handelingen").to_string());
+                false
+            } else {
+                true
+            }
+        });
+    }
     let req: QueryRequest = match serde_json::from_value(body) {
         Ok(r) => r,
         Err(e) => return bad(&format!("Invalid query: {e}")),
@@ -681,16 +690,22 @@ async fn post_query(
         Ok(v) => v,
         Err(e) => return error_response(e),
     };
-    if handelingen {
+    if !computed.is_empty() {
         let nu = chrono::Utc::now();
         if let Some(results) = v["results"].as_array_mut() {
             for r in results {
                 let Some(subject) = r["_meta"]["subject"].as_str().map(String::from) else {
                     continue;
                 };
-                match modules::mogelijke(&state, &actor, Some(&subject), None, nu).await {
-                    Ok(h) => r["_handelingen"] = Value::Array(h),
+                let h = match modules::mogelijke(&state, &actor, Some(&subject), None, nu).await {
+                    Ok(h) => Value::Array(h),
                     Err(resp) => return resp,
+                };
+                if !r["_included"].is_object() {
+                    r["_included"] = json!({});
+                }
+                for name in &computed {
+                    r["_included"][name] = h.clone();
                 }
             }
         }
