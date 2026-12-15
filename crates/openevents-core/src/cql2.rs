@@ -2,7 +2,7 @@
 //!
 //! Both encodings parse to the same tree: CQL2-text (used in profiles) and CQL2-JSON
 //! (used on the wire). Supported in this first version: `=`, `<>`, `<`, `<=`, `>`, `>=`,
-//! `in`, `isNull`, `and`, `or`, `not`, and the function `actor()` / `actor('claim')`.
+//! `in`, `like` (`%` any run, `_` one character), `isNull`, `and`, `or`, `not`, and the function `actor()` / `actor('claim')`.
 //! Properties are dotted paths into the subject's state; a path through a list matches
 //! when any element matches. A path may follow a reference: when a part indexes into a
 //! string, that string is looked up as a subject (ADR-0008), through [`Refs`].
@@ -38,6 +38,8 @@ pub enum Expr {
     Not(Box<Expr>),
     Cmp(CmpOp, Operand, Operand),
     In(Operand, Vec<Operand>),
+    /// `a LIKE 'patroon%'`: `%` is any run of characters, `_` exactly one.
+    Like(Operand, Operand),
     IsNull(Operand),
     Bool(bool),
 }
@@ -88,6 +90,7 @@ impl Expr {
             Expr::Cmp(_, a, b) => op(a) || op(b),
             Expr::In(a, list) => op(a) || list.iter().any(op),
             Expr::IsNull(a) => op(a),
+            Expr::Like(a, b) => op(a) || op(b),
             Expr::Bool(_) => false,
         }
     }
@@ -113,6 +116,10 @@ impl Expr {
                     list.iter().for_each(|o| op(o, out))
                 }
                 Expr::IsNull(a) => op(a, out),
+                Expr::Like(a, b) => {
+                    op(a, out);
+                    op(b, out)
+                }
                 Expr::Bool(_) => {}
             }
         }
@@ -131,6 +138,16 @@ impl Expr {
             Expr::Or(v) => v.iter().any(|e| e.eval_with(doc, actor, refs)),
             Expr::Not(e) => !e.eval_with(doc, actor, refs),
             Expr::IsNull(a) => resolve(a, doc, actor, refs).iter().all(|v| v.is_null()),
+            Expr::Like(a, b) => {
+                let left = resolve(a, doc, actor, refs);
+                let right = resolve(b, doc, actor, refs);
+                left.iter().any(|l| {
+                    right.iter().any(|r| match (l, r) {
+                        (Value::String(l), Value::String(r)) => like(l, r),
+                        _ => false,
+                    })
+                })
+            }
             Expr::Cmp(op, a, b) => {
                 let left = resolve(a, doc, actor, refs);
                 let right = resolve(b, doc, actor, refs);
@@ -168,6 +185,7 @@ impl Expr {
             }
             Expr::Not(e) => json!({ "op": "not", "args": [e.to_json()] }),
             Expr::IsNull(a) => json!({ "op": "isNull", "args": [op(a)] }),
+            Expr::Like(a, b) => json!({ "op": "like", "args": [op(a), op(b)] }),
             Expr::In(a, list) => {
                 json!({ "op": "in", "args": [op(a), list.iter().map(op).collect::<Vec<_>>()] })
             }
@@ -268,6 +286,31 @@ fn resolve(o: &Operand, doc: &Value, actor: &ActorContext, refs: &dyn Refs) -> V
     }
 }
 
+/// SQL LIKE without escapes: `%` matches any run of characters, `_` exactly one.
+pub fn like(text: &str, pattern: &str) -> bool {
+    let t: Vec<char> = text.chars().collect();
+    let p: Vec<char> = pattern.chars().collect();
+    // Iterative matching with backtracking to the last `%`.
+    let (mut i, mut j) = (0, 0);
+    let mut star: Option<(usize, usize)> = None;
+    while i < t.len() {
+        if j < p.len() && (p[j] == '_' || p[j] == t[i]) {
+            i += 1;
+            j += 1;
+        } else if j < p.len() && p[j] == '%' {
+            star = Some((j, i));
+            j += 1;
+        } else if let Some((sj, si)) = star {
+            j = sj + 1;
+            i = si + 1;
+            star = Some((sj, si + 1));
+        } else {
+            return false;
+        }
+    }
+    p[j..].iter().all(|c| *c == '%')
+}
+
 fn compare(op: CmpOp, a: &Value, b: &Value) -> bool {
     use std::cmp::Ordering;
     let ord = match (a, b) {
@@ -334,6 +377,15 @@ fn parse_json_expr(v: &Value, depth: usize) -> Result<Expr, FilterError> {
                 return ferr("not: needs one arg");
             }
             Ok(Expr::Not(Box::new(parse_json_expr(&args[0], depth + 1)?)))
+        }
+        "like" => {
+            if args.len() != 2 {
+                return ferr("like: needs two args");
+            }
+            Ok(Expr::Like(
+                parse_json_operand(&args[0])?,
+                parse_json_operand(&args[1])?,
+            ))
         }
         "isNull" => {
             if args.len() != 1 {
@@ -611,8 +663,13 @@ impl Parser {
             let e = Expr::In(left, list);
             return Ok(if negate_in { Expr::Not(Box::new(e)) } else { e });
         }
+        if self.keyword("like") {
+            self.pos += 1;
+            let e = Expr::Like(left, self.operand()?);
+            return Ok(if negate_in { Expr::Not(Box::new(e)) } else { e });
+        }
         if negate_in {
-            return ferr("expected IN after NOT");
+            return ferr("expected IN or LIKE after NOT");
         }
         let op = match self.next() {
             Some(Tok::Op(o)) => o,
@@ -747,6 +804,39 @@ mod tests {
         assert!(!e.eval(&doc, &actor("a", json!({}))));
         let other = json!({ "gesprek": "g2" });
         assert!(!e.eval_with(&other, &actor("a", json!({})), &Two));
+    }
+
+    #[test]
+    fn like_matches_patterns() {
+        let doc = json!({ "aan": "https://meldhet.chat/melder/42", "n": 3 });
+        let kanaal = actor(
+            "urn:kanaal",
+            json!({ "namens": "https://meldhet.chat/melder/%" }),
+        );
+        let e = parse_text("aan LIKE actor('namens')").unwrap();
+        assert!(e.eval(&doc, &kanaal));
+        assert!(!e.eval(&doc, &actor("x", json!({}))), "no claim, no match");
+        assert!(parse_text("aan like '%/melder/4_'")
+            .unwrap()
+            .eval(&doc, &kanaal));
+        assert!(!parse_text("aan LIKE 'https://meldhet.chat/'")
+            .unwrap()
+            .eval(&doc, &kanaal));
+        assert!(parse_text("aan NOT LIKE 'mailto:%'")
+            .unwrap()
+            .eval(&doc, &kanaal));
+        assert!(
+            !parse_text("n LIKE '%'").unwrap().eval(&doc, &kanaal),
+            "only strings"
+        );
+        let j = parse_text("aan LIKE 'a%b'").unwrap().to_json();
+        assert_eq!(
+            parse_json(&j).unwrap(),
+            parse_text("aan LIKE 'a%b'").unwrap()
+        );
+        assert!(super::like("abcab", "%ab"));
+        assert!(super::like("", "%"));
+        assert!(!super::like("abc", "a_"));
     }
 
     #[test]

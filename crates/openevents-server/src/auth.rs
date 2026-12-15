@@ -11,6 +11,15 @@
 //! - With `OPENEVENTS_DEV_AUTH=true` also `Bearer dev:<actor-id>|claim=value|...`, for
 //!   demos and tests only.
 //! - Actors listed in `OPENEVENTS_ADMINS` (comma separated) are administrators.
+//! - Channels (a chat app, a KCC tool) act on behalf of their own users with the header
+//!   `OpenEvents-Namens: <id>`. The channel's token needs the claim `namens`, a LIKE
+//!   pattern such as `https://meldhet.chat/melder/%`: only ids in that pattern can be
+//!   used. The request then runs as that id with the claims `rol` (the channel's
+//!   `namensRol`, default `inwoner`) and `kanaal` (the channel's id), so the usual
+//!   rules (`melder = actor()`, `mine`) apply per user. Without the header the channel
+//!   is itself: rules can grant it what its users may see with `x LIKE actor('namens')`.
+//!   This is RFC 8693 token exchange (`sub` = the user, `act` = the channel) without the
+//!   round trip to an IdP, for pseudonymous users the IdP does not know.
 //! - For `EventSource` in browsers, which cannot send headers: `POST /events/tickets`
 //!   returns a short-lived ticket for `GET /events?ticket=...`, so tokens stay out of URLs.
 
@@ -240,6 +249,14 @@ impl AuthConfig {
     }
 
     pub async fn from_headers(&self, headers: &HeaderMap) -> Option<Actor> {
+        let actor = self.caller(headers).await?;
+        match headers.get("openevents-namens") {
+            None => Some(actor),
+            Some(v) => namens(actor, v.to_str().ok()?.trim()),
+        }
+    }
+
+    async fn caller(&self, headers: &HeaderMap) -> Option<Actor> {
         let value = headers.get("authorization")?.to_str().ok()?;
         if let Some(t) = value.strip_prefix("Token ") {
             let a = self.api_tokens.get(t.trim())?;
@@ -266,6 +283,25 @@ impl AuthConfig {
         }
         None
     }
+}
+
+/// A channel acting on behalf of one of its users; `None` (unauthenticated) when the
+/// channel may not use that id.
+fn namens(kanaal: Actor, id: &str) -> Option<Actor> {
+    let pattern = kanaal.claims.get("namens")?.as_str()?;
+    if id.is_empty() || id.contains('%') || !openevents_core::cql2::like(id, pattern) {
+        return None;
+    }
+    let rol = kanaal
+        .claims
+        .get("namensRol")
+        .and_then(|r| r.as_str())
+        .unwrap_or("inwoner");
+    Some(Actor {
+        id: id.to_string(),
+        claims: serde_json::json!({ "sub": id, "rol": rol, "kanaal": kanaal.id }),
+        admin: false,
+    })
 }
 
 /// `<id>|claim=v|claim=a,b`: an actor id with claims (dev tokens, API tokens).

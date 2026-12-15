@@ -2252,3 +2252,111 @@ async fn retention_follows_the_zaak() {
         .unwrap()
         .contains(&"urn:z:1".to_string()));
 }
+
+async fn raw(app: &Router, req: Request<Body>) -> (StatusCode, Vec<u8>, axum::http::HeaderMap) {
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let headers = res.headers().clone();
+    (
+        status,
+        res.into_body().collect().await.unwrap().to_bytes().to_vec(),
+        headers,
+    )
+}
+
+#[tokio::test]
+async fn a_channel_acts_namens_its_own_users_only() {
+    let app = app();
+    let kanaal = "dev:urn:kanaal:meldhet|rol=kanaal|namens=https://meldhet.chat/melder/%";
+    let me = |namens: &str| {
+        Request::builder()
+            .uri("/me")
+            .header("authorization", format!("Bearer {kanaal}"))
+            .header("openevents-namens", namens)
+            .body(Body::empty())
+            .unwrap()
+    };
+    let (s, body, _) = raw(&app, me("https://meldhet.chat/melder/abc")).await;
+    assert_eq!(s, StatusCode::OK);
+    let v: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["id"], "https://meldhet.chat/melder/abc");
+    assert_eq!(v["claims"]["rol"], "inwoner");
+    assert_eq!(v["claims"]["kanaal"], "urn:kanaal:meldhet");
+    assert_eq!(v["admin"], false);
+    // Outside its pattern, or a pattern itself: not authenticated.
+    for id in [
+        "https://id.example.nl/suzanne",
+        "https://meldhet.chat/melder/%",
+        "",
+    ] {
+        assert_eq!(raw(&app, me(id)).await.0, StatusCode::UNAUTHORIZED, "{id}");
+    }
+    // A token without the namens claim cannot delegate.
+    let req = Request::builder()
+        .uri("/me")
+        .header(
+            "authorization",
+            "Bearer dev:https://id.example.nl/suzanne|rol=inwoner",
+        )
+        .header("openevents-namens", "https://meldhet.chat/melder/abc")
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(raw(&app, req).await.0, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn bijlagen_upload_and_download() {
+    let dir = std::env::temp_dir().join(format!("oe-bijlagen-{}", std::process::id()));
+    std::env::set_var("OPENEVENTS_BIJLAGEN", &dir);
+    let app = app();
+    let up = |ct: &str, bytes: &'static [u8], token: Option<&str>| {
+        let mut r = Request::builder()
+            .method("POST")
+            .uri("/bijlagen")
+            .header("content-type", ct);
+        if let Some(t) = token {
+            r = r.header("authorization", format!("Bearer {t}"));
+        }
+        r.body(Body::from(bytes)).unwrap()
+    };
+    let t = Some("dev:https://id.example.nl/suzanne|rol=inwoner");
+    assert_eq!(
+        raw(&app, up("image/png", b"x", None)).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        raw(&app, up("text/html", b"<script>", t)).await.0,
+        StatusCode::UNSUPPORTED_MEDIA_TYPE
+    );
+    let (s, body, _) = raw(&app, up("image/jpeg", b"\xff\xd8\xffjpeg", t)).await;
+    assert_eq!(s, StatusCode::CREATED);
+    let v: Value = serde_json::from_slice(&body).unwrap();
+    let url = v["url"].as_str().unwrap().to_string();
+    assert!(
+        url.starts_with("/bijlagen/") && url.len() == "/bijlagen/".len() + 32,
+        "{url}"
+    );
+    let (s, bytes, h) = raw(
+        &app,
+        Request::builder().uri(&url).body(Body::empty()).unwrap(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(bytes, b"\xff\xd8\xffjpeg");
+    assert_eq!(h["content-type"], "image/jpeg");
+    for bad in [
+        "/bijlagen/../../etc/passwd",
+        "/bijlagen/0123456789abcdef0123456789abcdef",
+    ] {
+        assert_eq!(
+            raw(
+                &app,
+                Request::builder().uri(bad).body(Body::empty()).unwrap()
+            )
+            .await
+            .0,
+            StatusCode::NOT_FOUND
+        );
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}

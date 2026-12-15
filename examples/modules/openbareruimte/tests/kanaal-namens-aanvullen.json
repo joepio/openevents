@@ -1,0 +1,44 @@
+{
+  "naam": "Melding via een kanaal (meldhet.chat) namens een pseudonieme melder: het kanaal ziet alleen wat zijn melders zien, de behandelaar vraagt om aanvulling, de melder vult aan met tekst en foto",
+  "personen": {
+    "melder": { "id": "https://meldhet.chat/melder/m1", "rol": "inwoner", "kanaal": "urn:kanaal:meldhet.chat" },
+    "ander": { "id": "https://meldhet.chat/melder/m2", "rol": "inwoner", "kanaal": "urn:kanaal:meldhet.chat" },
+    "meldhet": { "id": "urn:kanaal:meldhet.chat", "rol": "kanaal", "namens": "https://meldhet.chat/melder/%" },
+    "priya": { "rol": "inwoner" },
+    "ahmed": { "rol": "medewerker", "team": "buitenruimte" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+
+    { "door": "melder", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:k1",
+      "data": { "categorie": "losse-tegel", "lon": 5.15, "lat": 52.1, "omschrijving": "Losse tegel", "fotos": ["/bijlagen/0123456789abcdef0123456789abcdef"] } },
+    { "stand": "urn:mor:k1", "door": "ahmed", "bevat": { "kanaal": "urn:kanaal:meldhet.chat", "melder": "https://meldhet.chat/melder/m1", "status": "gemeld" } },
+    { "door": "priya", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:p1", "data": { "categorie": "graffiti", "lon": 5.17, "lat": 52.12 } },
+
+    { "query": { "type": "nl.vng.openbareruimte.melding", "mine": true }, "door": "meldhet", "aantal": 1, "bevat": [ { "kanaal": "urn:kanaal:meldhet.chat" } ] },
+    { "stand": "urn:mor:p1", "door": "meldhet", "verwacht": "onzichtbaar" },
+    { "stand": "urn:mor:k1", "door": "ander", "verwacht": "onzichtbaar" },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "meldhet", "aantal": 1, "bevat": [ { "aan": "https://meldhet.chat/melder/m1", "onderwerp": "Uw melding is ontvangen" } ] },
+
+    { "handelingen": "urn:mor:k1", "door": "melder", "wel": [ "nl.vng.openbareruimte.melding.aangevuld", "nl.vng.openbareruimte.melding.geannuleerd" ], "niet": [ "nl.vng.openbareruimte.melding.afgehandeld" ] },
+    { "handelingen": "urn:mor:k1", "door": "ahmed", "wel": [ "nl.vng.openbareruimte.melding.aanvulling-gevraagd" ] },
+
+    { "door": "ahmed", "doe": "nl.vng.openbareruimte.melding.aanvulling-gevraagd", "subject": "urn:mor:k1", "data": { "vraag": "Bij welk huisnummer ligt de tegel?" } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "naam = 'aanvullen'" }, "door": "meldhet", "aantal": 1, "bevat": [ { "voor": "https://meldhet.chat/melder/m1", "status": "open", "toelichting": "Bij welk huisnummer ligt de tegel?" } ] },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "onderwerp = 'Vraag over uw melding'" }, "door": "meldhet", "aantal": 1 },
+
+    { "door": "ander", "doe": "nl.vng.openbareruimte.melding.aangevuld", "subject": "urn:mor:k1", "data": { "tekst": "Ik ben iemand anders" }, "verwacht": "verboden" },
+    { "door": "melder", "doe": "nl.vng.openbareruimte.melding.aangevuld", "subject": "urn:mor:k1", "data": {}, "verwacht": "ongeldig" },
+    { "door": "melder", "doe": "nl.vng.openbareruimte.melding.aangevuld", "subject": "urn:mor:k1",
+      "data": { "tekst": "Voor nummer 12", "fotos": ["/bijlagen/fedcba9876543210fedcba9876543210"] } },
+    { "query": { "type": "nl.vng.openbareruimte.aanvulling", "mine": true }, "door": "meldhet", "aantal": 1, "bevat": [ { "tekst": "Voor nummer 12", "vraag": "Bij welk huisnummer ligt de tegel?" } ] },
+    { "query": { "type": "openevents.taak", "filter": "naam = 'aanvullen' AND status = 'afgerond'" }, "door": "meldhet", "aantal": 1 },
+    { "stand": "urn:mor:k1", "door": "ahmed", "bevat": { "fotos": ["/bijlagen/0123456789abcdef0123456789abcdef", "/bijlagen/fedcba9876543210fedcba9876543210"] } },
+    { "query": { "type": "openevents.bericht", "filter": "aan = 'team:buitenruimte' AND onderwerp = 'Aanvulling: losse tegel'" }, "door": "ahmed", "aantal": 1 },
+
+    { "door": "ahmed", "doe": "nl.vng.openbareruimte.melding.afgehandeld", "subject": "urn:mor:k1", "data": { "resultaat": "opgelost", "toelichting": "Tegel teruggelegd." } },
+    { "query": { "type": "openevents.bericht", "mine": true, "filter": "onderwerp = 'Uw melding is afgehandeld'" }, "door": "meldhet", "aantal": 1 },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "naam = 'beoordelen'" }, "door": "meldhet", "aantal": 1 },
+    { "door": "melder", "doe": "nl.vng.openbareruimte.melding.aangevuld", "subject": "urn:mor:k1", "data": { "tekst": "Nog iets" }, "verwacht": "geweigerd", "reden": "aanvullen kan niet meer" }
+  ]
+}

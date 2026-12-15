@@ -6,9 +6,14 @@
 // - Termijn: per categorie in werkdagen; gevaarlijke situaties dezelfde dag.
 // - Terugkoppeling: bij afhandelen krijgen alle melders bericht en kunnen ze binnen
 //   14 dagen heropenen of een cijfer geven.
+// - Aanvullen: de behandelaar kan de melder iets vragen (een taak voor de melder); de
+//   melder kan altijd aanvullen zolang de melding open is, met tekst of foto's.
+// - Kanalen: meldhet.chat handelt namens zijn melders (header OpenEvents-Namens); de
+//   melding krijgt dan als kanaal de id van dat kanaal.
 
 const P = "nl.vng.openbareruimte.melding.";
 const T = "nl.vng.openbareruimte.melding";
+const A = "nl.vng.openbareruimte.aanvulling";
 const h = (s) => P + s;
 
 const CATEGORIE = {
@@ -115,7 +120,8 @@ function verwerk(i) {
   if (soort === "gedaan") {
     if (m) return weiger("Deze melding bestaat al.");
     const melder = rol === "inwoner" ? i.actor.id : d.namens || null;
-    const kanaal = { inwoner: "app", kcc: "kcc", signalen: "signalen", medewerker: "intern" }[rol] || "anders";
+    const kanaal = (i.actor.claims || {}).kanaal
+      || { inwoner: "app", kcc: "kcc", signalen: "signalen", medewerker: "intern" }[rol] || "anders";
     const basis = {
       ...(melder ? { melder } : {}), kanaal, categorie: d.categorie, omschrijving: d.omschrijving || "", lon: d.lon, lat: d.lat,
       adres: d.adres || "", fotos: d.fotos || [], terugkoppeling: d.terugkoppeling !== false && !!(melder || d.email),
@@ -200,6 +206,28 @@ function verwerk(i) {
     if (m.status !== "gemeld") return weiger("Intrekken kan zolang niemand de melding heeft opgepakt.");
     return klaar([wijzig(zaak, { status: "geannuleerd" }), taak.vervalt(zaak, "afhandelen"), wekkers.annuleer(zaak, "termijn")]);
   }
+  if (soort === "aanvulling-gevraagd") {
+    if (!OPEN.includes(m.status)) return weiger(`De melding is ${m.status}.`);
+    if (!m.melder) return weiger("Deze melder heeft geen account of kanaal; bel of mail de melder zelf.");
+    return klaar([
+      wijzig(zaak, { aanvullingGevraagd: d.vraag }),
+      taak.open(zaak, "aanvullen", { titel: "Vul uw melding aan", toelichting: d.vraag, voor: m.melder, handeling: h("aangevuld") }, nu),
+    ]);
+  }
+  if (soort === "aangevuld") {
+    if (!OPEN.includes(m.status)) return weiger(`De melding is ${m.status}; aanvullen kan niet meer. Doe zo nodig een nieuwe melding.`);
+    const commits = [maak(`${zaak}/aanvulling/${e.id}`, A, {
+      melding: zaak, melder: m.melder, tekst: d.tekst || "", fotos: d.fotos || [], geplaatst: nu,
+      ...(m.aanvullingGevraagd ? { vraag: m.aanvullingGevraagd } : {}),
+    })];
+    const patch = {
+      ...(d.fotos && d.fotos.length ? { fotos: [...(m.fotos || []), ...d.fotos] } : {}),
+      ...(m.aanvullingGevraagd ? { aanvullingGevraagd: null } : {}),
+    };
+    if (Object.keys(patch).length) commits.push(wijzig(zaak, patch));
+    if (m.aanvullingGevraagd) commits.push(taak.klaar(zaak, "aanvullen", nu));
+    return klaar(commits);
+  }
   if (soort === "termijn-verstreken") {
     if (!OPEN.includes(m.status)) return weiger("Niet meer open.");
     return klaar([wijzig(zaak, { teLaat: true })]);
@@ -242,6 +270,12 @@ function reageer(i) {
     }
     return { handelingen: uit };
   }
+  if (soort === "aanvulling-gevraagd" && aan)
+    return { handelingen: [verstuur(zaak, "vraag-" + e.id.slice(-6), aan, "Vraag over uw melding",
+      `Over uw melding (${naam}): ${e.data.vraag}`, i.nu)] };
+  if (soort === "aangevuld" && m.team)
+    return { handelingen: [verstuur(zaak, "aangevuld-" + e.id.slice(-6), "team:" + m.team, `Aanvulling: ${naam}`,
+      `${m.adres || zaak}: ${e.data.tekst || ""}${(e.data.fotos || []).length ? ` (${e.data.fotos.length} foto's)` : ""}`.trim(), i.nu)] };
   if (soort === "doorgestuurd" && m.status === "doorgestuurd" && aan)
     return { handelingen: [verstuur(zaak, "doorgestuurd", aan, "Uw melding is doorgestuurd",
       `Dit valt onder ${m.doorgestuurdNaar}. We hebben uw melding daarheen gestuurd. ${m.toelichting}`, i.nu)] };
@@ -267,7 +301,8 @@ function mogelijk(i) {
     return i.nu <= m.heropenbaarTot ? [h("heropend"), ...uit] : uit;
   }
   if (!OPEN.includes(m.status)) return [];
-  const uit = [h("ingepland"), h("doorgestuurd"), h("afgehandeld")];
+  const uit = [h("ingepland"), h("doorgestuurd"), h("afgehandeld"), h("aangevuld")];
+  if (m.melder) uit.push(h("aanvulling-gevraagd"));
   if (["gemeld", "heropend"].includes(m.status)) uit.push(h("opgepakt"));
   if (m.status === "gemeld") uit.push(h("geannuleerd"));
   return uit;

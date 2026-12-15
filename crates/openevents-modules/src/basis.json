@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -110,10 +110,10 @@
         }
       },
       "rules": {
-        "read": "aan = actor() OR actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "read": "aan = actor() OR aan LIKE actor('namens') OR actor('rol') IN ('medewerker', 'kcc', 'systeem')",
         "create": "false",
         "write": "false",
-        "mine": "aan = actor()",
+        "mine": "aan = actor() OR aan LIKE actor('namens')",
         "about": "actor('rol') IN ('kcc', 'systeem')"
       }
     },
@@ -207,10 +207,10 @@
         }
       },
       "rules": {
-        "read": "voor = actor() OR behandelaar = actor() OR team = actor('team') OR actor('rol') IN ('kcc', 'systeem')",
+        "read": "voor = actor() OR voor LIKE actor('namens') OR behandelaar = actor() OR team = actor('team') OR actor('rol') IN ('kcc', 'systeem')",
         "create": "false",
         "write": "false",
-        "mine": "voor = actor()",
+        "mine": "voor = actor() OR voor LIKE actor('namens')",
         "about": "actor('rol') IN ('kcc', 'systeem')"
       }
     },

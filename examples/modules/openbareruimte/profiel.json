@@ -1,8 +1,8 @@
 {
   "id": "nl.vng.openbareruimte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Meldingen openbare ruimte",
-  "description": "Melden van problemen in de openbare ruimte. Kanalen: de meld-app (ontola/melden), het KCC, Signalen. Wie wat mag staat hier; dubbel herkennen, toewijzen en termijnen in de module openbareruimte.",
+  "description": "Melden van problemen in de openbare ruimte. Kanalen: meldhet.chat (namens zijn melders, zie docs/kanalen.md), het KCC, Signalen. Wie wat mag staat hier; dubbel herkennen, toewijzen en termijnen in de module openbareruimte.",
   "personas": [
     {
       "id": "https://id.example.nl/priya",
@@ -74,7 +74,8 @@
             "type": "string"
           },
           "kanaal": {
-            "type": "string"
+            "type": "string",
+            "description": "Waarlangs de melding binnenkwam: app, kcc, signalen, intern, of de id van een kanaal dat namens de melder handelt."
           },
           "categorie": {
             "type": "string"
@@ -169,14 +170,21 @@
           },
           "beheerder": {
             "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "aanvullingGevraagd": {
+            "type": "string",
+            "description": "De open vraag van de behandelaar aan de melder."
           }
         }
       },
       "rules": {
-        "read": "melder = actor() OR actor('rol') IN ('medewerker', 'kcc', 'systeem', 'signalen')",
+        "read": "melder = actor() OR melder LIKE actor('namens') OR actor('rol') IN ('medewerker', 'kcc', 'systeem', 'signalen')",
         "create": "false",
         "write": "false",
-        "mine": "melder = actor()",
+        "mine": "melder = actor() OR melder LIKE actor('namens')",
         "about": "actor('rol') IN ('kcc', 'systeem')",
         "fields": [
           {
@@ -203,6 +211,56 @@
             ]
           }
         ]
+      }
+    },
+    "nl.vng.openbareruimte.aanvulling": {
+      "title": "Aanvulling op een melding",
+      "description": "Extra tekst of foto's van de melder, uit zichzelf of omdat de behandelaar erom vroeg. Een eigen resource per aanvulling (een groeiende lijst hoort niet in de melding).",
+      "queryable": [
+        "melding",
+        "melder",
+        "geplaatst"
+      ],
+      "references": [
+        "melding"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "melding",
+          "geplaatst"
+        ],
+        "properties": {
+          "melding": {
+            "type": "string"
+          },
+          "melder": {
+            "type": "string"
+          },
+          "vraag": {
+            "type": "string",
+            "description": "De vraag van de behandelaar waar dit antwoord op is"
+          },
+          "tekst": {
+            "type": "string"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "geplaatst": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "melder = actor() OR melder LIKE actor('namens') OR actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "create": "false",
+        "write": "false",
+        "mine": "melder = actor() OR melder LIKE actor('namens')",
+        "about": "actor('rol') IN ('kcc', 'systeem')"
       }
     },
     "nl.vng.openbareruimte.gebied": {
@@ -375,7 +433,9 @@
             "items": {
               "type": "string"
             },
-            "title": "Foto's"
+            "title": "Foto's",
+            "description": "URL's van bijlagen (POST /bijlagen)",
+            "maxItems": 5
           },
           "terugkoppeling": {
             "type": "boolean",
@@ -437,6 +497,24 @@
           },
           "toelichting": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.openbareruimte.melding.aanvulling-gevraagd": {
+      "title": "Melder om aanvulling vragen",
+      "module": "openbareruimte",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = team) OR actor('rol') = 'kcc'",
+      "input": {
+        "type": "object",
+        "required": [
+          "vraag"
+        ],
+        "properties": {
+          "vraag": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Wat wilt u weten?"
           }
         }
       }
@@ -542,6 +620,40 @@
           "rule": "actor('rol') = 'beheerder'"
         }
       ]
+    },
+    "nl.vng.openbareruimte.melding.aangevuld": {
+      "title": "Aanvullen",
+      "module": "openbareruimte",
+      "rule": "melder = actor()",
+      "input": {
+        "type": "object",
+        "properties": {
+          "tekst": {
+            "type": "string",
+            "title": "Wat wilt u nog kwijt?"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Foto's"
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "tekst"
+            ]
+          },
+          {
+            "required": [
+              "fotos"
+            ]
+          }
+        ]
+      }
     }
   }
 }

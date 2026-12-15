@@ -5,6 +5,7 @@
 
 pub mod auth;
 pub mod backup;
+pub mod bijlagen;
 pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
@@ -93,13 +94,23 @@ pub fn router(state: AppState) -> Router {
         .route("/modules", get(modules::list))
         .route("/modules/wekkers", post(modules::wekkers))
         .route("/handelingen", get(modules::handelingen))
+        .route(
+            "/bijlagen",
+            post(bijlagen::upload).layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
+        )
+        .route("/bijlagen/{id}", get(bijlagen::download))
         .route("/modules/{module}/vragen/{vraag}", post(modules::vraag))
         .with_state(state)
 }
 
 // ---------- errors ----------
 
-fn problem(status: StatusCode, title: &str, detail: &str, params: Option<Value>) -> Response {
+pub(crate) fn problem(
+    status: StatusCode,
+    title: &str,
+    detail: &str,
+    params: Option<Value>,
+) -> Response {
     let mut body = json!({ "type": "about:blank", "title": title, "status": status.as_u16(), "detail": detail });
     if let Some(p) = params {
         body["invalidParams"] = p;
@@ -158,7 +169,7 @@ fn unauthorized() -> Response {
 
 #[allow(clippy::result_large_err)]
 /// The actor of a request that writes: dev tokens are refused when they are read-only.
-async fn writer(state: &AppState, headers: &HeaderMap) -> Result<Actor, Response> {
+pub(crate) async fn writer(state: &AppState, headers: &HeaderMap) -> Result<Actor, Response> {
     if !state.auth.may_write(headers) {
         return Err(problem(
             StatusCode::FORBIDDEN,
