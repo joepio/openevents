@@ -181,7 +181,7 @@
           },
           "nummer": {
             "type": "string",
-            "description": "Kort nummer voor melder en werkplek (MOR-12345678)"
+            "description": "Volgnummer voor melder en werkplek (MOR-2026-000042)"
           }
         }
       },

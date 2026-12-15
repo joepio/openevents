@@ -111,6 +111,8 @@ Een representatie is wat je terugkrijgt: welke velden, en welke gerelateerde res
   - **vooruit**, `{ "ref": "aanleidingZaak" }`: waar een verwijzingsveld naar wijst. Een veld met één id geeft één object, een lijst geeft een lijst.
   - **terug**, `{ "type": "nl.vng.gesprekken.bijdrage", "via": "gesprek", "limit": 1 }`: wat naar het resultaat verwijst, nieuwste eerst, standaard 20 en maximaal 100. Met `limit: 1` is dat "de laatste bijdrage".
   - Maximaal vijf per query, één niveau diep, en alleen met een `type` (niet bij `mine` over alle types).
+- `"handelingen": true` zet bij elk resultaat onder `_handelingen` wat de vrager er nu mee mag doen (titel en invoerschema), net als `GET /handelingen?subject=`. Met `include` voor berichten en taken haalt een kanaal of portaal zo in één query alles wat het laat zien.
+- Een filter mag ook `_meta.subject`, `_meta.created` en `_meta.updated` gebruiken, bijvoorbeeld `_meta.subject = 'urn:uuid:...'` voor één zaak.
 - De velden die je mag zien, komen uit dezelfde regel als de rijen die je mag zien. Wat je niet mag zien, staat er niet in, ook niet in een `include`, en ziet er hetzelfde uit als een veld zonder waarde.
 
 ### Benoemde representaties (views)

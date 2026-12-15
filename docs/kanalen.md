@@ -51,9 +51,14 @@ niet: bewaartermijn, wissen met de zaak, virusscan.
 3. `POST /events` met `nl.vng.openbareruimte.melding.gedaan`, header
    `OpenEvents-Namens`, CloudEvent-id afgeleid van de request-id van de app (dubbel
    versturen is dan dezelfde handeling).
-4. Eventstroom als kanaal: status, de vraag van de behandelaar (taak `aanvullen`),
-   berichten.
-5. `GET /handelingen?subject=` namens de melder: welke knoppen de app laat zien
-   (aanvullen, intrekken, heropenen, beoordelen).
+4. Eventstroom als kanaal: bij elk event over een eigen zaak leest het kanaal die zaak
+   opnieuw met één query, namens de melder: de melding, de berichten (`include`) en
+   wat de melder nu mag (`"handelingen": true`):
+
+   ```json
+   { "type": "nl.vng.openbareruimte.melding", "mine": true,
+     "filter": "_meta.subject = 'urn:uuid:...'", "handelingen": true,
+     "include": [ { "type": "openevents.bericht", "via": "zaak", "as": "berichten" } ] }
+   ```
 
 Test: `examples/modules/openbareruimte/tests/kanaal-namens-aanvullen.json`.

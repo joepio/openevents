@@ -193,3 +193,8 @@ Dit voorbeeld laat zien waarom de filtertaal ruimte moet kennen ([ADR-0006](adr/
 ## Wat dit betekent voor een zaaksysteem
 
 Een zaaksysteem op deze basis is: OpenEvents (opslag, lezen, rechten), de modulehost, een set modules (een per domein of zaaktype), consumers (brieven, klantcontact, archief) en een ZGW-façade voor bestaande afnemers. Zie [architectuur](architectuur.md#een-zaaksysteem-op-openevents).
+
+## Volgnummers
+
+Een module kan een veld laten nummeren met een object `{ "$counter": "MOR-{jaar}-{n:6}" }` als waarde (alleen bovenaan in `resourceData` of `patch`). Het register vult het volgende nummer in, per teller en per jaar, in dezelfde transactie: `MOR-2026-000042`. Het is een object en geen tekst, zodat tekst van een inwoner die de module overneemt nooit een teller wordt.
+

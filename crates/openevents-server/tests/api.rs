@@ -2360,3 +2360,49 @@ async fn bijlagen_upload_and_download() {
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[tokio::test]
+async fn query_filters_on_the_subject_id() {
+    let app = app();
+    install(&app).await;
+    start_gesprek(&app).await;
+    let q = |filter: &str| json!({ "type": "nl.vng.gesprekken.gesprek", "filter": filter });
+    let (s, v, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(SUZANNE),
+        Some(q(&format!("_meta.subject = '{G1}'"))),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["results"].as_array().unwrap().len(), 1);
+    let (_, v, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(SUZANNE),
+        Some(q("_meta.subject = 'urn:uuid:anders'")),
+    )
+    .await;
+    assert_eq!(v["results"].as_array().unwrap().len(), 0);
+    // Still only what you may read.
+    let (_, v, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(KAREL),
+        Some(q(&format!("_meta.subject = '{G1}'"))),
+    )
+    .await;
+    assert_eq!(v["results"].as_array().unwrap().len(), 0);
+    let (_, v, _) = call(
+        &app,
+        "POST",
+        "/query",
+        Some(SUZANNE),
+        Some(q("_meta.created > '2000-01-01'")),
+    )
+    .await;
+    assert_eq!(v["results"].as_array().unwrap().len(), 1);
+}

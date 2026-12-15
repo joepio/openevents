@@ -652,27 +652,50 @@ async fn get_timeline(
     }
 }
 
+/// `POST /query`. Besides the query itself, `"handelingen": true` puts under
+/// `_handelingen` in each result what the caller may do with it now (as
+/// `GET /handelingen?subject=`), so one query gives a channel or portal everything
+/// it shows: the zaken, with `include` their berichten, and the buttons.
 async fn post_query(
     State(state): State<AppState>,
     headers: HeaderMap,
-    body: Option<Json<QueryRequest>>,
+    body: Option<Json<Value>>,
 ) -> Response {
     let actor = match actor(&state, &headers).await {
         Ok(a) => a,
         Err(r) => return r,
     };
-    let Some(Json(req)) = body else {
-        return problem(
-            StatusCode::BAD_REQUEST,
-            "Bad request",
-            "Body must be a query object with at least type.",
-            None,
-        );
+    let bad = |detail: &str| problem(StatusCode::BAD_REQUEST, "Bad request", detail, None);
+    let Some(Json(body)) = body else {
+        return bad("Body must be a query object with at least type.");
     };
-    match state.register.query(&actor, &req) {
-        Ok(v) => Json(v).into_response(),
-        Err(e) => error_response(e),
+    let handelingen = body
+        .get("handelingen")
+        .and_then(|h| h.as_bool())
+        .unwrap_or(false);
+    let req: QueryRequest = match serde_json::from_value(body) {
+        Ok(r) => r,
+        Err(e) => return bad(&format!("Invalid query: {e}")),
+    };
+    let mut v = match state.register.query(&actor, &req) {
+        Ok(v) => v,
+        Err(e) => return error_response(e),
+    };
+    if handelingen {
+        let nu = chrono::Utc::now();
+        if let Some(results) = v["results"].as_array_mut() {
+            for r in results {
+                let Some(subject) = r["_meta"]["subject"].as_str().map(String::from) else {
+                    continue;
+                };
+                match modules::mogelijke(&state, &actor, Some(&subject), None, nu).await {
+                    Ok(h) => r["_handelingen"] = Value::Array(h),
+                    Err(resp) => return resp,
+                }
+            }
+        }
     }
+    Json(v).into_response()
 }
 
 async fn list_profiles(State(state): State<AppState>) -> Json<Value> {

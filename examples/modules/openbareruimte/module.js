@@ -102,15 +102,6 @@ function categorieUit(tekst) {
   return beste ? beste.cat : null;
 }
 
-// Een kort nummer voor de melder en de werkplek, afgeleid van de zaak (FNV-1a): zelfde
-// zaak, zelfde nummer, ook bij opnieuw versturen. Geen volgnummer: dat vraagt een
-// teller in het register, die modules nog niet hebben.
-function nummer(zaak) {
-  let h = 0x811c9dc5;
-  for (let k = 0; k < zaak.length; k++) h = Math.imul(h ^ zaak.charCodeAt(k), 0x01000193) >>> 0;
-  return "MOR-" + String(h % 100000000).padStart(8, "0");
-}
-
 // Naar wie gaan berichten: de ingelogde melder, of het e-mailadres dat hij opgaf.
 const aanVan = (x) => x.melder || (x.email ? "mailto:" + x.email : null);
 
@@ -134,7 +125,7 @@ function verwerk(i) {
     const basis = {
       ...(melder ? { melder } : {}), kanaal, categorie: d.categorie, omschrijving: d.omschrijving || "", lon: d.lon, lat: d.lat,
       adres: d.adres || "", fotos: d.fotos || [], terugkoppeling: d.terugkoppeling !== false && !!(melder || d.email),
-      gemeld: nu, nummer: nummer(zaak), ...(d.externId ? { externId: d.externId } : {}), ...(d.email ? { email: d.email } : {}),
+      gemeld: nu, nummer: { $counter: "MOR-{jaar}-{n:6}" }, ...(d.externId ? { externId: d.externId } : {}), ...(d.email ? { email: d.email } : {}),
     };
     // Gaat een ander over deze plek, dan meteen door, zonder taak of termijn hier.
     const b = beheerderVoor(d);

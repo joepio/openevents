@@ -142,6 +142,10 @@ pub struct EventFilter {
     pub subject: Option<String>,
 }
 
+/// Filters may also use the subject id and its times: `_meta.subject = 'urn:...'`.
+const META_SUBJECT: &str = "_meta.subject";
+const META_FIELDS: [&str; 3] = [META_SUBJECT, "_meta.created", "_meta.updated"];
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryRequest {
@@ -568,6 +572,14 @@ impl Register {
             };
         let lookup =
             |field: &str, vals: Vec<Value>| -> Result<Option<BTreeSet<String>>, RegisterError> {
+                if field == META_SUBJECT {
+                    // The subject ids themselves; the scan still checks type and rules.
+                    return Ok(Some(
+                        vals.iter()
+                            .filter_map(|v| v.as_str().map(String::from))
+                            .collect(),
+                    ));
+                }
                 if t.indexed.iter().any(|f| f == field) {
                     return Ok(Some(in_index(&t.name, field, &vals)?));
                 }
@@ -1202,9 +1214,10 @@ impl Register {
                         .properties()
                         .into_iter()
                         .filter(|p| {
-                            !show
-                                .iter()
-                                .any(|s| p == s || p.starts_with(&format!("{s}.")))
+                            !META_FIELDS.contains(&p.as_str())
+                                && !show
+                                    .iter()
+                                    .any(|s| p == s || p.starts_with(&format!("{s}.")))
                         })
                         .collect();
                     if !bad.is_empty() {
@@ -1220,7 +1233,10 @@ impl Register {
                     let bad: Vec<_> = e
                         .properties()
                         .into_iter()
-                        .filter(|p| !q.iter().any(|s| p == s || p.starts_with(&format!("{s}."))))
+                        .filter(|p| {
+                            !META_FIELDS.contains(&p.as_str())
+                                && !q.iter().any(|s| p == s || p.starts_with(&format!("{s}.")))
+                        })
                         .collect();
                     if !bad.is_empty() {
                         return invalid(
@@ -1234,6 +1250,9 @@ impl Register {
                 Some(e)
             }
         };
+        let filter_meta = filter
+            .as_ref()
+            .is_some_and(|f| f.properties().iter().any(|p| p.starts_with("_meta.")));
         let includes = self.check_includes(t, req.include.as_deref().unwrap_or(&[]))?;
         let sort = self.check_sort(t, req.sort.as_deref().unwrap_or(&[]))?;
         let sorted = !sort.is_empty();
@@ -1341,10 +1360,14 @@ impl Register {
                 if let Some(f) = &filter {
                     // You filter over what you may see: for a limited subject the filter
                     // only sees the shown fields, so it cannot probe hidden ones.
-                    let matches = match allowed {
-                        Some(show) => f.eval_with(&pick_fields(&record.state, show), &ctx, &reader),
-                        None => f.eval_with(&record.state, &ctx, &reader),
+                    let mut doc = match allowed {
+                        Some(show) => pick_fields(&record.state, show),
+                        None => record.state.clone(),
                     };
+                    if filter_meta {
+                        doc["_meta"] = record.representation_with(Some(&[]))["_meta"].clone();
+                    }
+                    let matches = f.eval_with(&doc, &ctx, &reader);
                     if !matches {
                         continue;
                     }
@@ -2368,6 +2391,27 @@ impl Register {
                 Some(spec)
             }
         };
+        // Modules (trusted) may number things too, with a top-level field
+        // `{ "$counter": "MOR-{jaar}-{n:6}" }`. An object, not a string, so that text
+        // a resident typed and a module copied can never become a counter.
+        if trusted && spec.is_none() {
+            for key in ["resourceData", "patch"] {
+                let Some(Value::Object(body)) = commit.get_mut(key) else {
+                    continue;
+                };
+                for v in body.values_mut() {
+                    let format = match v {
+                        Value::Object(m) if m.len() == 1 => {
+                            m.get("$counter").and_then(|f| f.as_str())
+                        }
+                        _ => None,
+                    };
+                    if let Some(f) = format.map(|f| format!("$counter:{f}")) {
+                        *v = render_counters(&Value::String(f), ctx, self.kv.as_ref())?;
+                    }
+                }
+            }
+        }
 
         if let Some(expected) = commit.get("previousCommit").and_then(|v| v.as_str()) {
             let head = live_before
