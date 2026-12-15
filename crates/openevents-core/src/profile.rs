@@ -315,6 +315,17 @@ impl Profile {
                         fields.push(FieldRule { when, show });
                     }
                 }
+                // `subject` is the resource's own id in filters, as in CloudEvents.
+                if def
+                    .get("schema")
+                    .and_then(|s| s.get("properties"))
+                    .and_then(|p| p.get("subject"))
+                    .is_some()
+                {
+                    return perr(format!(
+                        "types.{name}.schema: the field name subject is reserved (the resource id)"
+                    ));
+                }
                 let references: Vec<String> = def
                     .get("references")
                     .and_then(|r| r.as_array())

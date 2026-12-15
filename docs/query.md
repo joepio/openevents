@@ -112,7 +112,7 @@ Een representatie is wat je terugkrijgt: welke velden, en welke gerelateerde res
   - **terug**, `{ "type": "nl.vng.gesprekken.bijdrage", "via": "gesprek", "limit": 1 }`: wat naar het resultaat verwijst, nieuwste eerst, standaard 20 en maximaal 100. Met `limit: 1` is dat "de laatste bijdrage".
   - **berekend**, `{ "handelingen": true }`: wat de vrager nu met het resultaat mag doen (titel en invoerschema), zoals `GET /handelingen?subject=`. Dit staat niet in het register maar volgt uit de regels en de module, per vrager. Met berichten en taken als `include` erbij haalt een kanaal of portaal zo in één query alles wat het laat zien.
   - Maximaal vijf per query, één niveau diep, en alleen met een `type` (niet bij `mine` over alle types).
-- Een filter mag ook `_meta.subject`, `_meta.created` en `_meta.updated` gebruiken, bijvoorbeeld `_meta.subject = 'urn:uuid:...'` voor één zaak.
+- Een filter mag ook `subject` gebruiken, de id van de resource zelf, zoals in CloudEvents: `subject = 'https://melden.ontola.io/reports/M-7F3A'` voor één zaak. `subject` is daarom geen veldnaam in een profiel. Ook `_meta.created` en `_meta.updated` mogen in een filter.
 - De velden die je mag zien, komen uit dezelfde regel als de rijen die je mag zien. Wat je niet mag zien, staat er niet in, ook niet in een `include`, en ziet er hetzelfde uit als een veld zonder waarde.
 
 ### Benoemde representaties (views)

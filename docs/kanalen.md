@@ -57,7 +57,7 @@ niet: bewaartermijn, wissen met de zaak, virusscan.
 
    ```json
    { "type": "nl.vng.openbareruimte.melding", "mine": true,
-     "filter": "_meta.subject = 'urn:uuid:...'",
+     "filter": "subject = 'https://melden.ontola.io/reports/M-7F3A'",
      "include": [ { "type": "openevents.bericht", "via": "zaak", "as": "berichten" },
                   { "handelingen": true } ] }
    ```

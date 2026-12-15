@@ -142,8 +142,9 @@ pub struct EventFilter {
     pub subject: Option<String>,
 }
 
-/// Filters may also use the subject id and its times: `_meta.subject = 'urn:...'`.
-const META_SUBJECT: &str = "_meta.subject";
+/// Filters may also use the resource's own id, `subject = 'https://...'` (a reserved
+/// field name, as in CloudEvents), and its times `_meta.created` and `_meta.updated`.
+const META_SUBJECT: &str = "subject";
 const META_FIELDS: [&str; 3] = [META_SUBJECT, "_meta.created", "_meta.updated"];
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1250,9 +1251,11 @@ impl Register {
                 Some(e)
             }
         };
-        let filter_meta = filter
-            .as_ref()
-            .is_some_and(|f| f.properties().iter().any(|p| p.starts_with("_meta.")));
+        let filter_meta = filter.as_ref().is_some_and(|f| {
+            f.properties()
+                .iter()
+                .any(|p| p == META_SUBJECT || p.starts_with("_meta."))
+        });
         let includes = self.check_includes(t, req.include.as_deref().unwrap_or(&[]))?;
         let sort = self.check_sort(t, req.sort.as_deref().unwrap_or(&[]))?;
         let sorted = !sort.is_empty();
@@ -1366,6 +1369,7 @@ impl Register {
                     };
                     if filter_meta {
                         doc["_meta"] = record.representation_with(Some(&[]))["_meta"].clone();
+                        doc[META_SUBJECT] = json!(record.subject);
                     }
                     let matches = f.eval_with(&doc, &ctx, &reader);
                     if !matches {

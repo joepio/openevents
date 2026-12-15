@@ -2372,7 +2372,7 @@ async fn query_filters_on_the_subject_id() {
         "POST",
         "/query",
         Some(SUZANNE),
-        Some(q(&format!("_meta.subject = '{G1}'"))),
+        Some(q(&format!("subject = '{G1}'"))),
     )
     .await;
     assert_eq!(s, StatusCode::OK, "{v}");
@@ -2382,7 +2382,7 @@ async fn query_filters_on_the_subject_id() {
         "POST",
         "/query",
         Some(SUZANNE),
-        Some(q("_meta.subject = 'urn:uuid:anders'")),
+        Some(q("subject = 'urn:uuid:anders'")),
     )
     .await;
     assert_eq!(v["results"].as_array().unwrap().len(), 0);
@@ -2392,7 +2392,7 @@ async fn query_filters_on_the_subject_id() {
         "POST",
         "/query",
         Some(KAREL),
-        Some(q(&format!("_meta.subject = '{G1}'"))),
+        Some(q(&format!("subject = '{G1}'"))),
     )
     .await;
     assert_eq!(v["results"].as_array().unwrap().len(), 0);
