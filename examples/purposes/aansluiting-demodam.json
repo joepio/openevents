@@ -1,12 +1,24 @@
 {
-  "$comment": "Lokale aansluiting van Demodam op de doelbindingen (ADR-0009): koppeling aan het eigen verwerkingsregister en eventueel een smallere actor-regel.",
+  "$comment": "Lokale aansluiting van Demodam op de doelbindingen (ADR-0009): per werkstap precies één doel in een vaste versie, gekoppeld aan het eigen verwerkingsregister, eventueel met een smallere actor-regel.",
   "bindings": [
-    { "purpose": "https://example.org/doelbindingen/gesprekken/inzage-betrokkene",
-      "processingActivity": "https://demodam.nl/verwerkingsregister/mijnomgeving" },
-    { "purpose": "https://example.org/doelbindingen/gesprekken/behandelen",
+    {
+      "workflow": "mijn-gesprekken",
+      "purpose": "https://example.org/doelbindingen/gesprekken/inzage-betrokkene",
+      "version": "0.1.0",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/mijnomgeving"
+    },
+    {
+      "workflow": "werkvoorraad",
+      "purpose": "https://example.org/doelbindingen/gesprekken/behandelen",
+      "version": "0.1.0",
       "processingActivity": "https://demodam.nl/verwerkingsregister/zaakafhandeling",
-      "actor": "actor('rol') IN ('behandelaar', 'medewerker')" },
-    { "purpose": "https://example.org/doelbindingen/gesprekken/kcc-te-woord-staan",
-      "processingActivity": "https://demodam.nl/verwerkingsregister/klantcontact" }
+      "actor": "actor('rol') IN ('behandelaar', 'medewerker')"
+    },
+    {
+      "workflow": "klantcontact",
+      "purpose": "https://example.org/doelbindingen/gesprekken/kcc-te-woord-staan",
+      "version": "0.1.0",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/klantcontact"
+    }
   ]
 }

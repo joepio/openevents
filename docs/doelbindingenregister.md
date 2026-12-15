@@ -8,7 +8,7 @@ Open na het klonen [verkenner.html](../examples/purposes/zaakoverzicht/verkenner
 
 ## Wat delen we?
 
-[ADR-0009](adr/0009-doelbindingen.md) beschrijft doelen en lokale aansluitingen, met [Gesprekken](../examples/purposes/gesprekken.json) als voorbeeld. Het ADR stelt voor de rechten uit toepasselijke doelen samen te voegen. Voor deze proef stellen we een **strikter leesprofiel** voor: precies één vertrouwd doel per werkstap, nooit een optelsom van rollen. Een implementatie moet dit profiel expliciet ondersteunen of het pakket weigeren.
+[ADR-0009](adr/0009-doelbindingen.md) beschrijft doelen en lokale aansluitingen, met [Gesprekken](../examples/purposes/gesprekken.json) als voorbeeld. Het ADR kiest voor een **strikt leesprofiel**: precies één vertrouwd doel per werkstap, nooit een optelsom van rollen. Een implementatie moet dit profiel expliciet ondersteunen of het pakket weigeren.
 
 Het [voorbeeldpakket](../examples/purposes/zaakoverzicht/register.json) en het [JSON Schema](../examples/purposes/zaakoverzicht/register.schema.json) leggen drie dingen naast elkaar:
 

@@ -1,9 +1,9 @@
-# ADR-0009: Rechten komen uit doelbindingen
+# ADR-0009: Rechten komen uit doelbindingen, één doel per werkstap
 
 - **Status:** Voorgesteld
 - **Datum:** 2026-12-15
 
-> [Proef voor een open doelbindingenregister](../doelbindingenregister.md): een strikter leesprofiel met één doel per werkstap, een JSON Schema en een interactieve, fictieve zaak. Dit is een alternatief voor het samenvoegen van doelen hieronder, geen wijziging van de engine.
+> Uitgewerkt als open standaard in [Doelbindingenregister](../doelbindingenregister.md), met een JSON Schema, een voorbeeldpakket en een interactieve proef op een fictieve zaak.
 
 ## Context
 
@@ -19,7 +19,8 @@ Elke tak is eigenlijk een **doel**: de inwoner ziet zijn eigen gesprek (inzage),
 - kan het register niet zeggen *waarom* iemand iets ziet, alleen *dat*;
 - kan een opvraging niet gelogd worden met het doel erbij, wat de standaard Logboek Dataverwerkingen vraagt;
 - kan een jurist of FG de regels niet toetsen zonder CQL2 te lezen;
-- moet elke gemeente de regels zelf schrijven, terwijl de doelen voor een domein als Gesprekken overal hetzelfde zijn.
+- moet elke gemeente de regels zelf schrijven, terwijl de doelen voor een domein als Gesprekken overal hetzelfde zijn;
+- ziet iemand met twee rollen altijd de optelsom. Een medewerker die ook behandelaar is van zaak Z-01, ziet bij een telefoontje over die zaak het hele dossier, terwijl hij voor die vraag alleen de status nodig heeft.
 
 Er zijn twee bekende manieren om doelbinding technisch te maken:
 
@@ -30,7 +31,9 @@ Het doel is dat VNG de doelbindingen later als beheerde specificatie publiceert:
 
 ## Beslissing
 
-**Rechten op persoonsgegevens komen uit doelbindingen. Een doelbinding is een eigen document met een vaste URI, los van het profiel, zodat het later door VNG beheerd kan worden.**
+**Rechten op persoonsgegevens komen uit doelbindingen. Elk verzoek valt onder precies één doel, dat volgt uit de werkstap waarin iemand bezig is. Rechten van verschillende doelen worden nooit opgeteld. Een doelbinding is een eigen document met een vaste URI en een versie, los van het profiel, zodat het later door VNG beheerd kan worden.**
+
+De persoon en de zaak kunnen gelijk blijven; de handeling bepaalt wat je ziet. Bij een statusvraag ziet de behandelaar van Z-01 nummer, titel en status. Pas als hij de toegewezen werktaak opent, ziet hij het dossier.
 
 ### Wat een doelbinding bevat
 
@@ -72,25 +75,40 @@ Een doelbinding van VNG is voor alle gemeenten gelijk. Twee dingen zijn lokaal e
 
 ```json
 {
+  "workflow": "werkvoorraad",
   "purpose": "https://example.org/doelbindingen/gesprekken/behandelen",
+  "version": "0.1.0",
   "processingActivity": "https://demodam.nl/verwerkingsregister/klantcontact-zaken",
   "actor": "actor('rol') IN ('behandelaar', 'medewerker')"
 }
 ```
+
+- `workflow`: de werkstap. Per werkstap is er precies één aansluiting. Twee aansluitingen voor dezelfde werkstap blokkeren publicatie.
+- `version`: de exacte versie van de doelbinding. Een nieuwe versie van VNG wordt pas actief als de gemeente de aansluiting bijwerkt.
 
 - `processingActivity`: de verwerking in het eigen verwerkingsregister (AVG art. 30). Dat id gaat in het logboek.
 - `actor`: optioneel, een lokale invulling van wie de rol heeft. Het mag de regel van VNG alleen versmallen (de twee worden met `AND` gecombineerd).
 
 Een register zonder aansluiting voor een doelbinding past die doelbinding niet toe. Zo kiest elke gemeente welke doelen zij gebruikt.
 
+### Versies en uitwisselen
+
+- Een gepubliceerde versie van een doelbinding verandert nooit meer. Een wijziging is een nieuwe versie.
+- Een pakket (`specVersion` voor het formaat, `version` voor de hele set) bevat het schema van het type, de doelbindingen, `excluded` en de aansluitingen. `excluded` noemt velden die nooit meekomen, ook niet bij `*`, en gaat altijd voor.
+- `fields: "*"` betekent: alle velden van de vastgelegde schemaversie, behalve `excluded`. Een nieuw veld komt pas mee als de gemeente de nieuwe schemaversie activeert, en nooit vanzelf bij een doel met een veldenlijst.
+- Een gemeente deelt een pakket met `bindings: []`: geen lokale verwerkingen, accounts of logregels. De ontvanger importeert het als inactief concept, en er is niets leesbaar tot zij zelf aansluitingen vastlegt en activeert.
+- Van concept naar actief: ontwerpen, beoordelen door een ander (met de antwoorden voor en na naast elkaar), publiceren door een bevoegde. Terugzetten is een nieuwe activering.
+
 ### Hoe het register het gebruikt
 
-1. **Lezen.** De leesregel van een type wordt de `OR` van de `read`-filters van alle doelbindingen waarvan de `actor`-regel geldt. Het register bewaart per tak welk doel het is. Verder werkt alles zoals in ADR-0004: één boom, voor paginering, ook op de stroom.
-2. **Velden.** Per onderwerp zie je de velden van de doelbindingen die dat onderwerp toelieten, samengevoegd. Het KCC-doel met een korte veldenlijst en het behandeldoel met `*` geven dus elk hun eigen representatie, per onderwerp.
-3. **Doel meesturen.** Een client mag een of meer doelen meesturen (`"purpose": [...]` in de body van `/query`, of de header `Purpose` op de stroom). Dan gelden alleen die doelen. Dat is versmallen, nooit verruimen. Een register kan per actor eisen dat er een doel wordt meegestuurd (`requirePurpose`), zodat een medewerker niet "alles" opvraagt.
-4. **Handelingen.** Een handeling mag als ze in `actions` staat van een doelbinding die geldt, en de `rule` van de handeling in het profiel waar is. De `rule` blijft over de stand gaan (`momentEindeGesprek IS NULL`); de doelbinding zegt wie en waarom.
-5. **Logboek.** Elke opvraging en elke handeling wordt gelogd met actor, de onderwerpen, het doel dat ze toeliet en de `processingActivity` uit de aansluiting, in de vorm van de standaard Logboek Dataverwerkingen. Omdat het register per tak weet welk doel matchte, is dat per onderwerp te zeggen, en kan de betrokkene later zien wie zijn gegevens waarvoor gebruikte.
-6. **Uitleggen.** `GET /subjects/{id}/why` geeft voor de aanroeper welke doelbindingen dit onderwerp toelaten.
+1. **Werkstap bepalen.** Het register bepaalt per verzoek de werkstap uit de geverifieerde context: een claim in het token (`werkstap`), gezet door de werkplek-app via token exchange of door de IdP, plus de context die erbij hoort (zoals `vraagZaak` bij een statusvraag). Een werkstap of zaaknummer dat de client zelf in de body zet, is nooit het bewijs. Een inwoner zonder werkstap valt onder de standaardwerkstap voor inwoners (`mijn-zaken`).
+2. **Eén aansluiting.** Het register zoekt de ene aansluiting voor die werkstap en controleert versie, type, schema, de `actor`-regel van het doel en de lokale `actor`-regel. Ontbreekt er iets, is de context tegenstrijdig of de versie onbekend: geen toegang. Er is geen terugval naar een algemene regel.
+3. **Lezen.** De leesregel is de `read` van dat ene doel, met `AND` op het filter van de client, zoals in ADR-0004: één boom, vóór telling en paginering, ook op de stroom. Geen match is geen onderwerp, niet een leeg object.
+4. **Velden.** Je krijgt alleen de `fields` van dat doel, min `excluded`. Filteren en sorteren mag alleen op die velden. Een client mag minder vragen, niet meer.
+5. **Handelingen.** Een handeling mag als ze in `actions` staat van het doel van de werkstap, en de `rule` van de handeling in het profiel waar is. De `rule` blijft over de stand gaan (`momentEindeGesprek IS NULL`); de doelbinding zegt wie en waarom.
+6. **Opnieuw bij elke levering.** Detail, lijst, export en elk nieuw event op de stroom gaan door dezelfde beslissing, ook als een toewijzing tussendoor vervalt.
+7. **Logboek.** Elke opvraging en elke handeling wordt gelogd met actor, werkstap, doel en versie, pakketversie, de `processingActivity` uit de aansluiting, tijdstip en beslisreden, zonder veldinhoud, in de vorm van de standaard Logboek Dataverwerkingen. De betrokkene kan later zien wie zijn gegevens waarvoor gebruikte.
+8. **Uitleggen.** `GET /subjects/{id}/why` geeft voor beheerders per werkstap of en waarom een onderwerp en elk veld zichtbaar is. Die uitleg hoort niet in het antwoord aan de gebruiker.
 
 ### De API per doelbinding is een weergave
 
@@ -110,8 +128,8 @@ Er komt geen migratie voor oude profielen: OpenEvents is nog in de vroege fase.
 
 ### Weg naar een VNG-specificatie
 
-1. **Nu, in OpenEvents:** doelbindingen als JSON-bestanden naast de profielen (`examples/purposes/`), met de Gesprekken-doelen als eerste uitgewerkt voorbeeld. De voorbeelden zijn nog geen configuratie voor de engine. Doelgebonden logging en `/purposes/{id}/openapi.json` zijn beoogde vervolgstappen.
-2. **Daarna, in het VNG API Lab** (alleen in `next`): een schema voor een doelbinding (`schemas/doelbinding/next.json`), een pattern voor hoe een register het toepast (meesturen, versmallen, loggen, de weergave per doel), en de doelbindingen per domein naast de domeinschema's (`schemas/gesprekken/doelbindingen/next.json`). Het register haalt ze op zoals nu de gedeelde schema's: met `$ref`, ingelezen bij het registreren, lokale kopie mogelijk.
+1. **Nu, in OpenEvents:** doelbindingen als JSON-bestanden naast de profielen (`examples/purposes/`), met Gesprekken en een fictieve zaak ([zaakoverzicht](../../examples/purposes/zaakoverzicht/register.json), met JSON Schema en verkenner) als voorbeelden. De voorbeelden zijn nog geen configuratie voor de engine. Doelgebonden logging en `/purposes/{id}/openapi.json` zijn beoogde vervolgstappen.
+2. **Daarna, in het VNG API Lab** (alleen in `next`): een schema voor een doelbinding (`schemas/doelbinding/next.json`), een pattern voor hoe een register het toepast (werkstap bepalen, één aansluiting, loggen, de weergave per doel), en de doelbindingen per domein naast de domeinschema's (`schemas/gesprekken/doelbindingen/next.json`). Het register haalt ze op zoals nu de gedeelde schema's: met `$ref`, ingelezen bij het registreren, lokale kopie mogelijk.
 3. **Op termijn:** VNG beheert het register van doelbindingen, met versies, vaste URI's en een status (concept, vastgesteld). Gemeenten verwijzen er vanuit hun verwerkingsregister naar.
 
 De kern van wat VNG beheert is dus het doel, de grondslag en welke gegevens erbij horen. Hoe een register het afdwingt (CQL2, OpenEvents) is een implementatie, al is het filter wel nodig om het machineleesbaar te maken.
@@ -122,12 +140,16 @@ De kern van wat VNG beheert is dus het doel, de grondslag en welke gegevens erbi
 - Het logboek kan per opvraging het doel noemen. Dat is de stap die nu ontbreekt.
 - Een gemeente schrijft geen regels meer, ze kiest doelbindingen en koppelt ze aan haar verwerkingsregister.
 - De filters in een doelbinding gebruiken veldnamen van de gedeelde schema's. Een doelbinding hangt dus aan een schemaversie, en verandert mee als het schema verandert.
-- Velden samenvoegen per onderwerp is duurder dan één veldregel per actor. De engine moet per onderwerp bijhouden welke takken matchten. Dat gebeurt al voor `subject.matched` op de stroom.
+- De engine wordt eenvoudiger dan met samengevoegde doelen: per verzoek één filter en één veldenlijst, zoals nu.
+- Een app moet de werkstap meegeven via het token. De werkplek wisselt van token als de medewerker van een telefoontje naar een werktaak gaat. Dat is een nieuwe afspraak tussen werkplek, IdP en register.
+- Een overzicht over meerdere doelen heen ("alles wat ik mag zien") bestaat niet meer in één query. Dat is de bedoeling: elk scherm hoort bij een werkstap.
 - Lokaal recht dat niet in een VNG-doelbinding past, kan in een eigen doelbinding van de gemeente, met een eigen URI. Het mechanisme is hetzelfde.
 
 ## Open vragen
 
+- **Werkstap in het token.** Eigen claim `werkstap`, of past dit op `processing_activity_id` uit het NLgov AuthZEN-profiel of op een scope? En wie mag een token met een werkstap uitgeven?
+- **Filtertaal.** Voorbeelden gebruiken CQL2 met `actor()`. Voor een standaard moeten operatoren, typen, relaties en ontbrekende waarden overdraagbaar beschreven zijn, zodat twee leveranciers dezelfde beslissing nemen zonder OpenEvents.
 - **Veldnamen.** Engels camelCase zoals JSON Commit (generiek protocol), of Nederlands zoals de domeinschema's in het lab? Dit voorstel kiest Engels voor de structuur en Nederlands voor de inhoud.
-- **Relatie met AuthZEN.** Het NLgov AuthZEN-profiel heeft `processing_activity_id`. Een doel meesturen past daarop. Is een AuthZEN-aanroep daarmee een tweede manier om hetzelfde register te bevragen, of laten we AuthZEN weg zoals in ADR-0004?
+- **Relatie met AuthZEN.** Het NLgov AuthZEN-profiel heeft `processing_activity_id` (zie ook de werkstap hierboven). Is een AuthZEN-aanroep daarmee een tweede manier om hetzelfde register te bevragen, of laten we AuthZEN weg zoals in ADR-0004?
 - **FSC.** Bij verkeer tussen organisaties legt een FSC-contract vast welke organisatie welke dienst mag gebruiken. Moet een doelbinding naar een FSC-dienst verwijzen, of is `/purposes/{id}/query` zelf de dienst in het contract?
 - **Wie stelt vast.** Wie bij VNG of een gemeente zet een doelbinding op "vastgesteld", en hoe zie je dat terug (ondertekening, status, git-historie)?
