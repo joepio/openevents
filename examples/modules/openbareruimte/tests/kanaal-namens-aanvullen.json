@@ -12,7 +12,7 @@
 
     { "door": "melder", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:k1",
       "data": { "categorie": "losse-tegel", "lon": 5.15, "lat": 52.1, "omschrijving": "Losse tegel", "fotos": ["/bijlagen/0123456789abcdef0123456789abcdef"] } },
-    { "stand": "urn:mor:k1", "door": "ahmed", "bevat": { "kanaal": "urn:kanaal:meldhet.chat", "melder": "https://meldhet.chat/melder/m1", "status": "gemeld" } },
+    { "stand": "urn:mor:k1", "door": "ahmed", "bevat": { "kanaal": "urn:kanaal:meldhet.chat", "melder": "https://meldhet.chat/melder/m1", "status": "gemeld", "nummer": "~MOR-" } },
     { "door": "priya", "doe": "nl.vng.openbareruimte.melding.gedaan", "subject": "urn:mor:p1", "data": { "categorie": "graffiti", "lon": 5.17, "lat": 52.12 } },
 
     { "query": { "type": "nl.vng.openbareruimte.melding", "mine": true }, "door": "meldhet", "aantal": 1, "bevat": [ { "kanaal": "urn:kanaal:meldhet.chat" } ] },

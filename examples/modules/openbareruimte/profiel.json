@@ -56,7 +56,8 @@
         "streefdatum",
         "prioriteit",
         "externId",
-        "beheerder"
+        "beheerder",
+        "nummer"
       ],
       "references": [
         "hoofdmelding"
@@ -177,6 +178,10 @@
           "aanvullingGevraagd": {
             "type": "string",
             "description": "De open vraag van de behandelaar aan de melder."
+          },
+          "nummer": {
+            "type": "string",
+            "description": "Kort nummer voor melder en werkplek (MOR-12345678)"
           }
         }
       },
@@ -207,7 +212,8 @@
               "email",
               "fotos",
               "doorgestuurdNaar",
-              "beheerder"
+              "beheerder",
+              "nummer"
             ]
           }
         ]
