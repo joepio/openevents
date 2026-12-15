@@ -31,6 +31,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 - [Architectuur](docs/architectuur.md): log, stand, indexen, API
 - [Query-engine](docs/query.md): taal, paden, representaties, live
 - [Autorisatie](docs/autorisatie.md): autorisatie als query, regels in het profiel, velden per rol
+- [Doelbindingenregister](docs/doelbindingenregister.md): voorstel voor een open standaard, met een fictieve zaak en een interactieve vergelijking per doel
 - [Gesprekken API](docs/gesprekken.md): het lab-contract als dunne laag op het register
 - [Klantinteracties-façade](docs/klantinteracties.md): Open Klant vervangen zonder KISS aan te passen, met de standen ertussen en zelf
 - [Beheer](docs/beheer.md): backup en herstel, `/health`, `/metrics`

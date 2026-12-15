@@ -1,0 +1,80 @@
+{
+  "specVersion": "0.1.0",
+  "version": "1.0.0",
+  "subjectType": "nl.example.zaak",
+  "schema": {
+    "$id": "https://example.org/schema/zaak/1.0.0",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "identificatie": { "type": "string" },
+      "titel": { "type": "string" },
+      "status": { "type": "string" },
+      "initiator": { "type": "string" },
+      "behandelaar": { "type": "string" },
+      "toelichting": { "type": "string" },
+      "interneNotitie": { "type": "string" },
+      "afgeschermdAdres": { "type": "string" }
+    }
+  },
+  "excluded": ["afgeschermdAdres"],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/eigen-zaak",
+      "version": "1.0.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de voortgang en de toelichting bij de eigen aanvraag.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Fictief, nog te toetsen" }],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.example.zaak": {
+          "read": "initiator = actor()",
+          "fields": ["identificatie", "titel", "status", "toelichting"]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/statusvraag",
+      "version": "1.0.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet alleen de zaak die bij het geverifieerde contact hoort.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Fictief, nog te toetsen" }],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.example.zaak": {
+          "read": "identificatie = actor('vraagZaak')",
+          "fields": ["identificatie", "titel", "status"]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/behandelen",
+      "version": "1.0.0",
+      "title": "Toegewezen zaak behandelen",
+      "description": "De aangewezen behandelaar leest het dossier, behalve afgeschermde velden.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Fictief, nog te toetsen" }],
+      "actor": "actor('rol') = 'behandelaar'",
+      "access": { "nl.example.zaak": { "read": "behandelaar = actor()", "fields": "*" } }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/eigen-zaak",
+      "version": "1.0.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/statusvraag",
+      "version": "1.0.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    },
+    {
+      "workflow": "werkvoorraad",
+      "purpose": "https://example.org/doelen/behandelen",
+      "version": "1.0.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/zaakbehandeling"
+    }
+  ]
+}

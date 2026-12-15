@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wie ziet wat? · OpenEvents</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f5f4; color: #173537; font: 16px/1.5 system-ui,sans-serif }
+  main { max-width: 1080px; margin: auto; padding: 2rem 4vw }
+  header { color: #156051; font-weight: 700 }
+  h1 { margin: .4rem 0 0; letter-spacing: -.04em; font-size: clamp(2rem,4vw,3rem) }
+  h2 { font-size: 1.05rem; margin: 0 0 .7rem }
+  p { margin: .4rem 0 1.25rem }
+  form, article { display: grid; gap: 1rem; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  label, th { font-size: .88rem; font-weight: 650; text-align: left }
+  select, section { background: white; padding: 1rem; border: 1px solid #cad7d4; border-radius: .65rem }
+  select { display: block; width: 100%; color: inherit; margin-top: .25rem; padding: .7rem; font: 1rem system-ui }
+  select:focus-visible { outline: 3px solid #146857 }
+  #context { margin: 1.3rem 0 .3rem; font-weight: 650 }
+  pre { font-size: .92rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 }
+  section { min-width: 0 }
+  section + section { border-top: 4px solid #d5a12b }
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: white }
+  th, td { padding: .6rem; border-bottom: 1px solid #dae2df; overflow-wrap: anywhere }
+  thead { background: #e3ebe9 }
+  .change { background: #fff3cc }
+  @media(max-width:680px) {
+    form, article { grid-template-columns: 1fr }
+    table { table-layout: fixed; font-size: .85rem }
+    th, td { padding: .4rem }
+  }
+</style>
+<main>
+  <header>OpenEvents / Doelbindingenregister · proef met fictieve gegevens</header>
+  <h1>Wie ziet wat?</h1>
+  <p>Vergelijk de verwachte antwoorden. Het concept toont de behandelaar ook bij een statusvraag. Is dat nodig?</p>
+  <form>
+    <label>Actor en doel uit de werkstap
+      <select id="flow">
+        <option value="statuscontact">KCC · statusvraag beantwoorden</option>
+        <option value="werkvoorraad">Behandelaar · toegewezen zaak behandelen</option>
+        <option value="mijn-zaken">Inwoner · eigen zaak volgen</option>
+        <option value="beheer">Technisch beheer · geen apart recht</option>
+      </select>
+    </label>
+    <label>Voorbeeldzaak
+      <select id="record">
+        <option value="match">Z-01 · eigen / toegewezen / geverifieerd</option>
+        <option value="other">Z-02 · buiten deze werkstap</option>
+      </select>
+    </label>
+    <label>Lokale aansluiting
+      <select id="city">
+        <option value="demodam">Demodam · aangesloten</option>
+        <option value="import">Proefstad · alleen geïmporteerd</option>
+        <option value="active">Proefstad · alleen statusvragen aangesloten</option>
+      </select>
+    </label>
+  </form>
+  <div aria-live="polite">
+    <p id="context"></p>
+    <p id="difference"></p>
+    <article>
+      <section><h2>Gepubliceerd · 1.0.0</h2><pre id="current"></pre></section>
+      <section><h2>Concept · 1.1.0</h2><pre id="draft"></pre></section>
+    </article>
+    <table>
+      <thead><tr><th>Veld</th><th>Gepubliceerd</th><th>Concept</th></tr></thead>
+      <tbody id="matrix"></tbody>
+    </table>
+  </div>
+  <p>Dit zijn vaste testuitkomsten, geen echte API-antwoorden. Deze pagina leest geen dossiers en kan geen rechten publiceren.</p>
+</main>
+<script type="application/json" id="fixtures">
+{
+  "zaak": {
+    "identificatie": "Z-01", "titel": "Aanvraag buurtbankje", "status": "In behandeling",
+    "initiator": "inwoner-A", "behandelaar": "medewerker-B",
+    "toelichting": "De locatie wordt bekeken.", "interneNotitie": "Afstemmen met groenbeheer.",
+    "afgeschermdAdres": "Fictief adres"
+  },
+  "views": {
+    "statuscontact": ["identificatie", "titel", "status"],
+    "werkvoorraad": ["identificatie", "titel", "status", "initiator", "behandelaar", "toelichting", "interneNotitie"],
+    "mijn-zaken": ["identificatie", "titel", "status", "toelichting"]
+  },
+  "conceptStatus": ["identificatie", "titel", "status", "behandelaar"]
+}
+</script>
+<script>
+  const el = id => document.getElementById(id);
+  const {zaak, views, conceptStatus} = JSON.parse(el("fixtures").textContent);
+  const fields = Object.keys(zaak);
+
+  function show() {
+    // Alleen de uitgeschreven testgevallen, geen interpretatie van beleidsregels.
+    const flow = el("flow").value, city = el("city").value;
+    const refusal = city === "import" ? "Geen lokale aansluiting"
+      : flow === "beheer" ? "Geen afzonderlijk inzagerecht"
+      : city === "active" && flow !== "statuscontact" ? "Doel niet aangesloten"
+      : el("record").value === "other" ? "Zaak buiten bereik"
+      : "";
+    const current = views[flow] || [];
+    const draft = flow === "statuscontact" ? conceptStatus : current;
+    const response = list => refusal ? "Geen zaak teruggegeven" :
+      JSON.stringify(Object.fromEntries(list.map(key => [key, zaak[key]])), null, 2);
+    function reason(list, key) {
+      if (refusal) return refusal;
+      if (key === "afgeschermdAdres") return "Uitgesloten voor elk doel";
+      if (!list.includes(key)) return "Niet op de veldlijst";
+      return flow === "werkvoorraad" ? "Ja · toegewezen zaak (*)" : "Ja · op de veldlijst";
+    }
+    const changed = key => !refusal && current.includes(key) !== draft.includes(key);
+    el("context").textContent = "Werkstap: " + (city === "active" && flow === "statuscontact" ? "balie" : flow) + " · " + (refusal || "Zaak binnen bereik");
+    el("difference").textContent = fields.some(changed) ?
+      "Nieuw zichtbaar in het concept: " + fields.filter(changed).join(", ") : "Geen verschil voor deze situatie.";
+    el("current").textContent = response(current);
+    el("draft").textContent = response(draft);
+    const rows = el("matrix");
+    rows.replaceChildren();
+    for (const key of fields) {
+      const row = rows.insertRow();
+      if (changed(key)) row.className = "change";
+      const head = document.createElement("th");
+      head.scope = "row";
+      head.textContent = key;
+      row.append(head);
+      row.insertCell().textContent = reason(current, key);
+      row.insertCell().textContent = reason(draft, key);
+    }
+  }
+  document.querySelector("form").addEventListener("change", show);
+  show();
+</script>
+</html>

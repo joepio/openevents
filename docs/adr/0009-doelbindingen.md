@@ -3,6 +3,8 @@
 - **Status:** Voorgesteld
 - **Datum:** 2026-12-15
 
+> [Proef voor een open doelbindingenregister](../doelbindingenregister.md): een strikter leesprofiel met één doel per werkstap, een JSON Schema en een interactieve, fictieve zaak. Dit is een alternatief voor het samenvoegen van doelen hieronder, geen wijziging van de engine.
+
 ## Context
 
 Een profiel zegt per type wie wat mag zien en doen ([ADR-0004](0004-autorisatie-als-filter.md), [autorisatie](../autorisatie.md)). Dat werkt, maar een leesregel is één grote `OR`:
@@ -108,7 +110,7 @@ Er komt geen migratie voor oude profielen: OpenEvents is nog in de vroege fase.
 
 ### Weg naar een VNG-specificatie
 
-1. **Nu, in OpenEvents:** doelbindingen als JSON-bestanden naast de profielen (`examples/purposes/`), met de Gesprekken-doelen als eerste uitgewerkt voorbeeld. De engine leest ze, het logboek en `/purposes/{id}/openapi.json` werken.
+1. **Nu, in OpenEvents:** doelbindingen als JSON-bestanden naast de profielen (`examples/purposes/`), met de Gesprekken-doelen als eerste uitgewerkt voorbeeld. De voorbeelden zijn nog geen configuratie voor de engine. Doelgebonden logging en `/purposes/{id}/openapi.json` zijn beoogde vervolgstappen.
 2. **Daarna, in het VNG API Lab** (alleen in `next`): een schema voor een doelbinding (`schemas/doelbinding/next.json`), een pattern voor hoe een register het toepast (meesturen, versmallen, loggen, de weergave per doel), en de doelbindingen per domein naast de domeinschema's (`schemas/gesprekken/doelbindingen/next.json`). Het register haalt ze op zoals nu de gedeelde schema's: met `$ref`, ingelezen bij het registreren, lokale kopie mogelijk.
 3. **Op termijn:** VNG beheert het register van doelbindingen, met versies, vaste URI's en een status (concept, vastgesteld). Gemeenten verwijzen er vanuit hun verwerkingsregister naar.
 
