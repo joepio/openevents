@@ -29,6 +29,14 @@ async function pakOp(bram,zaak){
 const status=p=>p.page.locator('h1 + p .badge');
 const brief=(p,titel)=>p.page.getByRole('region',{name:titel,exact:true});
 
+/** The button at the top names the next step and brings Bram to its form. */
+async function volgende(bram,handeling){
+  await bram.knop(handeling,bram.page.getByRole('region',{name:'Zaak in het kort'})).click();
+  const form=bram.page.locator('details.handeling').filter({has:bram.page.locator('summary').getByText(handeling,{exact:true})});
+  await expect(form).toHaveClass(/aangewezen/);
+  await expect(form).toBeInViewport();
+  await expect(form.locator('input, select, textarea, button').first()).toBeFocused();
+}
 async function maakSjabloon(bram,soort,titel,bewerk){
   const zaak=bram.page.url();
   await bram.page.locator('#nav-sjablonen').click();
@@ -96,6 +104,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
   });
   await test.step('Bram kan zonder gronden nog niet inhoudelijk beslissen',async()=>{
     await pakOp(bram,zaak);
+    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('Wachten op de indiener');
     const blok=await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'Wij blijven bij het besluit.'});
     await expect(blok).toContainText('Zonder gronden kan het bezwaar alleen niet-ontvankelijk');
   });
@@ -108,6 +117,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
   await test.step('Bram plant de hoorzitting',async()=>{
     await naarZaak(bram,zaak);
     await expect(status(bram)).toHaveText('in-behandeling');
+    await volgende(bram,'Hoorzitting plannen');
     await bram.doe('Hoorzitting plannen',{Wanneer:hoorzitting,Waar:'Stadhuis Demodam, kamer 2.14'});
     await expect(brief(bram,'Uitnodiging hoorzitting')).toBeVisible();
     await expect(brief(bram,'Beslissing op bezwaar')).toHaveCount(0);
@@ -145,8 +155,10 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
   });
   await test.step('Bram legt het horen vast en beslist per grond',async()=>{
     await naarZaak(bram,zaak);
+    await volgende(bram,'Horen vastleggen');
     await bram.doe('Horen vastleggen',{Verslag:'De heer Jansen liet kleurstalen zien.'});
     await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('gehouden');
+    await volgende(bram,'Beslissen op bezwaar');
     await bram.doe('Beslissen op bezwaar',{
       Uitkomst:'deels-gegrond', Motivering:'De hoogte is in strijd met het bestemmingsplan. De kleur past in het straatbeeld.',
       'Nieuw besluit (meteen)':'U mag de dakkapel bouwen in antraciet, tot een hoogte van 1,50 meter.',

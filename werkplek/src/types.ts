@@ -11,7 +11,7 @@ type Zaak = {
 /** One letter in a case, as the server lists them. */
 export type BriefInfo = {id:string; sjabloon:string; titel:string; open:boolean; verzonden:boolean; beslissing?:Record<string,unknown>|null};
 export type ZaakProps = {
-  z: Zaak; subject:string; me:Actor; volgende:string;
+  z: Zaak; subject:string; me:Actor; handelingen:{type:string; title:string; taak:boolean}[];
   request:(path:string,opts?:RequestInit)=>Promise<Response>;
   brieven:boolean; brp:boolean;
 };

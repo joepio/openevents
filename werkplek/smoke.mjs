@@ -138,7 +138,7 @@ try {
   await page.getByRole('heading',{name:'Demoplein 1'}).waitFor();
   await shot('melding');
   await page.locator('#dossier button').first().click();
-  await page.locator('details.handeling.taak[open] > summary:focus').waitFor();
+  await page.locator('details.handeling.taak[open].aangewezen').waitFor();
   assert.deepEqual(errors,[]);
   if (process.env.PROEF_FIXTURE_DIR) {
     const path=process.env.PROEF_FIXTURE_DIR;

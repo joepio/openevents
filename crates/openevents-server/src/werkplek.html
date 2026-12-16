@@ -56,6 +56,8 @@ ul.starten { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(
 ul.starten a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 0 24px; padding: 12px 10px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 ul.starten a:hover { background: var(--soft); } ul.starten strong { color: var(--link); } ul.starten .uitleg { grid-column: 1; font-size: 14px; max-width: 70ch; }
 @media (max-width: 700px) { ul.starten a { grid-template-columns: 1fr; } }
+/* Waar een knop naartoe wijst; ook zichtbaar als het al in beeld stond. */
+.aangewezen { scroll-margin-top: 16px; animation: wijs 2.5s ease-out; } @keyframes wijs { from, 60% { outline: 3px solid #e17000; outline-offset: 2px; } to { outline: 3px solid transparent; outline-offset: 2px; } }
 ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
@@ -367,13 +369,12 @@ async function zaak(subject, vanzelf) {
         ${t.team && t.team === S.me.claims?.team ? (!t.behandelaar ? ` <button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? ` <button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "") : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
       ${wekkers.length ? `<p class="muted">Termijnen: ${wekkers.map((w) => `${esc(w.naam)} ${dag(w.op)}`).join(", ")}</p>` : ""}
       <h2>Handelingen</h2>
-      ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
+      ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" data-type="${esc(h.type)}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
         <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
   window.Werkplek?.clear();
-  const eerst = handelingen.find(h => taakHandelingen.has(h.type)) || handelingen[0];
   window.Werkplek?.zaak($("dossier"), {
-    z, subject, me: S.me, volgende: eerst ? eerst.title || actieTitel(eerst.type) : "",
+    z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type), taak: taakHandelingen.has(h.type) })),
     brieven: !!S.cfg.briefproef && (S.cfg.briefproef === "*" || subject === S.cfg.briefproef),
     // Only whether to show the button; the server decides per question.
     brp: !!S.cfg.brp?.includes(type) && S.me.claims?.rol === "medewerker" && !!z.team && z.team === S.me.claims?.team,

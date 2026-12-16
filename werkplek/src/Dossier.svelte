@@ -4,7 +4,7 @@
   import Brief from './Brief.svelte';
   import Brp,{type Ontvanger} from './Brp.svelte';
   let ontvanger=$state.raw<Ontvanger>();
-  let {z, subject, me, volgende, request, brieven, brp}: ZaakProps = $props();
+  let {z, subject, me, handelingen, request, brieven, brp}: ZaakProps = $props();
   const bezwaar = $derived(z._meta.type==='nl.vng.bezwaar.bezwaar');
   const melding = $derived(z._meta.type==='nl.vng.openbareruimte.melding');
   const kcc = $derived(me.claims?.rol==='kcc');
@@ -17,13 +17,32 @@
     if(r.ok) lijst=((await r.json()).brieven||[]).reverse();
   }
   onMount(()=>{ if(schrijver) void laadBrieven(); });
+  // What comes next in the order of the Awb; the server still decides what is allowed.
+  // Deciding is always on offer, because an objection can be inadmissible without a hearing.
+  const stap = $derived.by(()=>{
+    const kan=(naam:string)=>handelingen.find(h=>h.type.endsWith('.bezwaar.'+naam));
+    if(!bezwaar) return handelingen.find(h=>h.taak) ?? handelingen[0];
+    if(z.status==='onvolledig' || z.status==='besloten') return undefined;
+    if(z.status==='nieuw-besluit-nodig') return kan('nieuw-besluit-genomen');
+    if(z.horen?.status==='te-plannen') return kan('hoorzitting-gepland');
+    if(z.horen?.status==='gepland') return kan('gehoord');
+    return kan('besloten');
+  });
+  /** Brings a part of the page into view and marks it, also when it was on screen already. */
+  function wijs(el:HTMLElement|null|undefined, focus:HTMLElement|null|undefined){
+    if(!el) return;
+    focus?.focus({preventScroll:true});
+    el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    el.classList.remove('aangewezen'); void el.offsetWidth; el.classList.add('aangewezen');
+  }
   function actie() {
     if (wacht) {
-      document.querySelector<HTMLElement>('#brief-titel'+(wacht.id==='uitnodiging'?'':'-'+wacht.id))?.focus();
-      return;
+      const kop=document.querySelector<HTMLElement>('#brief-titel'+(wacht.id==='uitnodiging'?'':'-'+wacht.id));
+      return wijs(kop?.closest('section'),kop);
     }
-    const target = document.querySelector<HTMLDetailsElement>('details.handeling.taak') ?? document.querySelector<HTMLDetailsElement>('aside details.handeling');
-    if (target) {target.open=true; target.querySelector('summary')?.focus();}
+    const form=document.querySelector<HTMLDetailsElement>(`details.handeling[data-type="${stap?.type}"]`);
+    if(form) form.open=true;
+    wijs(form,form?.querySelector<HTMLElement>('input, select, textarea, button'));
   }
 </script>
 
@@ -46,7 +65,8 @@
         </article>
         <article><small>Beheerder</small><h2>{z.beheerder || 'Nog te bepalen'}</h2>Streefdatum: {datum(z.streefdatum)}</article>
       {/if}
-      {#if volgende||wacht}<article><small>Volgende handeling</small><button class="knop" onclick={actie}>{wacht?wacht.titel+' bekijken':volgende}</button></article>{/if}
+      {#if stap||wacht}<article><small>Volgende handeling</small><button class="knop" onclick={actie}>{wacht?wacht.titel+' bekijken':stap?.title}</button></article>
+      {:else if bezwaar && z.status==='onvolledig'}<article><small>Volgende handeling</small><h2>Wachten op de indiener</h2>De gronden ontbreken nog.</article>{/if}
     {:else}
       <p>Alleen de status en het behandelend team. Vraag de behandelaar om inhoudelijke uitleg.</p>
     {/if}
