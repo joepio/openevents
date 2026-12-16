@@ -8,6 +8,7 @@ pub mod backup;
 pub mod bijlagen;
 mod brieven;
 pub mod brp;
+mod diensten;
 pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
@@ -90,6 +91,7 @@ pub fn router(state: AppState) -> Router {
         .route("/werkplek", get(werkplek))
         .merge(brieven::routes())
         .merge(brp::routes())
+        .merge(diensten::routes())
         .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
         .route("/ui/", get(ui))

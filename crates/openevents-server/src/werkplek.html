@@ -92,7 +92,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 <body>
 <header><div class="bar">
   <a class="brand" href="#">OpenEvents</a>
-  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a></nav>
+  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a><a href="#diensten" id="nav-diensten">Diensten</a></nav>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
@@ -834,11 +834,12 @@ async function render(vanzelf) {
   const lijst = !h || h === "zaken";
   vanzelf = vanzelf === true && (lijst || (h.startsWith("zaak/") && S.me.claims?.rol !== "kcc"));
   if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
-  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
+  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"], ["nav-diensten", /^diensten(\/|$)/.test(h)]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
+    else if (/^diensten(\/|$)/.test(h) && window.Werkplek?.diensten) Werkplek.diensten($("view"), { id: h.slice(9) || undefined, request: async (path, opts) => { await fresh(); return fetch(path, { ...opts, headers: { ...opts?.headers, authorization: "Bearer " + S.token } }); } });
     else if (h === "nieuw") await nieuw();
     else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
     else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);

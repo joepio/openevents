@@ -22,9 +22,10 @@ COPY examples/profiles /profiles
 COPY examples/schemas /schemas
 COPY examples/consumers /consumers
 COPY examples/modules /modules
+COPY diensten /diensten
 COPY --from=build /src/modules/js-runner.wasm /modules/js-runner.wasm
 USER openevents
-ENV OPENEVENTS_DATA=/data OPENEVENTS_ADDR=0.0.0.0:8080
+ENV OPENEVENTS_DATA=/data OPENEVENTS_DIENSTEN=/diensten OPENEVENTS_ADDR=0.0.0.0:8080
 VOLUME /data
 EXPOSE 8080
 CMD ["openevents"]

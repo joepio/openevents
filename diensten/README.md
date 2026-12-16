@@ -106,3 +106,7 @@ nog niet gebouwd zijn.
 |---|---|---|
 | [Kwijtschelding gemeentelijke belastingen](kwijtschelding/) | `kwijtschelding` | 15, waarvan 1 nog niet gebouwd (administratief beroep) |
 | [Gehandicaptenparkeerkaart](gpk/) | `gpk` | 15, waarvan 1 nog niet gebouwd (bezwaar koppelen) |
+
+## Bekijken in de app
+
+In de werkplek staat onder **Diensten** (`/werkplek#diensten`) per dienst de flow: fasen en stappen als swimlanes (klant, frontstage, backstage, ondersteunend), met daaronder de handelingen uit het profiel, de werkstap (doelbinding) en de regels uit `juridisch.json`. Een stap aanklikken toont het bouwblok, wie de handeling mag doen, welke velden de doelbinding toont en de uitleg van de regels per doelgroep. De server leest de bestanden uit deze map (`GET /diensten`, `GET /diensten/{id}`, map instelbaar met `OPENEVENTS_DIENSTEN`). Test: `werkplek/e2e/diensten.spec.mjs`.
