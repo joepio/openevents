@@ -4,7 +4,7 @@
   import Brief from './Brief.svelte';
   import Brp,{type Ontvanger} from './Brp.svelte';
   let ontvanger=$state.raw<Ontvanger>();
-  let {z, subject, me, handelingen, request, brieven, brp}: ZaakProps = $props();
+  let {z, subject, me, handelingen, request, brieven, brp, opBrieven}: ZaakProps = $props();
   const bezwaar = $derived(z._meta.type==='nl.vng.bezwaar.bezwaar');
   const melding = $derived(z._meta.type==='nl.vng.openbareruimte.melding');
   const kcc = $derived(me.claims?.rol==='kcc');
@@ -14,7 +14,9 @@
   const wacht = $derived(lijst.find(b=>b.open && !b.verzonden));
   async function laadBrieven(){
     const r=await request('/werkplek/brievenlijst/'+encodeURIComponent(subject));
-    if(r.ok) lijst=((await r.json()).brieven||[]).reverse();
+    if(!r.ok) return;
+    lijst=((await r.json()).brieven||[]).reverse();
+    opBrieven?.(lijst);
   }
   onMount(()=>{ if(schrijver) void laadBrieven(); });
   // What comes next in the order of the Awb; the server still decides what is allowed.
@@ -75,7 +77,7 @@
 {#if brp}<Brp {subject} {request} bind:ontvanger/>{/if}
 {#if schrijver}
   {#each lijst as brief (brief.id)}
-    <Brief {brief} {ontvanger} {z} {me} {subject} {request} onverzonden={laadBrieven}/>
+    <Brief {brief} {ontvanger} {z} {me} {subject} {request} onbewaard={laadBrieven}/>
   {/each}
 {/if}
 <style>

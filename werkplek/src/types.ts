@@ -9,9 +9,9 @@ type Zaak = {
   adres?:string; lon?:number; lat?:number; categorie?:string; fotos?:string[]; beheerder?:string; streefdatum?:string;
 };
 /** One letter in a case, as the server lists them. */
-export type BriefInfo = {id:string; sjabloon:string; titel:string; open:boolean; verzonden:boolean; beslissing?:Record<string,unknown>|null};
+export type BriefInfo = {id:string; sjabloon:string; titel:string; open:boolean; verzonden:boolean; log:{type:string;versie?:number;op:string;door?:string}[]; beslissing?:Record<string,unknown>|null};
 export type ZaakProps = {
-  z: Zaak; subject:string; me:Actor; handelingen:{type:string; title:string; taak:boolean}[];
+  z: Zaak; subject:string; me:Actor; handelingen:{type:string; title:string; taak:boolean}[]; opBrieven?:(lijst:BriefInfo[])=>void;
   request:(path:string,opts?:RequestInit)=>Promise<Response>;
   brieven:boolean; brp:boolean;
 };

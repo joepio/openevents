@@ -70,7 +70,8 @@ try {
   assert.equal(jan[0].doeltitel,'De indiener van een bezwaar aanschrijven');
   assert.equal(jan[0].medewerker,undefined);
   await naarZaak();
-  await page.getByText('Raadplegingen (3)').click();
+  await page.locator('#tijdlijn li.raadpleging').nth(2).waitFor();
+  assert.equal(await page.locator('#tijdlijn li.raadpleging').count(),3);
   await shot('brp-logboek');
 
   // Someone from another team has no button and gets no answer.

@@ -561,10 +561,10 @@ async fn lijst(
         let (_, z) = access(&s, &h, &id).await?;
         let mut uit = vec![];
         for b in soorten(&s, &who, &id, &z) {
-            let verzonden = load(&map(&id, &b.id)).await?.verzending.is_some();
+            let stand = load(&map(&id, &b.id)).await?;
             uit.push(
                 json!({"id":b.id,"sjabloon":b.sjabloon,"titel":b.titel,"open":b.open,
-                "verzonden":verzonden,"beslissing":b.beslissing}),
+                "verzonden":stand.verzending.is_some(),"log":stand.log,"beslissing":b.beslissing}),
             );
         }
         return Ok(Json(json!({ "brieven": uit })));

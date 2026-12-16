@@ -7,7 +7,7 @@
   import {bewaardeStijl,onbewaard,onbewaardeStijl,toon,uitZaak,type Huisstijl,type VeldInfo} from './briefeditor/velden';
   import type {BriefInfo,ZaakProps} from './types';
   import type {Ontvanger} from './Brp.svelte';
-  let {brief,z,me,subject,request,ontvanger,onverzonden}: Pick<ZaakProps,'z'|'me'|'subject'|'request'> & {brief:BriefInfo;ontvanger?:Ontvanger;onverzonden:()=>void} = $props();
+  let {brief,z,me,subject,request,ontvanger,onbewaard:meld}: Pick<ZaakProps,'z'|'me'|'subject'|'request'> & {brief:BriefInfo;ontvanger?:Ontvanger;onbewaard:()=>void} = $props();
   const kanBewerken=$derived(brief.open);
   // The invitation came first and keeps its plain ids; other letters add their own.
   const staart=$derived(brief.id==='uitnodiging'?'':'-'+brief.id);
@@ -79,7 +79,7 @@
       const r=await haal(pad, actie?{method:'POST',body:file}:{});
       const nieuw:Stand=await r.json();
       if(nieuw.versies.at(-1)?.nummer!==huidig?.nummer){URL.revokeObjectURL(pdf); pdf=''; gezien=''}
-      stand=nieuw; if(actie==='simuleer') onverzonden();
+      stand=nieuw; if(actie) meld();
       if(actie==='maak'||actie==='bewerk') stijl='';
       await laadTekst(nieuw.versies.at(-1));
       klaar=true; gelukt=true;

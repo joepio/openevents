@@ -17,7 +17,7 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   ok(await handeling("dev:https://id.example.nl/priya|rol=inwoner", "nl.vng.openbareruimte.melding.gedaan", melding, { categorie: "losse-tegel", lon: 5.1201, lat: 52.1001, omschrijving: "Tegel los voor de bakker" }) === 201, "Priya meldt (API)");
   ok(await handeling("dev:https://id.example.nl/journalist|rol=journalist", "nl.vng.woo.verzoek.ingediend", woo, { onderwerp: "Alle stukken over het nieuwe zwembad" }) === 201, "journalist dient Woo-verzoek in (API)");
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => console.log("pagina-fout:", e.message));
   const als = async (naam) => { await page.goto(OE + "/werkplek"); await page.selectOption("#wie", { label: naam }); await page.waitForSelector("h1:has-text('Werkvoorraad')"); await page.waitForSelector("#lijst table, #lijst p"); };
@@ -35,13 +35,13 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   await af.locator("button.knop").click();
   await page.waitForFunction(() => document.querySelector("#status")?.textContent === "afgehandeld");
   ok(true, "afgehandeld via het generieke formulier");
-  ok((await page.textContent("main")).includes("Uw melding is afgehandeld"), "het bericht van de module staat bij de zaak");
+  await page.waitForSelector("#tijdlijn strong:has-text('Uw melding is afgehandeld')");
+  ok(true, "het bericht van de module staat bij de zaak");
 
   await als("Kim (KCC)");
   await page.click("#nav-nieuw");
-  await page.waitForSelector("details.handeling");
-  const start = page.locator("details.handeling", { hasText: "Melding doen" });
-  await start.locator("summary").click();
+  await page.click("ul.starten a:has-text('Melding doen')");
+  const start = page.locator("form", { has: page.locator('select[name="categorie"]') });
   await start.locator('select[name="categorie"]').selectOption("straatverlichting");
   await start.locator('[name="lon"]').fill("5.1");
   await start.locator('[name="lat"]').fill("52.12");

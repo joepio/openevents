@@ -58,6 +58,16 @@ ul.starten a:hover { background: var(--soft); } ul.starten strong { color: var(-
 @media (max-width: 700px) { ul.starten a { grid-template-columns: 1fr; } }
 /* Waar een knop naartoe wijst; ook zichtbaar als het al in beeld stond. */
 .aangewezen { scroll-margin-top: 16px; animation: wijs 2.5s ease-out; } @keyframes wijs { from, 60% { outline: 3px solid #e17000; outline-offset: 2px; } to { outline: 3px solid transparent; outline-offset: 2px; } }
+.dag { font-size: 14px; color: var(--muted); margin: 20px 0 4px; } .dag::first-letter { text-transform: uppercase; }
+ol.momenten { list-style: none; margin: 0; padding: 0; }
+ol.momenten > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 28px; position: relative; padding: 8px 0 12px; }
+ol.momenten > li::before { content: ""; position: absolute; left: 57px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+ol.momenten > li::after { content: ""; position: absolute; left: 52px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--brand); border: 2px solid var(--bg); box-sizing: border-box; }
+ol.momenten > li.systeem::after, ol.momenten > li.raadpleging::after { background: var(--muted); } ol.momenten > li.notitie::after { background: #e17000; }
+ol.momenten > li.notitie > div { background: var(--soft); border-radius: 6px; padding: 6px 12px; margin-top: -6px; }
+ol.momenten time, ol.momenten .wie { color: var(--muted); font-size: 13px; } ol.momenten time { padding-top: 2px; }
+ol.momenten p { margin: 2px 0; } ol.momenten .tekst { white-space: pre-line; } ol.momenten .kort { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+ol.momenten h4 { margin: 10px 0 4px; font-size: 14px; } ol.momenten summary { cursor: pointer; color: var(--link); font-size: 14px; } #notitie { margin-bottom: 8px; }
 ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
@@ -339,15 +349,8 @@ async function zaak(subject, vanzelf) {
   const domein = window.Werkplek && ["nl.vng.bezwaar.bezwaar","nl.vng.openbareruimte.melding"].includes(type);
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
   const taakHandelingen = new Set(open.map((t) => t.handeling));
-  const groepen = {};
-  for (const r of erbij) if (!["openevents.taak", "openevents.wekker", "openevents.notitie", "openevents.raadpleging"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
-  const notities = erbij.filter((r) => r._meta.type === "openevents.notitie").sort((a, b) => (a.geplaatst || "").localeCompare(b.geplaatst || ""));
   const naam = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
-  const raadplegingen = erbij.filter((r) => r._meta.type === "openevents.raadpleging").sort((a, b) => b.gestart.localeCompare(a.gestart));
   const wekkers = erbij.filter((r) => r._meta.type === "openevents.wekker" && r.status === "gepland");
-  // Een handeling met meerdere commits is opgeslagen als een event per resource: een regel.
-  const gezien = new Set();
-  const events = (audit.events || []).filter((e) => { const t = e.transactionid || e.id; if (gezien.has(t)) return false; gezien.add(t); return true; }).reverse();
   $("view").innerHTML = `
     <p><a href="javascript:history.back()">Terug</a></p>
     <h1>${esc(typeTitel(type))} ${esc(z.zaaknummer || kort(subject))}</h1>
@@ -355,13 +358,9 @@ async function zaak(subject, vanzelf) {
     <div id="dossier"></div><div class="zaak"><div>
       ${domein ? "<details><summary>Alle zaakgegevens</summary>" : "<h2>Gegevens</h2>"}
       <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>${domein ? "</details>" : ""}
-      ${Object.entries(groepen).map(([t, lijst]) => `<h2>${esc(typeTitel(t))} (${lijst.length})</h2>${lijst.map((r) => onderdeel(t, r)).join("")}`).join("")}
-      ${raadplegingen.length ? `<details><summary>Raadplegingen (${raadplegingen.length})</summary><ul>${raadplegingen.map((r) => `<li>${esc(r.bron)} · ${moment(r.gestart)}${r.medewerker ? ` · ${esc(naam(r.medewerker))}` : ""} · ${esc(r.doeltitel)} (${esc(r.uitkomst)})</li>`).join("")}</ul></details>` : ""}
-      <h2>Notities <small class="muted">(intern)</small></h2>
-      ${notities.map((n) => `<div class="kaart notitie"><div class="muted">${esc(naam(n.auteur))} · ${moment(n.geplaatst)}</div>${esc(n.tekst)}</div>`).join("") || `<p class="muted">Nog geen notities.</p>`}
-      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Notitie toevoegen</label><textarea id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err"></span></form>` : ""}
-      <h2>Wat er gebeurde</h2>
-      <ol class="tijdlijn">${events.map((e) => `<li><strong>${esc(window.Werkplek?.gebeurtenis(e.type,S.acties[e.type]?.title) || actieTitel(e.type))}</strong> <span class="wie">${moment(e.time)} · ${esc(kort(e.actor || e.source))}${(e.transactionsubject || e.subject) !== subject ? ` · ${esc(kort(e.transactionsubject || e.subject))}` : ""}</span></li>`).join("") || `<li class="muted">Niets te zien.</li>`}</ol>
+      <h2>Tijdlijn</h2>
+      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Interne notitie toevoegen</label><textarea class="groeit" rows="1" id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err" role="alert"></span></form>` : ""}
+      <div id="tijdlijn"></div>
     </div><aside>
       <h2>Te doen</h2>
       ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
@@ -372,10 +371,14 @@ async function zaak(subject, vanzelf) {
       ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" data-type="${esc(h.type)}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
         <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
+  const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
+  toonTijdlijn([]);
   window.Werkplek?.clear();
   window.Werkplek?.zaak($("dossier"), {
     z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type), taak: taakHandelingen.has(h.type) })),
     brieven: !!S.cfg.briefproef && (S.cfg.briefproef === "*" || subject === S.cfg.briefproef),
+    // Brieven staan nog niet in het register; hun verloop komt erbij als het er is.
+    opBrieven: (lijst) => { if (nogHier()) toonTijdlijn(lijst); },
     // Only whether to show the button; the server decides per question.
     brp: !!S.cfg.brp?.includes(type) && S.me.claims?.rol === "medewerker" && !!z.team && z.team === S.me.claims?.team,
     request: async (path, opts) => {
@@ -397,9 +400,94 @@ async function zaak(subject, vanzelf) {
   };
 }
 
-function onderdeel(type, r) {
-  const velden = Object.entries(r).filter(([k, v]) => k !== "_meta" && k !== "zaak" && v !== "" && v !== null);
-  return `<div class="kaart"><div class="muted">${esc(kort(r._meta.subject))}</div><dl class="stand">${velden.map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl></div>`;
+// ---------- tijdlijn ----------
+// Alles wat bij de zaak gebeurde, in een lijst: handelingen, berichten, besluiten, notities,
+// raadplegingen en brieven. De inhoud komt uit de events zelf, dus ook hoe het toen was.
+
+const STIL = ["openevents.taak", "openevents.wekker"]; // gevolg van een handeling, geen eigen regel
+const INTERN = new Set(["zaak", "voor", "module", "naam", "wekkers", "aantalBesluiten", "nummer"]);
+const commitsVan = (e) => e.data?.commits || (e.data?.resourceId ? [e.data] : []);
+
+function momenten(subject, events, erbij, brieven) {
+  const nu = new Map(erbij.map((r) => [r._meta.subject, r]));
+  // Een handeling met meerdere commits is opgeslagen als een event per resource: een moment.
+  const per = new Map();
+  for (const e of events) {
+    const k = e.transactionid || e.id, m = per.get(k) || { sleutel: k, tijd: e.time, volg: +e.sequence, type: e.type, door: e.actor || e.source, delen: [] };
+    m.delen.push(...commitsVan(e).map((c) => ({ id: c.resourceId || e.subject, type: c.type || nu.get(c.resourceId || e.subject)?._meta.type || "", data: c.resourceData || c.patch || {} })));
+    per.set(k, m);
+  }
+  const uit = [], gezien = new Map(); // per onderdeel het laatste moment
+  for (const m of per.values()) for (const d of m.delen) gezien.set(d.id, m);
+  for (const m of per.values()) {
+    const soort = (t) => m.delen.find((d) => d.type === t);
+    const r = soort("openevents.raadpleging");
+    if (r) {
+      // Vraag en antwoord zijn twee events, maar voor de lezer een raadpleging.
+      if (m.type !== "openevents.raadpleging.gestart") continue;
+      const s = nu.get(r.id) || r.data;
+      uit.push({ ...m, soort: "raadpleging", titel: `${s.bron || "Bron"} geraadpleegd`, door: s.medewerker || m.door, tekst: s.doeltitel, badge: s.uitkomst });
+      continue;
+    }
+    const n = soort("openevents.notitie"), b = soort("openevents.bericht");
+    if (n) { uit.push({ ...m, soort: "notitie", titel: "Notitie", badge: "intern", heel: n.data.tekst, door: n.data.auteur || m.door }); continue; }
+    if (b && m.type.startsWith("openevents.bericht.")) { uit.push({ ...m, soort: "bericht", titel: b.data.onderwerp || "Bericht", aan: b.data.aan, meer: b.data.tekst, delen: b.data.bijlagen?.length ? [{ ...b, data: { bijlagen: b.data.bijlagen } }] : [] }); continue; }
+    const delen = m.delen.filter((d) => !STIL.includes(d.type));
+    uit.push({ ...m, soort: m.type.startsWith("openevents.") ? "systeem" : "handeling", delen,
+      titel: window.Werkplek?.gebeurtenis(m.type, S.acties[m.type]?.title) || actieTitel(m.type),
+      tekst: kern(delen),
+      // Een los onderdeel (advies, betaling): bij het laatste moment staat hoe het er nu voor staat.
+      badge: delen.filter((d) => d.id !== subject && gezien.get(d.id) === m).map((d) => nu.get(d.id)?.status).filter((x) => x && x !== "geldig")[0] });
+  }
+  // Wat erbij hoort maar waarvan u het event niet ziet, valt niet weg.
+  for (const r of erbij) if (!gezien.has(r._meta.subject) && !STIL.includes(r._meta.type)) {
+    const { _meta, ...data } = r;
+    uit.push({ sleutel: _meta.subject, tijd: _meta.created, volg: +_meta.sequence, soort: "handeling", titel: typeTitel(_meta.type), tekst: kern([{ data }]), badge: r.status, delen: [{ id: _meta.subject, type: _meta.type, data }] });
+  }
+  for (const b of brieven) for (const l of b.log || []) uit.push({ tijd: l.op, volg: Infinity, soort: "brief", door: l.door, delen: [],
+    titel: window.Werkplek?.gebeurtenis(l.type) || l.type, tekst: `${b.titel}${l.versie ? `, versie ${l.versie}` : ""}`, brief: b.id });
+  return uit.sort((a, b) => Date.parse(b.tijd) - Date.parse(a.tijd) || (b.volg === a.volg ? 0 : b.volg - a.volg));
+}
+
+// Het belangrijkste in een zin: de uitkomst, waar en wanneer, en de toelichting.
+function kern(delen) {
+  const plat = {};
+  for (const d of delen) for (const [k, v] of Object.entries(d.data)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) { for (const [k2, v2] of Object.entries(v)) plat[k2] ??= v2; } else plat[k] ??= v;
+  }
+  const uitkomst = typeof plat.uitkomst === "string" ? plat.uitkomst.replace(/-/g, " ") : "";
+  const waar = !plat.verslag && plat.locatie && plat.datum ? `${moment(plat.datum)}, ${plat.locatie}` : "";
+  const uitleg = ["verslag", "inhoud", "motivering", "reden", "verdagingsreden", "gronden", "hulpvraag", "omschrijving", "advies", "tekst", "vraag", "toelichting", "titel"].map((k) => plat[k]).find((v) => typeof v === "string" && v.trim());
+  return [uitkomst, waar, uitleg].filter(Boolean).join(" · ");
+}
+
+// Wat iemand openklapte, blijft open als de pagina zichzelf ververst.
+const uitgeklapt = new Set();
+document.addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.moment;
+  if (k) e.target.open ? uitgeklapt.add(k) : e.target.isConnected && uitgeklapt.delete(k);
+}, true);
+
+function tijdlijn(lijst, naam) {
+  if (!lijst.length) return `<p class="muted">Niets te zien.</p>`;
+  const wie = (id) => /^urn:openevents:module:/.test(id || "") ? "automatisch" : naam(id);
+  const dagVan = (t) => new Date(t).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const velden = (m) => (m.delen || []).map((d) => {
+    const rij = Object.entries(d.data).filter(([k, v]) => !INTERN.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length));
+    const een = (v) => v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).filter(([, x]) => x !== null && x !== "").map(([k, x]) => `${esc(k)}: ${waarde(x, true)}`).join("<br>") : waarde(v);
+    return rij.length ? `<h4>${esc(typeTitel(d.type))}</h4><dl class="stand">${rij.map(([k, v]) => `<dt>${esc(veldTitel(d.type, k))}</dt><dd>${een(v)}</dd>`).join("")}</dl>` : "";
+  }).join("");
+  let dagNu = "", uit = "";
+  for (const m of lijst) {
+    const d = dagVan(m.tijd);
+    if (d !== dagNu) { uit += `${dagNu ? "</ol>" : ""}<h3 class="dag">${esc(d)}</h3><ol class="momenten">`; dagNu = d; }
+    const meer = (m.meer ? `<p class="tekst">${esc(m.meer)}</p>` : "") + velden(m);
+    uit += `<li class="${m.soort}"><time datetime="${esc(m.tijd)}">${new Date(m.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</time><div>
+      <strong>${esc(m.titel)}</strong>${m.badge ? ` <span class="badge">${esc(m.badge)}</span>` : ""} <span class="wie">${esc([m.door && wie(m.door), m.aan && "aan " + wie(m.aan)].filter(Boolean).join(" "))}</span>
+      ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
+      ${meer ? `<details data-moment="${esc(m.sleutel)}" ${uitgeklapt.has(m.sleutel) ? "open" : ""}><summary>${m.meer ? "Bericht lezen" : "Alle gegevens"}</summary>${meer}</details>` : ""}</div></li>`;
+  }
+  return uit + "</ol>";
 }
 
 // ---------- iets nieuws starten ----------

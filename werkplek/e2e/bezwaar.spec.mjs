@@ -191,6 +191,33 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     expect((await leesBrief(jan,'Uitnodiging hoorzitting')).bytes.equals(verzonden)).toBe(true);
     expect(dienst.verzonden.map(v=>v.brief)).toEqual(['uitnodiging','beslissing-1']);
   });
+  await test.step('Bram leest alles terug in een tijdlijn, en zet er een notitie bij',async()=>{
+    await naarZaak(bram,zaak);
+    await bram.page.getByLabel('Interne notitie toevoegen').fill('Jan belt als de dakkapel klaar is.');
+    await bram.knop('Plaatsen').click();
+    const momenten=bram.page.locator('#tijdlijn li');
+    const titels=momenten.locator('strong');
+    await expect(titels.first()).toHaveText('Notitie');
+    await expect(momenten.first()).toContainText('Jan belt als de dakkapel klaar is.');
+    // Newest first: from the objection at the bottom to the note at the top.
+    await expect(titels.filter({hasText:'Brief verzonden'})).toHaveCount(2);
+    const volgorde=(await titels.allInnerTexts()).reverse();
+    const plek=t=>{ expect(volgorde).toContain(t); return volgorde.indexOf(t); };
+    const verwacht=['Bezwaar ingediend','Ontvangstbevestiging van uw bezwaar','Gronden aangevuld','Hoorzitting gepland','BRP geraadpleegd','Brief verzonden','Hoorzitting gehouden','Beslissing op bezwaar genomen','Notitie'].map(plek);
+    expect(verwacht).toEqual([...verwacht].sort((a,b)=>a-b));
+    // The content is in the timeline itself, and what was opened stays open.
+    const bericht=momenten.filter({hasText:'Ontvangstbevestiging van uw bezwaar'});
+    await bericht.getByText('Bericht lezen').click();
+    await expect(bericht).toContainText('Uw bezwaar bevat nog geen gronden');
+    await bram.page.getByLabel('Interne notitie toevoegen').fill('Tweede notitie.');
+    await bram.knop('Plaatsen').click();
+    await expect(momenten.first()).toContainText('Tweede notitie.');
+    await expect(bericht.locator('details')).toHaveAttribute('open','');
+    // A note is for colleagues only.
+    await naarZaak(jan,zaak);
+    await ziet(jan,'Beslissing op uw bezwaar');
+    await expect(jan.page.getByText('Tweede notitie.')).toHaveCount(0);
+  });
 });
 
 test('ongegrond: Jan ziet af van de hoorzitting',async({wie})=>{

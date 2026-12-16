@@ -9,14 +9,24 @@ const labels: Record<string,string> = {
   'nl.vng.bezwaar.bezwaar.ingediend':'Bezwaar ingediend',
   'nl.vng.bezwaar.bezwaar.hoorzitting-gepland':'Hoorzitting gepland',
   'nl.vng.bezwaar.bezwaar.gehoord':'Hoorzitting gehouden',
-  'nl.vng.bezwaar.bezwaar.besloten':'Besluit vastgelegd',
+  'nl.vng.bezwaar.bezwaar.besloten':'Beslissing op bezwaar genomen',
+  'nl.vng.bezwaar.bezwaar.gronden-aangevuld':'Gronden aangevuld',
+  'nl.vng.bezwaar.bezwaar.afgezien-van-horen':'Afgezien van de hoorzitting',
+  'nl.vng.bezwaar.bezwaar.verdaagd':'Beslissing verdaagd',
+  'nl.vng.bezwaar.bezwaar.nieuw-besluit-genomen':'Nieuw besluit genomen',
+  'nl.vng.bezwaar.bezwaar.in-gebreke-gesteld':'In gebreke gesteld',
+  'nl.vng.bezwaar.bezwaar.dwangsom-vastgesteld':'Dwangsom vastgesteld',
+  'nl.vng.bezwaar.bezwaar.vernietigd':'Beslissing vernietigd door de rechter',
   'nl.vng.openbareruimte.melding.gedaan':'Melding ontvangen',
   'nl.vng.openbareruimte.melding.afgehandeld':'Melding afgehandeld',
   'openevents.sjabloon.aangemaakt':'Sjabloon gemaakt',
   'openevents.sjabloon.gewijzigd':'Sjabloon bijgewerkt',
   'openevents.raadpleging.gestart':'BRP geraadpleegd',
   'openevents.raadpleging.afgerond':'Antwoord van de BRP ontvangen',
-  'openevents.taak.opgepakt':'Taak opgepakt'
+  'openevents.notitie.geplaatst':'Notitie',
+  'openevents.taak.opgepakt':'Taak opgepakt',
+  'openevents.taak.teruggegeven':'Taak teruggegeven',
+  'openevents.taak.toegewezen':'Taak toegewezen'
 };
 export function gebeurtenis(type:string, profileTitle?:string){
   return Object.hasOwn(labels,type)?labels[type]:profileTitle || 'Wijziging vastgelegd';
