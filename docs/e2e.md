@@ -48,6 +48,11 @@ adviescommissie, een gemachtigde en bijlagen bij het bezwaar ontbreken nog.
 Kim van het KCC zoekt het formulier voor een melding, opent het op zijn eigen adres en start de
 zaak. De beheerder ziet alle handelingen; die zonder invoerschema hebben geen formulier.
 
+## Kaart (`e2e/kaart.spec.mjs`)
+
+Meldingen op de kaart, van een groep naar een zaak en terug, en wat er staat als PDOK niet
+antwoordt. PDOK is nagemaakt: geen flow hangt af van internet.
+
 ## Een domein toevoegen
 
 Maak `e2e/<domein>.spec.mjs` en gebruik `e2e/hulp.mjs`:

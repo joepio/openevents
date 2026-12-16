@@ -26,6 +26,8 @@ type Result<T> = std::result::Result<T, Response>;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/werkplek/app.js", get(bundle))
+        .route("/werkplek/kaart.js", get(|| kaart("kaart.js")))
+        .route("/werkplek/kaart-worker.js", get(|| kaart("kaart-worker.js")))
         .route("/werkplek/status/{subject}", get(status))
         .route(
             "/werkplek/brieven/{subject}",
@@ -362,11 +364,27 @@ fn bijlage(mime: &'static str, bytes: Vec<u8>) -> Response {
     )
         .into_response()
 }
+fn bundle_path() -> String {
+    env::var("OPENEVENTS_WERKPLEK_JS").unwrap_or_else(|_| "werkplek/dist/werkplek.js".into())
+}
+/// The map sits next to the bundle and is only fetched when a map is on screen.
+async fn kaart(bestand: &'static str) -> Response {
+    let path = std::path::Path::new(&bundle_path()).with_file_name(bestand);
+    match fs::read(path).await {
+        Ok(js) => (
+            [
+                (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                (header::CACHE_CONTROL, "max-age=3600"),
+            ],
+            js,
+        )
+            .into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
 async fn bundle() -> Response {
     // Bare cargo builds retain the original generic client; Docker supplies the Vite bundle.
-    let path =
-        env::var("OPENEVENTS_WERKPLEK_JS").unwrap_or_else(|_| "werkplek/dist/werkplek.js".into());
-    let js = fs::read(path).await.unwrap_or_default();
+    let js = fs::read(bundle_path()).await.unwrap_or_default();
     (
         [
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),

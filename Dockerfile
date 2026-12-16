@@ -3,7 +3,7 @@ WORKDIR /ui
 COPY werkplek/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY werkplek/src ./src
-COPY werkplek/vite.config.js werkplek/tsconfig.json ./
+COPY werkplek/vite.config.js werkplek/vite.kaart.config.js werkplek/tsconfig.json ./
 RUN npm run check && npm run build
 
 FROM rust:1-bookworm AS build
@@ -17,7 +17,7 @@ RUN cargo build --release -p openevents-server -p openevents-sim -p openevents-c
 FROM debian:bookworm-slim
 RUN useradd --system --home /data openevents && mkdir -p /data && chown openevents /data
 COPY --from=build /src/target/release/openevents /src/target/release/openevents-sim /src/target/release/openevents-consumers /usr/local/bin/
-COPY --from=werkplek /ui/dist/werkplek.js /werkplek/dist/werkplek.js
+COPY --from=werkplek /ui/dist /werkplek/dist
 COPY examples/profiles /profiles
 COPY examples/schemas /schemas
 COPY examples/consumers /consumers

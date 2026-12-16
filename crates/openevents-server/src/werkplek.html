@@ -40,6 +40,8 @@ dl.stand pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
 dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px 24px; margin: 0; }
 dl.gegevens .lang { grid-column: 1 / -1; max-width: 75ch; } dl.gegevens dt { color: var(--muted); font-size: 13px; } dl.gegevens dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { padding-left: 16px; } .foto { max-width: 112px; max-height: 112px; object-fit: cover; border-radius: 4px; }
+.kaartje { height: 260px; } .kaartgroot { height: max(380px, calc(100vh - 260px)); } dl.gegevens .kaartblok { max-width: none; white-space: normal; }
+.weergave { display: inline-flex; } .weergave button { border: 1px solid var(--line); background: var(--bg); color: var(--link); padding: 6px 14px; cursor: pointer; } .weergave button:first-child { border-radius: 4px 0 0 4px; } .weergave button:last-child { border-radius: 0 4px 4px 0; border-left: 0; } .weergave [aria-pressed=true] { background: var(--brand); color: #fff; }
 .kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
 .kaart.taak { border-left: 4px solid var(--brand); }
 details.handeling { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; }
@@ -291,9 +293,14 @@ async function zaken(type) {
   type ??= stored("werkplek-zaaksoort") || "";
   if (!soorten.includes(type)) type = "";
   store("werkplek-zaaksoort", type);
-  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select><a class="knop rechts" href="#nieuw">Nieuwe zaak</a></div><div id="lijst">Laden...</div>`;
+  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select><span class="weergave" role="group" aria-label="Weergave"><button type="button" id="w-lijst">Lijst</button><button type="button" id="w-kaart">Kaart</button></span><a class="knop rechts" href="#nieuw">Nieuwe zaak</a></div><div id="lijst">Laden...</div>`;
   const el = $("lijst");
   $("soort").onchange = (e) => zaken(e.target.value);
+  const opKaart = stored("werkplek-zaken-weergave") === "kaart";
+  for (const [id, aan] of [["w-lijst", !opKaart], ["w-kaart", opKaart]]) {
+    $(id).setAttribute("aria-pressed", aan);
+    $(id).onclick = () => { store("werkplek-zaken-weergave", id === "w-kaart" ? "kaart" : "lijst"); zaken(type); };
+  }
   const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
   const gevraagd = type ? [type] : zaaksoorten;
   const antwoorden = await Promise.allSettled(gevraagd.map((t) => query(t, null, beperkt(t) ? { fields: ["status", "team"] } : {}).then((r) => r.map((z) => ({ ...z, soort: t })))));
@@ -303,10 +310,17 @@ async function zaken(type) {
   // Wat ontbreekt staat erbij: een soort die niet laadt, of een soort met meer zaken dan een pagina.
   const fouten = antwoorden.flatMap((a, i) => a.status === "rejected" ? [`${typeTitel(gevraagd[i])}: ${a.reason.message}`] : []);
   const vol = gevraagd.filter((t, i) => antwoorden[i].value?.length === 200);
+  const melding = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
+    + (vol.length ? `<p class="muted">Niet alles staat hier. Van ${esc(vol.map(typeTitel).join(", "))} ziet u 200 zaken.</p>` : "");
+  if (opKaart) {
+    const punten = lijst.flatMap((z) => { const p = locatie(z); return p ? [{ lon: p.lon, lat: p.lat, titel: `${typeTitel(z.soort)} ${z.zaaknummer || z.nummer || kort(z._meta.subject)}`, onder: [z.status, z.adres].filter((x) => typeof x === "string").join(" · "), href: "#zaak/" + encodeURIComponent(z._meta.subject) }] : []; });
+    el.innerHTML = melding + `<p class="muted">${punten.length} van ${lijst.length} zaken ${punten.length === 1 ? "heeft" : "hebben"} een locatie.</p>${punten.length ? `<div id="zakenkaart" class="kaartgroot"></div>` : ""}`;
+    if (punten.length) kaart($("zakenkaart"), (k) => k.zakenkaart($("zakenkaart"), punten, "zaken " + S.me.id + " " + type));
+    return;
+  }
   const kolommen = !type ? ["status", "team"] : beperkt(type) ? ["status", "team"] : ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
   const kop = (k) => type ? veldTitel(type, k) : k[0].toUpperCase() + k.slice(1);
-  el.innerHTML = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
-    + (vol.length ? `<p class="muted">Niet alles staat in deze lijst. Van ${esc(vol.map(typeTitel).join(", "))} ziet u 200 zaken.</p>` : "")
+  el.innerHTML = melding
     + (lijst.length ? `<table><thead><tr><th>Zaak</th>${type ? "" : "<th>Soort</th>"}${kolommen.map((k) => `<th>${esc(kop(k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
     ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td><a href="#zaak/${encodeURIComponent(z._meta.subject)}">${esc(z.zaaknummer || kort(z._meta.subject))}</a></td>${type ? "" : `<td>${esc(typeTitel(z.soort))}</td>`}${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
     : fouten.length ? "" : `<p class="muted">Geen zaken die u mag zien.</p>`);
@@ -320,15 +334,30 @@ const afspraak = (v) => /T\d\d:\d\d:00(\.0+)?Z$/.test(v) && !/T00:00:00/.test(v)
 // Wat er over de zaak bekend is. Voorop wat het profiel doorzoekbaar of verplicht noemt, lange
 // teksten en lijsten achteraan. Status, team en termijnen van de module staan al in de kop.
 function gegevens(z, type, erbij) {
-  const t = S.typen[type] || {}, eerst = [...(t.queryable || []), ...(t.schema?.required || [])];
+  const plaats = locatie(z), t = S.typen[type] || {}, eerst = [...(t.queryable || []), ...(t.schema?.required || [])];
   const plek = (k) => eerst.includes(k) ? eerst.indexOf(k) : eerst.length;
   const lang = (v) => typeof v === "object" ? !Array.isArray(v) || v.some((x) => typeof x === "object") || v.join().length > 60 : String(v).length > 60 && !/^(https?|urn):/.test(v);
-  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers"].includes(k) && !leeg(v));
+  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers", ...(plaats?.velden || [])].includes(k) && !leeg(v));
   velden.sort(([a, x], [b, y]) => lang(x) - lang(y) || plek(a) - plek(b));
   return velden.map(([k, v]) => {
     const deel = erbij.find((r) => r._meta.subject === v);
     return `<div class="${lang(v) ? "lang" : ""}"><dt>${esc(veldTitel(type, k))}</dt><dd>${deel ? `<a href="#zaak/${encodeURIComponent(v)}">${esc(typeTitel(deel._meta.type))}</a>` : waarde(v)}</dd></div>`;
-  }).join("");
+  }).join("") + (plaats ? `<div class="lang kaartblok"><dt>Locatie</dt><dd><div id="zaakkaart" class="kaartje"></div><small class="muted">${graden(plaats)}</small></dd></div>` : "");
+}
+
+// Een plek is een GeoJSON-punt, of lon en lat naast elkaar. Het profiel hoeft niets extra te zeggen.
+const isPunt = (v) => v?.type === "Point" && Array.isArray(v.coordinates) && v.coordinates.length > 1 && v.coordinates.every(Number.isFinite);
+function locatie(z) {
+  const k = Object.keys(z).find((k) => isPunt(z[k]));
+  const p = k ? { velden: [k], lon: z[k].coordinates[0], lat: z[k].coordinates[1] } : { velden: ["lon", "lat"], lon: z.lon, lat: z.lat };
+  return Number.isFinite(p.lon) && Number.isFinite(p.lat) && Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180 ? p : null;
+}
+const graden = (p) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+let kaartcode;
+// De kaart is een los bestand; alleen ophalen als er iets op te tonen is.
+async function kaart(el, doe) {
+  try { kaartcode ??= await import("/werkplek/kaart.js"); if (el.isConnected) await doe(kaartcode); }
+  catch { if (el.isConnected) el.innerHTML = `<p class="muted">De kaart laadt nu niet.</p>`; }
 }
 
 function waarde(v, kort_) {
@@ -345,6 +374,7 @@ function waarde(v, kort_) {
     return `<table><thead><tr>${kol.map((k) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${v.map((r) => `<tr>${kol.map((k) => `<td>${waarde(r[k], true)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
   if (Array.isArray(v)) return kort_ ? "..." : `<pre>${esc(JSON.stringify(v, null, 2))}</pre>`;
+  if (isPunt(v)) return graden({ lon: v.coordinates[0], lat: v.coordinates[1] });
   if (typeof v === "object") return kort_ ? "..." : `<ul class="velden">${Object.entries(v).filter(([, x]) => !leeg(x)).map(([k, x]) => `<li>${esc(leesbaar(k))}: ${waarde(x)}</li>`).join("")}</ul>`;
   return esc(v);
 }
@@ -404,6 +434,8 @@ async function zaak(subject, vanzelf) {
     </aside></div>`;
   const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
   toonTijdlijn([]);
+  const plaats = locatie(z);
+  if (plaats) kaart($("zaakkaart"), (k) => k.zaakkaart($("zaakkaart"), plaats));
   window.Werkplek?.clear();
   window.Werkplek?.zaak($("dossier"), {
     z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type) })),
