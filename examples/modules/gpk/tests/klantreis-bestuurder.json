@@ -12,7 +12,7 @@
   "stappen": [
     { "nu": "2027-04-01T09:00:00Z" },
     { "vraag": "gpk/check", "door": "anna", "data": { "zelfRijden": true, "loopt100m": "soms", "zesMaanden": true },
-      "bevat": { "uitkomst": "mogelijk", "kaart": "bestuurder", "let_op": "~Wisselt", "kosten": { "keuring": 12200, "ookBijAfwijzing": true } } },
+      "bevat": { "uitkomst": "mogelijk", "kaart": "bestuurder", "let_op": "~Wisselt", "kosten": { "keuring": 11500, "ookBijAfwijzing": true } } },
     { "vraag": "gpk/check", "door": "anna", "data": { "zelfRijden": false, "loopt100m": "nee", "zesMaanden": true, "deurTotDeur": false },
       "bevat": { "uitkomst": "geen" } },
 
@@ -29,8 +29,8 @@
       "data": { "soort": "bestuurder", "beperking": "loopbeperking", "herinnering": "sms",
         "afspraak": { "moment": "2027-04-13T13:30:00Z", "locatie": "stadhuis" } } },
 
-    { "stand": "urn:gpk:1", "door": "anna", "bevat": { "status": "betalen", "leges": 12200 } },
-    { "stand": "urn:gpk:1/betaling/leges", "door": "anna", "bevat": { "status": "open", "bedrag": 12200 } },
+    { "stand": "urn:gpk:1", "door": "anna", "bevat": { "status": "betalen", "leges": 11500 } },
+    { "stand": "urn:gpk:1/betaling/leges", "door": "anna", "bevat": { "status": "open", "bedrag": 11500 } },
     { "query": { "type": "openevents.bericht", "mine": true }, "door": "anna", "bevat": [{ "tekst": "~ook als u de kaart niet krijgt" }] },
     { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:gpk:1' AND status = 'open'" }, "door": "arts", "aantal": 0 },
     { "door": "arts", "doe": "nl.vng.gpk.aanvraag.gekeurd", "subject": "urn:gpk:1",

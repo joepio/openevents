@@ -20,7 +20,7 @@
 const P = "nl.vng.gpk.";
 const A = P + "aanvraag";
 const h = (s) => A + "." + s;
-const LEGES = 12200;        // keuring en kaart
+const LEGES = 11500;        // keuring en kaart
 const LEGES_KAART = 4250;   // alleen de kaart (hergebruikte keuring, instelling)
 const BESLIS_WEKEN = 8;
 const HERINNERING_DAGEN = 2;

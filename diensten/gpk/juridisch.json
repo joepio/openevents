@@ -247,12 +247,12 @@
         "nl.vng.gpk.aanvraag.vervallen"
       ],
       "uitleg": {
-        "inwoner": "U betaalt vooraf € 122 voor de keuring en de kaart. Dat bedrag krijgt u niet terug als u de kaart niet krijgt. Moeite met betalen? Vraag naar bijzondere bijstand.",
-        "kcc": "Vooraf betalen, demo € 122 (keuring en kaart) of € 42,50 (alleen kaart bij een geldige keuring). Niet betaald binnen 7 dagen: de aanvraag vervalt. Geen terugbetaling bij afwijzing.",
+        "inwoner": "U betaalt vooraf € 115 voor de keuring en de kaart. Dat bedrag krijgt u niet terug als u de kaart niet krijgt. Moeite met betalen? Vraag naar bijzondere bijstand.",
+        "kcc": "Vooraf betalen, demo € 115 (keuring en kaart) of € 42,50 (alleen kaart bij een geldige keuring). Niet betaald binnen 7 dagen: de aanvraag vervalt. Geen terugbetaling bij afwijzing.",
         "behandelaar": "De aanvraag komt pas binnen na betaling."
       },
       "parameters": {
-        "legesCent": 12200,
+        "legesCent": 11500,
         "legesKaartCent": 4250,
         "betaaltermijnDagen": 7
       }

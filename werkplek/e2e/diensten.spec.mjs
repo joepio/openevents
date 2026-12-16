@@ -13,7 +13,7 @@ test('een medewerker bekijkt de flow van een dienst',async({wie})=>{
 
   const blueprint=p.getByRole('grid',{name:'Service blueprint'});
   await test.step('De blueprint toont handelingen uit het profiel, de werkstap en de regels',async()=>{
-    await expect(blueprint.getByText('Keuringsuitslag doorgeven')).toBeVisible();
+    await expect(blueprint.getByText('Uitslag van de keuring doorgeven')).toBeVisible();
     await expect(blueprint.getByText('GPK-VIEROGEN').first()).toBeVisible();
   });
 
