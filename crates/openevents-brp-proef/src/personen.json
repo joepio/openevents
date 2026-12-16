@@ -1,0 +1,96 @@
+[
+  {
+    "burgerservicenummer": "000000012",
+    "naam": { "voornamen": "Jan", "voorletters": "J.", "geslachtsnaam": "Jansen", "volledigeNaam": "Jan Jansen" },
+    "geboorte": { "datum": { "type": "Datum", "datum": "1980-05-01", "langFormaat": "1 mei 1980" } },
+    "leeftijd": 46,
+    "geslacht": { "code": "M", "omschrijving": "man" },
+    "gemeenteVanInschrijving": { "code": "9999", "omschrijving": "Demodam" },
+    "verblijfplaats": {
+      "type": "Adres",
+      "functieAdres": { "code": "W", "omschrijving": "woonadres" },
+      "verblijfadres": { "officieleStraatnaam": "Kerkstraat", "huisnummer": 1, "postcode": "1234AB", "woonplaats": "Demodam" }
+    },
+    "adressering": {
+      "aanhef": "Geachte heer Jansen",
+      "aanschrijfwijze": { "naam": "J. Jansen" },
+      "gebruikInLopendeTekst": "de heer Jansen",
+      "adresregel1": "Kerkstraat 1",
+      "adresregel2": "1234 AB DEMODAM"
+    },
+    "partners": [{ "naam": { "voornamen": "Mira", "geslachtsnaam": "Jansen" } }]
+  },
+  {
+    "burgerservicenummer": "000000024",
+    "geheimhoudingPersoonsgegevens": true,
+    "naam": { "voornamen": "Els", "voorletters": "E.", "geslachtsnaam": "Bakker", "volledigeNaam": "Els Bakker" },
+    "leeftijd": 36,
+    "adressering": {
+      "aanhef": "Geachte mevrouw Bakker",
+      "aanschrijfwijze": { "naam": "E. Bakker" },
+      "gebruikInLopendeTekst": "mevrouw Bakker",
+      "adresregel1": "Kerkstraat 3",
+      "adresregel2": "1234 AB DEMODAM"
+    }
+  },
+  {
+    "burgerservicenummer": "000000036",
+    "naam": { "voornamen": "Karel", "voorletters": "K.", "voorvoegsel": "de", "geslachtsnaam": "Vries", "volledigeNaam": "Karel de Vries" },
+    "leeftijd": 81,
+    "adressering": {
+      "aanhef": "Geachte heer De Vries",
+      "aanschrijfwijze": { "naam": "K. de Vries" },
+      "gebruikInLopendeTekst": "de heer De Vries",
+      "adresregel1": "Molenweg 10 B",
+      "adresregel2": "1235 CD DEMODAM",
+      "inOnderzoek": {
+        "adresregel1": true,
+        "adresregel2": true,
+        "datumIngangOnderzoekVerblijfplaats": { "type": "Datum", "datum": "2026-11-02", "langFormaat": "2 november 2026" }
+      }
+    }
+  },
+  {
+    "burgerservicenummer": "000000048",
+    "opschortingBijhouding": {
+      "reden": { "code": "O", "omschrijving": "overlijden" },
+      "datum": { "type": "Datum", "datum": "2026-10-12", "langFormaat": "12 oktober 2026" }
+    },
+    "naam": { "voornamen": "Ria", "voorletters": "R.", "geslachtsnaam": "Visser", "volledigeNaam": "Ria Visser" },
+    "overlijden": { "datum": { "type": "Datum", "datum": "2026-10-12", "langFormaat": "12 oktober 2026" } },
+    "adressering": {
+      "aanhef": "Geachte mevrouw Visser",
+      "aanschrijfwijze": { "naam": "R. Visser" },
+      "gebruikInLopendeTekst": "mevrouw Visser",
+      "adresregel1": "Stationsplein 5",
+      "adresregel2": "1234 AC DEMODAM"
+    }
+  },
+  {
+    "burgerservicenummer": "000000061",
+    "opschortingBijhouding": { "reden": { "code": "E", "omschrijving": "emigratie" } },
+    "naam": { "voornamen": "Noor", "voorletters": "N.", "geslachtsnaam": "Smit", "volledigeNaam": "Noor Smit" },
+    "leeftijd": 29,
+    "adressering": {
+      "aanhef": "Geachte mevrouw Smit",
+      "aanschrijfwijze": { "naam": "N. Smit" },
+      "gebruikInLopendeTekst": "mevrouw Smit",
+      "adresregel1": "Beispielstrasse 4",
+      "adresregel2": "10115 Berlin",
+      "land": { "code": "6029", "omschrijving": "Duitsland" }
+    }
+  },
+  {
+    "burgerservicenummer": "000000073",
+    "naam": { "voornamen": "Tom", "voorletters": "T.", "geslachtsnaam": "Mulder", "volledigeNaam": "Tom Mulder" },
+    "leeftijd": 52,
+    "adressering": {
+      "aanhef": "Geachte heer Mulder",
+      "aanschrijfwijze": { "naam": "T. Mulder" },
+      "gebruikInLopendeTekst": "de heer Mulder",
+      "adresregel1": "Molenweg 8",
+      "adresregel2": "1235 CD DEMODAM",
+      "indicatieVastgesteldVerblijftNietOpAdres": true
+    }
+  }
+]

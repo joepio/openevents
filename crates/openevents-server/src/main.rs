@@ -140,6 +140,8 @@ async fn main() {
         notificaties,
         schemas,
         modules: openevents_server::modules::from_env(),
+        // A mistake in who may ask what stops the start; it never falls back.
+        brp: openevents_server::brp::Brp::from_env().map(|b| Arc::new(b.expect("OPENEVENTS_BRP"))),
         klantinteracties: openevents_server::klantinteracties::Upstream::from_env().map(|u| {
             tracing::info!("Klantinteracties: ertussen, Open Klant op {}", u.base);
             Arc::new(u)

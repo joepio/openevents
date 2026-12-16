@@ -40,7 +40,7 @@ pub fn routes() -> Router<AppState> {
 
 /// What a template can fill in: name, label, kind, path in the case and an example value.
 /// The server resolves the values; the renderer only receives the fields a letter uses.
-const VELDEN: [(&str, &str, &str, &str, &str); 7] = [
+const VELDEN: [(&str, &str, &str, &str, &str); 10] = [
     ("besluit", "Besluitnummer", "tekst", "/besluit", "VG-2026-1"),
     (
         "gronden",
@@ -72,6 +72,28 @@ const VELDEN: [(&str, &str, &str, &str, &str); 7] = [
     ),
     ("vandaag", "Datum van vandaag", "vandaag", "", ""),
     ("gemeente", "Naam van de gemeente", "tekst", "", ""),
+    // From the BRP, when it is connected (brp.rs). Looked up again for every version.
+    (
+        "ontvanger.naam",
+        "Naam ontvanger (BRP)",
+        "regels",
+        "/naam",
+        "J. Jansen",
+    ),
+    (
+        "ontvanger.adres",
+        "Adres ontvanger (BRP)",
+        "regels",
+        "/adres",
+        "Kerkstraat 1\n1234 AB DEMODAM",
+    ),
+    (
+        "ontvanger.aanhef",
+        "Aanhef (BRP)",
+        "tekst",
+        "/aanhef",
+        "Geachte heer Jansen",
+    ),
 ];
 /// House styles as data: the editor draws them in CSS, the renderer in PDF and DOCX.
 /// All municipalities are fictional. The first one is the plain letter.
@@ -104,7 +126,12 @@ fn gebruikte_velden(node: &Value, uit: &mut Vec<String>) {
 }
 /// Values for the fields in this text: from the case, or example values without one.
 /// A field without a value is an error that names it, never an empty spot in a letter.
-fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value> {
+fn waarden(
+    inhoud: &Value,
+    zaak: Option<&Value>,
+    stijl: &Value,
+    ontvanger: Option<&Value>,
+) -> Result<Value> {
     let mut namen = vec![];
     gebruikte_velden(inhoud, &mut namen);
     let mut uit = serde_json::Map::new();
@@ -118,6 +145,10 @@ fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value>
         let waarde = match zaak {
             _ if naam == "vandaag" => Some(Utc::now().to_rfc3339()),
             _ if naam == "gemeente" => stijl["gemeente"].as_str().map(String::from),
+            Some(_) if naam.starts_with("ontvanger.") => ontvanger
+                .and_then(|o| o.pointer(pad))
+                .and_then(Value::as_str)
+                .map(String::from),
             Some(z) => z.pointer(pad).and_then(Value::as_str).map(String::from),
             None => Some((*vb).into()),
         };
@@ -130,6 +161,36 @@ fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value>
         uit.insert(naam, json!({"soort":soort,"waarde":waarde}));
     }
     Ok(Value::Object(uit))
+}
+/// Who the letter goes to, only when the text uses it. Someone who died or does not live
+/// at the address gets no letter.
+async fn ontvanger(
+    s: &AppState,
+    h: &HeaderMap,
+    zaak: &str,
+    inhoud: &Value,
+) -> Result<Option<Value>> {
+    let mut namen = vec![];
+    gebruikte_velden(inhoud, &mut namen);
+    if !namen.iter().any(|n| n.starts_with("ontvanger.")) {
+        return Ok(None);
+    }
+    let v = crate::brp::raadpleeg(s, &writer(s, h).await?, zaak).await?;
+    aan_te_schrijven(v).map(Some)
+}
+fn aan_te_schrijven(mut v: Value) -> Result<Value> {
+    if let Some(stop) = v["signalen"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|x| x["blokkeert"] == true)
+    {
+        return Err(error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            stop["tekst"].as_str().unwrap_or_default(),
+        ));
+    }
+    Ok(v["ontvanger"].take())
 }
 fn lees_inhoud(body: &[u8]) -> Result<Value> {
     serde_json::from_slice::<Value>(body)
@@ -146,6 +207,7 @@ async fn velden(State(s): State<AppState>, h: HeaderMap) -> Result<Json<Value>> 
     medewerker(&s, &h).await?;
     let lijst: Vec<Value> = VELDEN
         .iter()
+        .filter(|v| s.brp.is_some() || !v.0.starts_with("ontvanger."))
         .map(|(naam, label, soort, pad, voorbeeld)| {
             json!({"naam":naam,"label":label,"soort":soort,"pad":pad,"voorbeeld":voorbeeld})
         })
@@ -176,7 +238,7 @@ async fn voorbeeld(
     medewerker(&s, &h).await?;
     let inhoud = lees_inhoud(&body)?;
     let stijl = huisstijl(q.huisstijl.as_deref())?;
-    let waarden = waarden(&inhoud, None, stijl)?;
+    let waarden = waarden(&inhoud, None, stijl, None)?;
     let brief = render(json!({"inhoud":inhoud,"waarden":waarden,"huisstijl":stijl})).await?;
     match q.formaat.as_str() {
         "pdf" => Ok(bijlage("application/pdf", brief.pdf)),
@@ -545,7 +607,8 @@ async fn change(
                 ("upload", _) => json!({"docx":B64.encode(body)}),
                 ("bewerk", _) => {
                     let inhoud = lees_inhoud(&body)?;
-                    json!({"waarden":waarden(&inhoud, Some(&z), stijl)?,"inhoud":inhoud})
+                    let o = ontvanger(&s, &headers, &id, &inhoud).await?;
+                    json!({"waarden":waarden(&inhoud, Some(&z), stijl, o.as_ref())?,"inhoud":inhoud})
                 }
                 (_, Some(bron)) => {
                     // Read with the rights of this caseworker; the client only names it.
@@ -566,7 +629,8 @@ async fn change(
                         titel: tekst(&t["titel"]),
                         revisie: tekst(&t["_meta"]["head"]),
                     });
-                    json!({"waarden":waarden(&t["inhoud"], Some(&z), stijl)?,"inhoud":t["inhoud"]})
+                    let o = ontvanger(&s, &headers, &id, &t["inhoud"]).await?;
+                    json!({"waarden":waarden(&t["inhoud"], Some(&z), stijl, o.as_ref())?,"inhoud":t["inhoud"]})
                 }
                 _ => {
                     json!({"besluit":z["besluit"],"datum":z["horen"]["datum"],"locatie":z["horen"]["locatie"]})
@@ -705,11 +769,11 @@ mod tests {
     #[test]
     fn velden_komen_uit_de_zaak_en_nooit_leeg() {
         let zaak = json!({"besluit":"VG-1","gronden":"geheim","horen":{"locatie":" "}});
-        let w = waarden(&tekst("besluit"), Some(&zaak), &HUISSTIJLEN[0]).unwrap();
+        let w = waarden(&tekst("besluit"), Some(&zaak), &HUISSTIJLEN[0], None).unwrap();
         // Only what the letter uses goes to the renderer.
         assert_eq!(w, json!({"besluit":{"soort":"tekst","waarde":"VG-1"}}));
         for naam in ["hoorzitting.datum", "hoorzitting.locatie", "bsn"] {
-            let fout = waarden(&tekst(naam), Some(&zaak), &HUISSTIJLEN[0]).unwrap_err();
+            let fout = waarden(&tekst(naam), Some(&zaak), &HUISSTIJLEN[0], None).unwrap_err();
             assert_eq!(fout.status(), StatusCode::UNPROCESSABLE_ENTITY);
         }
     }
@@ -717,7 +781,7 @@ mod tests {
     fn elk_veld_heeft_een_voorbeeld() {
         for (naam, ..) in VELDEN {
             assert!(
-                waarden(&tekst(naam), None, &HUISSTIJLEN[0]).is_ok(),
+                waarden(&tekst(naam), None, &HUISSTIJLEN[0], None).is_ok(),
                 "{naam}"
             );
         }
@@ -726,9 +790,24 @@ mod tests {
             &tekst("gemeente"),
             None,
             huisstijl(Some("waterdam")).unwrap(),
+            None,
         )
         .unwrap();
         assert_eq!(w["gemeente"]["waarde"], "Gemeente Waterdam");
+        // The receiver comes from the BRP, never from a field of the case with that name.
+        let o = json!({ "naam": "J. Jansen", "adres": "Kerkstraat 1\n1234 AB DEMODAM", "aanhef": null });
+        let z = json!({ "naam": "Iemand anders" });
+        let w = |naam: &str, o| waarden(&tekst(naam), Some(&z), &HUISSTIJLEN[0], o);
+        let adres = w("ontvanger.adres", Some(&o)).unwrap();
+        assert_eq!(
+            adres["ontvanger.adres"],
+            json!({ "soort": "regels", "waarde": "Kerkstraat 1\n1234 AB DEMODAM" })
+        );
+        assert!(w("ontvanger.naam", None).is_err());
+        assert!(w("ontvanger.aanhef", Some(&o)).is_err());
+        let antwoord = |blokkeert: bool| json!({ "ontvanger": o, "signalen": [{ "tekst": "x", "blokkeert": blokkeert }] });
+        assert_eq!(aan_te_schrijven(antwoord(false)).unwrap(), o);
+        assert!(aan_te_schrijven(antwoord(true)).is_err());
         assert!(lees_inhoud(b"{\"type\":\"doc\"}").is_err());
     }
 }

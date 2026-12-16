@@ -46,6 +46,7 @@ fn state() -> AppState {
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
         notificaties: vec![],
         klantinteracties: None,
+        brp: None,
         modules: Some(Arc::new(host)),
     }
 }

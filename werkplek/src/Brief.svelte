@@ -6,7 +6,8 @@
   import Huisstijlkiezer from './briefeditor/Huisstijlkiezer.svelte';
   import {bewaardeStijl,onbewaard,onbewaardeStijl,toon,uitZaak,type Huisstijl,type VeldInfo} from './briefeditor/velden';
   import type {ZaakProps} from './types';
-  let {z,me,subject,request,kanBewerken}: Pick<ZaakProps,'z'|'me'|'subject'|'request'> & {kanBewerken:boolean} = $props();
+  import type {Ontvanger} from './Brp.svelte';
+  let {z,me,subject,request,kanBewerken,ontvanger}: Pick<ZaakProps,'z'|'me'|'subject'|'request'> & {kanBewerken:boolean;ontvanger?:Ontvanger} = $props();
   type Versie={nummer:number;sha256:string;gemaakt:string;sjabloon?:{id:string;titel:string};huisstijl?:string};
   type Sjabloon={_meta:{subject:string};titel:string;team:string};
   type Verzending={versie:number;sha256:string;bevestigd:string;bewijs:string;dienst:string;bestemming:string;document:string;initiator:string};
@@ -30,7 +31,7 @@
   const bewaard=$derived(huidig ? huidig.huisstijl||'basis' : bewaardeStijl()||'basis');
   const huisstijl=$derived(huisstijlen.find(h=>h.id===(stijl||bewaard))||huisstijlen[0]);
   const gewijzigd=$derived(!!concept || (!!huidig && !!huisstijl && huisstijl.id!==bewaard));
-  const invulbaar=$derived(velden.map(v=>({naam:v.naam,label:v.label,waarde:toon(v,uitZaak(v,z,huisstijl))})));
+  const invulbaar=$derived(velden.map(v=>({naam:v.naam,label:v.label,waarde:toon(v,uitZaak(v,z,huisstijl,ontvanger))})));
   const sleutel=(v:Versie)=>me.id+' '+subject+' '+v.sha256;
   const url=$derived('/werkplek/brieven/'+encodeURIComponent(subject));
   let stop=false;

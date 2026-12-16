@@ -56,8 +56,9 @@
   function nieuw(){
     wisPdf(); fout=melding=''; revisies=[];
     const subject='urn:uuid:'+crypto.randomUUID();
-    open={subject,titel:'',inhoud:starter,sleutel:subject};
-    titel='Nieuw sjabloon'; concept=starter;
+    const inhoud=starter(velden.some(v=>v.naam==='ontvanger.naam'));
+    open={subject,titel:'',inhoud,sleutel:subject};
+    titel='Nieuw sjabloon'; concept=inhoud;
   }
   function terug(){
     if(open) onbewaard.delete(sleutel(open.subject));

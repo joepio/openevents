@@ -1,0 +1,20 @@
+[package]
+name = "openevents-brp-proef"
+description = "A fictional BRP for tests and demos, in the shape of BRP API Personen 2.7.0"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "openevents-brp-proef"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+tokio.workspace = true
+axum = "0.8"
+
+[dev-dependencies]
+jsonschema = { version = "0.26", default-features = false }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

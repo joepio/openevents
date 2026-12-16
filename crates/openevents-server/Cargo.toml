@@ -31,6 +31,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 openevents-modules = { version = "0.1.0", path = "../openevents-modules" }
 
 [dev-dependencies]
+openevents-brp-proef = { path = "../openevents-brp-proef" }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
 tempfile = "3"

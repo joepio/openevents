@@ -328,9 +328,10 @@ async function zaak(subject) {
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
   const taakHandelingen = new Set(open.map((t) => t.handeling));
   const groepen = {};
-  for (const r of erbij) if (!["openevents.taak", "openevents.wekker", "openevents.notitie"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
+  for (const r of erbij) if (!["openevents.taak", "openevents.wekker", "openevents.notitie", "openevents.raadpleging"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
   const notities = erbij.filter((r) => r._meta.type === "openevents.notitie").sort((a, b) => (a.geplaatst || "").localeCompare(b.geplaatst || ""));
   const naam = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
+  const raadplegingen = erbij.filter((r) => r._meta.type === "openevents.raadpleging").sort((a, b) => b.gestart.localeCompare(a.gestart));
   const wekkers = erbij.filter((r) => r._meta.type === "openevents.wekker" && r.status === "gepland");
   // Een handeling met meerdere commits is opgeslagen als een event per resource: een regel.
   const gezien = new Set();
@@ -343,6 +344,7 @@ async function zaak(subject) {
       ${domein ? "<details><summary>Alle zaakgegevens</summary>" : "<h2>Gegevens</h2>"}
       <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>${domein ? "</details>" : ""}
       ${Object.entries(groepen).map(([t, lijst]) => `<h2>${esc(typeTitel(t))} (${lijst.length})</h2>${lijst.map((r) => onderdeel(t, r)).join("")}`).join("")}
+      ${raadplegingen.length ? `<details><summary>Raadplegingen (${raadplegingen.length})</summary><ul>${raadplegingen.map((r) => `<li>${esc(r.bron)} · ${moment(r.gestart)}${r.medewerker ? ` · ${esc(naam(r.medewerker))}` : ""} · ${esc(r.doeltitel)} (${esc(r.uitkomst)})</li>`).join("")}</ul></details>` : ""}
       <h2>Notities <small class="muted">(intern)</small></h2>
       ${notities.map((n) => `<div class="kaart notitie"><div class="muted">${esc(naam(n.auteur))} · ${moment(n.geplaatst)}</div>${esc(n.tekst)}</div>`).join("") || `<p class="muted">Nog geen notities.</p>`}
       ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Notitie toevoegen</label><textarea id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err"></span></form>` : ""}
@@ -362,6 +364,8 @@ async function zaak(subject) {
   window.Werkplek?.zaak($("dossier"), {
     z, subject, me: S.me, volgende: eerst ? eerst.title || actieTitel(eerst.type) : "",
     brieven: S.cfg.briefproef && subject === S.cfg.briefproef,
+    // Only whether to show the button; the server decides per question.
+    brp: !!S.cfg.brp?.includes(type) && S.me.claims?.rol === "medewerker" && !!z.team && z.team === S.me.claims?.team,
     request: async (path, opts) => {
       if (!nogHier()) throw new Error("Open het dossier opnieuw.");
       const ik = S.me.id;

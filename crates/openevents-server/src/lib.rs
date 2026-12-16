@@ -7,6 +7,7 @@ pub mod auth;
 pub mod backup;
 pub mod bijlagen;
 mod brieven;
+pub mod brp;
 pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
@@ -52,6 +53,8 @@ pub struct AppState {
     pub klantinteracties: Option<Arc<klantinteracties::Upstream>>,
     /// Domain logic per zaaktype (docs/modules.md); `None` without modules.
     pub modules: Option<Arc<openevents_modules::ModuleHost>>,
+    /// Raadplegen van de BRP (docs/brp.md); `None` when not connected.
+    pub brp: Option<Arc<brp::Brp>>,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -85,6 +88,7 @@ pub fn router(state: AppState) -> Router {
         .route("/formulieren/", get(formulieren_ui))
         .route("/werkplek", get(werkplek))
         .merge(brieven::routes())
+        .merge(brp::routes())
         .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
         .route("/ui/", get(ui))
@@ -851,6 +855,6 @@ async fn ui_config(State(state): State<AppState>) -> Json<Value> {
         _ => Value::Null,
     };
     Json(
-        json!({ "briefproef": brieven::fixture(), "sjablonen": brieven::renderer(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
+        json!({ "briefproef": brieven::fixture(), "sjablonen": brieven::renderer(), "brp": state.brp.as_ref().map(|b| b.soorten()).unwrap_or_default(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
     )
 }

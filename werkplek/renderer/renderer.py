@@ -71,7 +71,7 @@ def waarde(veld):
     """Format a typed value the way a letter writes it."""
     ruw = veld["waarde"]
     require(isinstance(ruw, str) and 0 < len(ruw) <= 4000)
-    if veld["soort"] == "tekst":
+    if veld["soort"] in ("tekst", "regels"):
         return ruw
     if veld["soort"] == "datum":
         # A calendar date. Deadlines are stored as the last second of the day in UTC;
@@ -98,9 +98,13 @@ def runs(node, waarden, font):
             s = re.sub("[\u200b\u00ad\ufeff]", "", re.sub("[\t\r\n\u00a0\u202f]", " ", kind["text"]))
             require(s.isprintable())
         elif kind["type"] == "veld":
-            # A case value may hold line breaks; in a letter that is running text.
-            s = " ".join(waarde(waarden[kind["attrs"]["naam"]]).split())
-            require(s.isprintable())
+            # A case value may hold line breaks; in a letter that is running text,
+            # except for an address, which keeps its lines.
+            veld = waarden[kind["attrs"]["naam"]]
+            s = "\n".join(" ".join(r.split()) for r in waarde(veld).splitlines())
+            if veld["soort"] != "regels":
+                s = " ".join(s.split())
+            require(all(r.isprintable() for r in s.split("\n")))
         else:
             require(kind["type"] == "hardBreak")
             s = "\n"
@@ -426,7 +430,7 @@ def schrijf_pdf(inhoud, huisstijl=BASIS):
     def opmaak(blok):
         uit = []
         for s, marks in blok["runs"]:
-            stuk = "<br/>" if s == "\n" else escape(s)
+            stuk = escape(s).replace("\n", "<br/>")
             for m in marks:
                 stuk = f"<{MARKS[m]}>{stuk}</{MARKS[m]}>"
             uit.append(stuk)

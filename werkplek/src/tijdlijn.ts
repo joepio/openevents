@@ -14,6 +14,8 @@ const labels: Record<string,string> = {
   'nl.vng.openbareruimte.melding.afgehandeld':'Melding afgehandeld',
   'openevents.sjabloon.aangemaakt':'Sjabloon gemaakt',
   'openevents.sjabloon.gewijzigd':'Sjabloon bijgewerkt',
+  'openevents.raadpleging.gestart':'BRP geraadpleegd',
+  'openevents.raadpleging.afgerond':'Antwoord van de BRP ontvangen',
   'openevents.taak.opgepakt':'Taak opgepakt'
 };
 export function gebeurtenis(type:string, profileTitle?:string){

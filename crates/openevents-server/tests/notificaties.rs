@@ -139,6 +139,7 @@ fn app(register: Arc<Register>, base: &str) -> Router {
         },
         tickets: Arc::new(Tickets::default()),
         klantinteracties: None,
+        brp: None,
         modules: None,
         schemas: Arc::new(openevents_server::schemas::Schemas::new(Some(
             concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/schemas").into(),
@@ -579,6 +580,7 @@ async fn bsn_is_stored_as_a_pseudonym() {
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
         notificaties: vec![],
         klantinteracties: None,
+        brp: None,
         modules: None,
     });
     let profile: Value =
@@ -659,6 +661,7 @@ async fn two_zaakregisters_side_by_side() {
             source("Bearer og", "urn:og", &og),
         ],
         klantinteracties: None,
+        brp: None,
         modules: None,
     });
     let profile: Value =

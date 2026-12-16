@@ -1,7 +1,9 @@
 <script lang="ts">
   import {datum,type ZaakProps} from './types';
   import Brief from './Brief.svelte';
-  let {z, subject, me, volgende, request, brieven}: ZaakProps = $props();
+  import Brp,{type Ontvanger} from './Brp.svelte';
+  let ontvanger=$state.raw<Ontvanger>();
+  let {z, subject, me, volgende, request, brieven, brp}: ZaakProps = $props();
   const bezwaar = $derived(z._meta.type==='nl.vng.bezwaar.bezwaar');
   const melding = $derived(z._meta.type==='nl.vng.openbareruimte.melding');
   const kcc = $derived(me.claims?.rol==='kcc');
@@ -40,9 +42,10 @@
       <p>Alleen de status en het behandelend team. Vraag de behandelaar om inhoudelijke uitleg.</p>
     {/if}
   </section>
-  {#if uitnodiging}
-    <Brief {z} {me} {subject} {request} kanBewerken={z.horen?.status==='gepland'}/>
-  {/if}
+{/if}
+{#if brp}<Brp {subject} {request} bind:ontvanger/>{/if}
+{#if uitnodiging}
+    <Brief {ontvanger} {z} {me} {subject} {request} kanBewerken={z.horen?.status==='gepland'}/>
 {/if}
 <style>
   .focus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:1.5rem;background:#edf5fc;border-left:5px solid #154273;padding:1.25rem 1.5rem;margin:1.5rem 0;border-radius:4px;overflow-wrap:anywhere}

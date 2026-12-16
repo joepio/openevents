@@ -55,6 +55,7 @@ Nog niet: vertrouwelijkheidaanduiding in de leesregel (dat vraagt een vergelijki
 | `OPENEVENTS_ZGW_SOURCES` | meer ZGW-bronnen naast de eerste, bijvoorbeeld `og` voor een tweede zaakregister (OneGround). Elke bron heeft dezelfde variabelen met een eigen voorvoegsel: `OPENEVENTS_OG_NOTIFICATIES_AUTH`, `OPENEVENTS_OG_ZGW_CLIENT_ID`, `OPENEVENTS_OG_ZGW_SECRET`, `OPENEVENTS_OG_NOTIFICATIES_API`, `OPENEVENTS_OG_NOTIFICATIES_KANALEN`, `OPENEVENTS_OG_IMPORT_ZAKEN`. Alle bronnen gebruiken de callback `/notificaties`; de Authorization-header zegt van welke bron een notificatie komt, dus geef elke bron een eigen geheim. Zaken uit alle registers komen in één spiegel en één `mine`-overzicht. |
 | `OPENEVENTS_PSEUDONYM_KEY` | geheime sleutel: BSN's in tokens en in opgehaalde ZGW-resources worden `pseudo:`-pseudoniemen (zie [wissen.md](wissen.md)) |
 | `OPENEVENTS_PSEUDONYM_CLAIMS` | welke claims een pseudoniem krijgen, komma's, standaard `bsn` |
+| `OPENEVENTS_BRP_URL` en verder | raadplegen van de BRP bij een zaak, zie [brp.md](brp.md) |
 | `OPENEVENTS_BACKUP_DIR`, `OPENEVENTS_BACKUP_HOURS` | consistente backup elke n uur (standaard 24), laatste zeven bewaard (zie [beheer.md](beheer.md)) |
 | `OPENEVENTS_RESTORE` | backup die bij het opstarten in een lege opslag wordt geladen |
 

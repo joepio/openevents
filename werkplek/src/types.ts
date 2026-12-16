@@ -11,7 +11,7 @@ type Zaak = {
 export type ZaakProps = {
   z: Zaak; subject:string; me:Actor; volgende:string;
   request:(path:string,opts?:RequestInit)=>Promise<Response>;
-  brieven:boolean;
+  brieven:boolean; brp:boolean;
 };
 export type LijstProps = {
   lijst:Taak[]; totaal:number; me:Actor; naam:(id:string)=>string; kort:(id:string)=>string; nu:string;

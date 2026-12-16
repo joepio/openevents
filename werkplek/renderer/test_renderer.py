@@ -4,6 +4,7 @@ import json
 import unittest
 from pathlib import Path
 from docx import Document
+from reportlab import rl_config
 from renderer import lees, paragraphs, render, waarde
 
 DATA = dict(besluit="VG-2026-1", locatie="Raadzaal & hal", datum="2027-01-15T09:00:00Z")
@@ -86,6 +87,21 @@ class Editor(unittest.TestCase):
         # A deadline keeps its own date; today is the date in the Netherlands.
         self.assertEqual(waarde({"soort": "datum", "waarde": "2027-03-10T23:59:59.000Z"}), "10 maart 2027")
         self.assertEqual(waarde({"soort": "vandaag", "waarde": "2027-03-31T23:30:00Z"}), "1 april 2027")
+
+    def test_address_keeps_its_lines(self):
+        self.addCleanup(setattr, rl_config, "invariant", rl_config.invariant)
+        rl_config.invariant = 1  # no date or random id, so equal letters are equal files
+        veld = {"type": "veld", "attrs": {"naam": "a"}}
+        adres = "Kerkstraat  1\n1234 AB DEMODAM"
+        uit = render({"inhoud": {"type": "doc", "content": [alinea(veld)]}, "waarden": {"a": {"soort": "regels", "waarde": adres}}})
+        self.assertTrue(base64.b64decode(uit["pdf"]).startswith(b"%PDF-"))
+        self.assertEqual(paragraphs(base64.b64decode(uit["docx"])), ["Kerkstraat 1\n1234 AB DEMODAM"])
+        # In the PDF too: the same letter as one with a line break typed in.
+        getypt = {"type": "doc", "content": [alinea(t("Kerkstraat 1"), {"type": "hardBreak"}, t("1234 AB DEMODAM"))]}
+        self.assertEqual(uit["pdf"], render({"inhoud": getypt})["pdf"])
+        # Any other value with a line break is running text.
+        uit = render({"inhoud": {"type": "doc", "content": [alinea(veld)]}, "waarden": {"a": {"soort": "tekst", "waarde": adres}}})
+        self.assertEqual(paragraphs(base64.b64decode(uit["docx"])), ["Kerkstraat 1 1234 AB DEMODAM"])
 
     def test_house_styles(self):
         stijlen = json.loads((Path(__file__).parents[2] / "crates/openevents-server/src/huisstijlen.json").read_text())
