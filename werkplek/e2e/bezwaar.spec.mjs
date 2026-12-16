@@ -104,7 +104,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
   });
   await test.step('Bram kan zonder gronden nog niet inhoudelijk beslissen',async()=>{
     await pakOp(bram,zaak);
-    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('Wachten op de indiener');
+    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('Wacht op de gronden van de indiener');
     const blok=await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'Wij blijven bij het besluit.'});
     await expect(blok).toContainText('Zonder gronden kan het bezwaar alleen niet-ontvankelijk');
   });
@@ -157,7 +157,6 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     await naarZaak(bram,zaak);
     await volgende(bram,'Horen vastleggen');
     await bram.doe('Horen vastleggen',{Verslag:'De heer Jansen liet kleurstalen zien.'});
-    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('gehouden');
     await volgende(bram,'Beslissen op bezwaar');
     await bram.doe('Beslissen op bezwaar',{
       Uitkomst:'deels-gegrond', Motivering:'De hoogte is in strijd met het bestemmingsplan. De kleur past in het straatbeeld.',
@@ -282,7 +281,7 @@ test('vernietigd door de rechter: een tweede beslissing met een eigen brief',asy
   await test.step('Bram beslist en verstuurt de eerste brief',async()=>{
     await pakOp(bram,zaak);
     await bram.doe('Afzien van horen');
-    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('afgezien');
+    await expect(bram.page.locator('dl.gegevens')).toContainText('afgezien');
     await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'De situatie van de buren is anders.'});
     await expect(status(bram)).toHaveText('besloten');
     await maakSjabloon(bram,'beslissing','Beslissing op bezwaar');

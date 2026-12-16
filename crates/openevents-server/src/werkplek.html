@@ -35,6 +35,11 @@ tr.klik { cursor: pointer; } tr.klik:hover { background: var(--soft); }
 dl.stand { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
 dl.stand dt { color: var(--muted); } dl.stand dd { margin: 0; overflow-wrap: anywhere; }
 dl.stand pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
+.zaak { grid-template-areas: "over doen" "verloop doen"; grid-template-rows: auto 1fr; } .zaak .over { grid-area: over; } .zaak .verloop { grid-area: verloop; min-width: 0; } .zaak aside { grid-area: doen; min-width: 0; }
+@media (max-width: 900px) { .zaak { grid-template-areas: "over" "doen" "verloop"; grid-template-rows: none; gap: 0; } }
+dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px 24px; margin: 0; }
+dl.gegevens .lang { grid-column: 1 / -1; max-width: 75ch; } dl.gegevens dt { color: var(--muted); font-size: 13px; } dl.gegevens dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { padding-left: 16px; } .foto { max-width: 112px; max-height: 112px; object-fit: cover; border-radius: 4px; }
 .kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
 .kaart.taak { border-left: 4px solid var(--brand); }
 details.handeling { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; }
@@ -103,7 +108,10 @@ const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catc
 const kort = (s) => String(s || "").split(/[\/:]/).filter(Boolean).slice(-2).map((x) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(x) ? x.slice(0, 8) : x).filter((x) => x !== "uuid").join("/");
 const typeTitel = (t) => S.typen[t]?.title || t.split(".").pop();
 const actieTitel = (t) => S.acties[t]?.title || t.split(".").pop().replace(/-/g, " ");
-const veldTitel = (type, k) => S.typen[type]?.schema?.properties?.[k]?.title || k;
+const veldTitel = (type, k) => S.typen[type]?.schema?.properties?.[k]?.title || leesbaar(k);
+// Zonder titel in het profiel: aanvraagOp wordt Aanvraag op.
+const leesbaar = (k) => { const t = k.replace(/([a-z])([A-Z])/g, (_, a, b) => a + " " + b.toLowerCase()); return t[0].toUpperCase() + t.slice(1); };
+const persoon = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
 
 async function api(path, opts = {}) {
   await fresh();
@@ -305,18 +313,39 @@ async function zaken(type) {
   klikbaar();
 }
 
+const leeg = (v) => v === undefined || v === null || v === "" || (typeof v === "object" && !Object.keys(v).length);
+// Een gepland moment is op de hele minuut; wanneer iets gebeurde, heeft seconden en is hier een dag.
+const afspraak = (v) => /T\d\d:\d\d:00(\.0+)?Z$/.test(v) && !/T00:00:00/.test(v);
+
+// Wat er over de zaak bekend is. Voorop wat het profiel doorzoekbaar of verplicht noemt, lange
+// teksten en lijsten achteraan. Status, team en termijnen van de module staan al in de kop.
+function gegevens(z, type, erbij) {
+  const t = S.typen[type] || {}, eerst = [...(t.queryable || []), ...(t.schema?.required || [])];
+  const plek = (k) => eerst.includes(k) ? eerst.indexOf(k) : eerst.length;
+  const lang = (v) => typeof v === "object" ? !Array.isArray(v) || v.some((x) => typeof x === "object") || v.join().length > 60 : String(v).length > 60 && !/^(https?|urn):/.test(v);
+  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers"].includes(k) && !leeg(v));
+  velden.sort(([a, x], [b, y]) => lang(x) - lang(y) || plek(a) - plek(b));
+  return velden.map(([k, v]) => {
+    const deel = erbij.find((r) => r._meta.subject === v);
+    return `<div class="${lang(v) ? "lang" : ""}"><dt>${esc(veldTitel(type, k))}</dt><dd>${deel ? `<a href="#zaak/${encodeURIComponent(v)}">${esc(typeTitel(deel._meta.type))}</a>` : waarde(v)}</dd></div>`;
+  }).join("");
+}
+
 function waarde(v, kort_) {
   if (v === undefined || v === null || v === "") return "";
   if (typeof v === "boolean") return v ? "ja" : "nee";
-  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) return dag(v);
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) return afspraak(v) ? moment(v) : dag(v);
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) return dag(v);
+  if (typeof v === "string" && /^\/bijlagen\/[a-f0-9]{32}$/.test(v)) return `<a href="${v}" target="_blank" rel="noreferrer"><img class="foto" src="${v}" alt="Foto openen"></a>`;
   if (typeof v === "string" && /^data:image\//.test(v)) return `<img src="${v}" alt="" style="max-width:120px;border-radius:4px">`;
-  if (typeof v === "string" && /^(https?:|urn:)/.test(v)) return `<span title="${esc(v)}">${esc(kort(v))}</span>`;
+  if (typeof v === "string" && /^(https?:|urn:)/.test(v)) return `<span title="${esc(v)}">${esc(persoon(v))}</span>`;
   if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.map((x) => waarde(x, kort_)).join(", ");
   if (Array.isArray(v) && !kort_ && v.every((x) => x && typeof x === "object" && !Array.isArray(x))) {
     const kol = [...new Set(v.flatMap(Object.keys))];
     return `<table><thead><tr>${kol.map((k) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${v.map((r) => `<tr>${kol.map((k) => `<td>${waarde(r[k], true)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
-  if (typeof v === "object") return kort_ ? "..." : `<pre>${esc(JSON.stringify(v, null, 2))}</pre>`;
+  if (Array.isArray(v)) return kort_ ? "..." : `<pre>${esc(JSON.stringify(v, null, 2))}</pre>`;
+  if (typeof v === "object") return kort_ ? "..." : `<ul class="velden">${Object.entries(v).filter(([, x]) => !leeg(x)).map(([k, x]) => `<li>${esc(leesbaar(k))}: ${waarde(x)}</li>`).join("")}</ul>`;
   return esc(v);
 }
 
@@ -346,36 +375,39 @@ async function zaak(subject, vanzelf) {
   // Tijdens het ophalen kan iemand zijn gaan typen: dat nooit weggooien.
   if (vanzelf && bezig()) return meldWijziging();
   const type = z._meta.type;
-  const domein = window.Werkplek && ["nl.vng.bezwaar.bezwaar","nl.vng.openbareruimte.melding"].includes(type);
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
   const taakHandelingen = new Set(open.map((t) => t.handeling));
-  const naam = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
-  const wekkers = erbij.filter((r) => r._meta.type === "openevents.wekker" && r.status === "gepland");
+  const naam = persoon;
+  const mijn = (t) => t.voor === S.me.id || (!!t.team && t.team === S.me.claims?.team) || (!!t.team && !!(S.cfg.personas || []).find((p) => p.id === S.me.id)?.admin);
+  const formulierVan = (h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" data-type="${esc(h.type)}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
+        <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`;
+  const knoppen = handelingen.map((h, i) => [taakHandelingen.has(h.type), formulierVan(h, i)]);
+  const kies = (taak) => knoppen.filter(([t]) => t === taak).map(([, f]) => f).join("");
   $("view").innerHTML = `
     <p><a href="javascript:history.back()">Terug</a></p>
     <h1>${esc(typeTitel(type))} ${esc(z.zaaknummer || kort(subject))}</h1>
-    <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted">${esc(subject)}</span></p>
-    <div id="dossier"></div><div class="zaak"><div>
-      ${domein ? "<details><summary>Alle zaakgegevens</summary>" : "<h2>Gegevens</h2>"}
-      <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>${domein ? "</details>" : ""}
+    <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted" title="${esc(subject)}">gestart ${dag(z._meta.created)}</span></p>
+    <div id="dossier"></div><div class="zaak"><section class="over">
+      <h2>Gegevens</h2><dl class="gegevens">${gegevens(z, type, erbij)}</dl></section>
+    <section class="verloop">
       <h2>Tijdlijn</h2>
       ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Interne notitie toevoegen</label><textarea class="groeit" rows="1" id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err" role="alert"></span></form>` : ""}
       <div id="tijdlijn"></div>
-    </div><aside>
+    </section><aside>
       <h2>Te doen</h2>
-      ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
+      ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div>${esc(t.toelichting)}</div>` : ""}<div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
         <div>${t.behandelaar ? `Behandelaar: <strong class="behandelaar">${esc(naam(t.behandelaar))}</strong>` : `<span class="muted">Nog niet opgepakt</span>`}
         ${t.team && t.team === S.me.claims?.team ? (!t.behandelaar ? ` <button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? ` <button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "") : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
-      ${wekkers.length ? `<p class="muted">Termijnen: ${wekkers.map((w) => `${esc(w.naam)} ${dag(w.op)}`).join(", ")}</p>` : ""}
-      <h2>Handelingen</h2>
-      ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" data-type="${esc(h.type)}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
-        <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
+      ${kies(true)}
+      ${knoppen.some(([t]) => !t) ? `<h2>${knoppen.some(([t]) => t) ? "Andere handelingen" : "Handelingen"}</h2>${kies(false)}` : ""}
+      ${knoppen.length ? "" : `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
   const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
   toonTijdlijn([]);
   window.Werkplek?.clear();
   window.Werkplek?.zaak($("dossier"), {
-    z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type), taak: taakHandelingen.has(h.type) })),
+    z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type) })),
+    taken: open.map((t) => ({ titel: t.titel || t.naam, toelichting: t.toelichting, handeling: t.handeling, deadline: t.deadline, mijn: mijn(t), wie: t.team ? "team " + t.team : naam(t.voor), behandelaar: t.behandelaar && naam(t.behandelaar) })),
     brieven: !!S.cfg.briefproef && (S.cfg.briefproef === "*" || subject === S.cfg.briefproef),
     // Brieven staan nog niet in het register; hun verloop komt erbij als het er is.
     opBrieven: (lijst) => { if (nogHier()) toonTijdlijn(lijst); },
@@ -474,8 +506,7 @@ function tijdlijn(lijst, naam) {
   const dagVan = (t) => new Date(t).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const velden = (m) => (m.delen || []).map((d) => {
     const rij = Object.entries(d.data).filter(([k, v]) => !INTERN.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length));
-    const een = (v) => v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).filter(([, x]) => x !== null && x !== "").map(([k, x]) => `${esc(k)}: ${waarde(x, true)}`).join("<br>") : waarde(v);
-    return rij.length ? `<h4>${esc(typeTitel(d.type))}</h4><dl class="stand">${rij.map(([k, v]) => `<dt>${esc(veldTitel(d.type, k))}</dt><dd>${een(v)}</dd>`).join("")}</dl>` : "";
+    return rij.length ? `<h4>${esc(typeTitel(d.type))}</h4><dl class="stand">${rij.map(([k, v]) => `<dt>${esc(veldTitel(d.type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>` : "";
   }).join("");
   let dagNu = "", uit = "";
   for (const m of lijst) {

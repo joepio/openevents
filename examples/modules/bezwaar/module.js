@@ -27,6 +27,13 @@ const verzetWekker = wekkers.verzet;
 const annuleer = wekkers.annuleer;
 const zaakWijzig = (zaak, patch) => wijzig(zaak, patch);
 
+// De taak van het team wijst naar de handeling die nu aan de beurt is: eerst horen
+// (art. 7:2), dan beslissen. Zonder gronden wijst hij nergens naar: dan is de indiener
+// aan zet. Dit stuurt alleen de werkplek; wat mag, bepalen `verwerk` en `mogelijk`.
+const aanDeBeurt = (horen) => P + "bezwaar." +
+  ({ "te-plannen": "hoorzitting-gepland", gepland: "gehoord" }[horen.status] || "besloten");
+const taakVerder = (zaak, horen) => wijzig(taak.id(zaak, "behandelen"), { handeling: aanDeBeurt(horen) });
+
 // ---------- besluiten ----------
 // Een zaak kan meerdere besluiten hebben: de beslissing op bezwaar, een nieuw besluit
 // na herroeping, een dwangsombeschikking, een tweede beslissing na vernietiging. Elk is
@@ -98,7 +105,7 @@ function verwerk(i) {
     // De werkvoorraad van het team: een taak die naar de beslissing wijst.
     commits.push(taak.open(zaak, "behandelen", {
       titel: "Bezwaar behandelen en beslissen", team: "bezwaar",
-      handeling: P + "bezwaar.besloten", deadline: termijnEinde,
+      ...(volledig ? { handeling: aanDeBeurt({ status: "te-plannen" }) } : { toelichting: "Wacht op de gronden van de indiener" }), deadline: termijnEinde,
     }, nu));
     commits.unshift({
       resourceId: zaak, type: P + "bezwaar",
@@ -126,6 +133,7 @@ function verwerk(i) {
       zaakWijzig(zaak, { gronden: d.gronden, status: "in-behandeling", herstelTot: null }),
       annuleer(zaak, "herstel"),
       taak.klaar(zaak, "gronden", nu),
+      wijzig(taak.id(zaak, "behandelen"), { handeling: aanDeBeurt(b.horen), toelichting: null }),
     ] };
   }
 
@@ -135,18 +143,21 @@ function verwerk(i) {
     if (d.datum <= nu) return { weiger: "Een hoorzitting plan je in de toekomst." };
     if (d.datum > b.termijnEinde)
       return { weiger: `De hoorzitting valt na de beslistermijn (${leesbaar(b.termijnEinde)}). Verdaag eerst.` };
-    return { commits: [zaakWijzig(zaak, { horen: { status: "gepland", datum: d.datum, locatie: d.locatie || null } })] };
+    const horen = { status: "gepland", datum: d.datum, locatie: d.locatie || null };
+    return { commits: [zaakWijzig(zaak, { horen }), ...(b.status === "onvolledig" ? [] : [taakVerder(zaak, horen)])] };
   }
 
   if (soort === "gehoord") {
     if (b.horen.status !== "gepland") return { weiger: "Er is geen hoorzitting gepland." };
-    return { commits: [zaakWijzig(zaak, { horen: { ...b.horen, status: "gehouden", verslag: d.verslag || "" } })] };
+    const horen = { ...b.horen, status: "gehouden", verslag: d.verslag || "" };
+    return { commits: [zaakWijzig(zaak, { horen }), ...(open && b.status !== "onvolledig" ? [taakVerder(zaak, horen)] : [])] };
   }
 
   if (soort === "afgezien-van-horen") {
     if (!open) return { weiger: "Er is al beslist." };
     // Art. 7:3 onder c: de indiener ziet af. Een medewerker legt het vast namens hem.
-    return { commits: [zaakWijzig(zaak, { horen: { status: "afgezien", door: i.actor.id } })] };
+    const horen = { status: "afgezien", door: i.actor.id };
+    return { commits: [zaakWijzig(zaak, { horen }), ...(b.status === "onvolledig" ? [] : [taakVerder(zaak, horen)])] };
   }
 
   if (soort === "verdaagd") {
@@ -161,6 +172,7 @@ function verwerk(i) {
       zaakWijzig(zaak, { termijnEinde, verdaagd: true, verdagingsreden: d.reden }),
       verzetWekker(zaak, "beslistermijn-bijna", plusDagen(termijnEinde, -7)),
       verzetWekker(zaak, "beslistermijn", termijnEinde),
+      wijzig(taak.id(zaak, "behandelen"), { deadline: termijnEinde }),
     ] };
   }
 
@@ -204,6 +216,9 @@ function verwerk(i) {
         }));
       } else if (!d.geenNieuwBesluitNodig) {
         status = "nieuw-besluit-nodig";
+        commits.push(taak.open(zaak, "nieuw-besluit", {
+          titel: "Nieuw besluit nemen", team: "bezwaar", handeling: P + "bezwaar.nieuw-besluit-genomen",
+        }, nu));
       }
     }
     commits.push(zaakWijzig(zaak, {
@@ -227,6 +242,7 @@ function verwerk(i) {
         vervangt: b.besluit, opGrondVan: b.beslissingOpBezwaar, datum: nu,
       }),
       zaakWijzig(zaak, { status: "besloten", aantalBesluiten: n }),
+      taak.klaar(zaak, "nieuw-besluit", nu),
     ] };
   }
 
@@ -278,7 +294,7 @@ function verwerk(i) {
       }),
       verzetWekker(zaak, "beslistermijn-bijna", plusDagen(termijnEinde, -7)),
       verzetWekker(zaak, "beslistermijn", termijnEinde),
-      wijzig(taak.id(zaak, "behandelen"), { status: "open", deadline: termijnEinde, afgerond: null }),
+      wijzig(taak.id(zaak, "behandelen"), { status: "open", deadline: termijnEinde, afgerond: null, handeling: aanDeBeurt(b.horen) }),
     ] };
   }
 

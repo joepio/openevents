@@ -51,7 +51,7 @@ try {
     await button('Als nieuwe versie opslaan').click();
   };
   await upload(Buffer.from('ongeldig bestand'));
-  await page.getByRole('alert').waitFor();
+  await page.locator('#dossier').getByRole('alert').waitFor();
   assert.equal((await stand()).akkoord,first.sha256);
   await upload(edited);
   await page.getByText('Versie 2 · Concept',{exact:false}).waitFor();
@@ -69,7 +69,7 @@ try {
   await button('Deze PDF goedkeuren').click();
   await button('Definitieve PDF aan zaak koppelen').click();
   if (process.env.PROEF_WEIGER_OPSLAG==='1'){
-    await page.getByRole('alert').waitFor();
+    await page.locator('#dossier').getByRole('alert').waitFor();
     assert.equal((await stand()).bezig,true);
     await page.reload();
     await page.getByText(/Opslagkopie niet bevestigd/).waitFor();
@@ -91,7 +91,7 @@ try {
     await button('Bekijk gekoppelde PDF v2').waitFor();
     assert.deepEqual((await stand()).zaakdocumenten,[linked]);
     await button('Verzending simuleren').click();
-    await page.getByRole('alert').waitFor();
+    await page.locator('#dossier').getByRole('alert').waitFor();
     assert.equal((await stand()).verzending,null);
     assert.equal(await page.locator('details.bewijs').count(),0);
     await button('Verzending simuleren').click();
@@ -135,7 +135,7 @@ try {
   await page.waitForFunction(()=>S.me.id.endsWith('/ahmed'));
   await page.locator('#nav-taken').click();
   await page.locator('[data-zaak="urn:demo:mor:1"] a').click();
-  await page.getByRole('heading',{name:'Demoplein 1'}).waitFor();
+  await page.locator('dl.gegevens').getByText('Demoplein 1').waitFor();
   await shot('melding');
   await page.locator('#dossier button').first().click();
   await page.locator('details.handeling.taak[open].aangewezen').waitFor();

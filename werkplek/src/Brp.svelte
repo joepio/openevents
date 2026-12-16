@@ -43,7 +43,9 @@
 
 <style>
   section{border:1px solid #bacbd8;border-radius:4px;padding:1rem 1.5rem;margin:1.5rem 0}
-  h2{margin:0 0 .5rem;font-size:1.2rem}
+  section:not([data-vasthouden]){display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.6rem 1.25rem}
+  section:not([data-vasthouden]) :is(h2,p,.knop){margin:0}
+  h2{margin:0 0 .5rem;font-size:1.1rem}
   dl{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1.5rem;margin:.75rem 0}
   dt{color:#154273;font-weight:650}
   dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
