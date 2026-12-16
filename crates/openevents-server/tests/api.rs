@@ -5,7 +5,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::Router;
 use http_body_util::BodyExt;
-use openevents_core::kv::{KvStore, MemoryStore, RedbStore};
+use openevents_core::kv::{KvStore, MemoryStore, Op, RedbStore};
 use openevents_core::Register;
 use openevents_server::auth::{AuthConfig, Tickets};
 use openevents_server::{router, AppState};
@@ -2407,4 +2407,114 @@ async fn query_filters_on_the_subject_id() {
     )
     .await;
     assert_eq!(v["results"].as_array().unwrap().len(), 1);
+}
+
+/// Full-text search: over all types, only on what the caller may see, and gone after a purge.
+#[tokio::test]
+async fn search_finds_words_the_caller_may_see() {
+    let kv: Arc<dyn KvStore> = Arc::new(MemoryStore::new());
+    let app = app_with(kv.clone());
+    install(&app).await;
+    start_gesprek(&app).await;
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/events",
+        Some(SUZANNE),
+        Some(bijdrage(
+            "b1",
+            "urn:uuid:bijdrage-1",
+            json!("Mijn adres is Dorpsstraat 1, bij het café"),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let zoek = |wie: &'static str, tekst: &'static str| {
+        let app = app.clone();
+        async move {
+            let body = json!({ "tekst": tekst });
+            let (s, b, _) = call(&app, "POST", "/zoeken", Some(wie), Some(body)).await;
+            (s, b["results"].as_array().cloned().unwrap_or_default())
+        }
+    };
+    // Start of a word, any order, no accents; with the gesprek it belongs to.
+    let (_, r) = zoek(SUZANNE, "CAFE dorpsstr").await;
+    assert_eq!(r.len(), 1, "{r:?}");
+    assert_eq!(r[0]["subject"], "urn:uuid:bijdrage-1");
+    assert_eq!(r[0]["zaak"], G1);
+    assert!(r[0]["fragment"].as_str().unwrap().contains("Dorpsstraat 1"));
+    assert_eq!(zoek(SUZANNE, "dorpsstraat 2").await.1.len(), 0);
+    assert_eq!(
+        zoek(SUZANNE, "straat").await.1.len(),
+        0,
+        "not inside a word"
+    );
+    assert_eq!(zoek(KAREL, "dorpsstraat").await.1.len(), 0);
+    for leeg in ["", "a", "3", "%"] {
+        assert_eq!(
+            zoek(SUZANNE, leeg).await.0,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
+
+    // A hidden field gives no hit either: other inwoners do not see the omschrijving.
+    let (s, b, _) = call(
+        &app,
+        "POST",
+        "/events",
+        Some("dev:https://id.example.nl/suzanne|rol=inwoner"),
+        Some(ev(
+            "m1",
+            "nl.vng.meldingen.melding.gedaan",
+            "urn:uuid:melding-1",
+            json!({ "resourceData": {
+                "zaaknummer": "MOR-1", "categorie": "Afval", "omschrijving": "Volle container", "team": "afval",
+                "locatie": { "type": "Point", "coordinates": [5.12, 52.09] },
+                "melder": { "partij": SUZANNE_ID, "rol": "inwoner" }
+            } }),
+        )),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+    let karel = "dev:https://id.example.nl/karel|rol=inwoner";
+    assert_eq!(zoek(karel, "afval").await.1.len(), 1);
+    assert_eq!(zoek(karel, "afval container").await.1.len(), 0);
+    assert_eq!(
+        zoek(
+            "dev:https://id.example.nl/suzanne|rol=inwoner",
+            "afval container"
+        )
+        .await
+        .1
+        .len(),
+        1
+    );
+
+    let uri = format!("/subjects/{}?cascade=true", enc(G1));
+    let (s, _, _) = call(&app, "DELETE", &uri, Some(ADMIN), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(zoek(ADMIN, "dorpsstraat").await.1.len(), 0);
+    let left = kv.range(b"fts/dorps", b"fts/dorpt", 10).unwrap();
+    assert!(left.is_empty(), "no words left in the index");
+}
+
+/// A register from before the search index gets one when it opens.
+#[tokio::test]
+async fn search_index_is_built_for_what_was_there() {
+    let kv: Arc<dyn KvStore> = Arc::new(MemoryStore::new());
+    let app = app_with(kv.clone());
+    install(&app).await;
+    start_gesprek(&app).await;
+    for prefix in ["fts/", "idxdef/"] {
+        let end = openevents_core::kv::prefix_end(prefix.as_bytes());
+        let rows = kv.range(prefix.as_bytes(), &end, 10_000).unwrap();
+        let ops = rows.into_iter().map(|(k, _)| Op::Delete(k)).collect();
+        kv.apply_batch(ops).unwrap();
+    }
+    let body = || Some(json!({ "tekst": "aanvraag" }));
+    let (_, b, _) = call(&app, "POST", "/zoeken", Some(SUZANNE), body()).await;
+    assert_eq!(b["results"].as_array().unwrap().len(), 0);
+    let app = app_with(kv);
+    let (_, b, _) = call(&app, "POST", "/zoeken", Some(SUZANNE), body()).await;
+    assert_eq!(b["results"].as_array().unwrap().len(), 1, "{b}");
 }

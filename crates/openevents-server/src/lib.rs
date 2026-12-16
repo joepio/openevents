@@ -31,7 +31,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{Stream, StreamExt};
-use openevents_core::{Actor, EventFilter, QueryRequest, Register, RegisterError};
+use openevents_core::{Actor, EventFilter, QueryRequest, Register, RegisterError, SearchRequest};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::broadcast::error::RecvError;
@@ -74,6 +74,7 @@ pub fn router(state: AppState) -> Router {
         .route("/subjects/{subject}/related", get(get_related))
         .route("/subjects/{subject}/audit", get(get_audit))
         .route("/query", post(post_query))
+        .route("/zoeken", post(post_zoeken))
         .route("/retention", get(get_retention))
         .route("/profiles", get(list_profiles))
         .route("/profiles/{id}", get(get_profile).put(put_profile))
@@ -204,6 +205,7 @@ async fn index() -> Json<Value> {
         "links": {
             "events": "/events",
             "query": "/query",
+            "zoeken": "/zoeken",
             "profiles": "/profiles",
             "docs": "https://github.com/joepio/openevents/tree/main/docs"
         }
@@ -663,6 +665,33 @@ async fn get_timeline(
 /// (or the name in `as`) what the caller may do with each result now, as
 /// `GET /handelingen?subject=`. So one query gives a channel or portal everything it
 /// shows: the zaken, their berichten and the buttons.
+/// Full-text search. A POST, so that a name or address does not end up in access logs.
+async fn post_zoeken(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Option<Json<Value>>,
+) -> Response {
+    let actor = match actor(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let req: SearchRequest = match body.map(|Json(b)| serde_json::from_value(b)) {
+        Some(Ok(r)) => r,
+        _ => {
+            return problem(
+                StatusCode::BAD_REQUEST,
+                "Bad request",
+                "Body must be an object with tekst.",
+                None,
+            )
+        }
+    };
+    match state.register.search(&actor, &req) {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
 async fn post_query(
     State(state): State<AppState>,
     headers: HeaderMap,

@@ -46,7 +46,7 @@ ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { pad
 .bakken button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; cursor: pointer; } .bakken button:hover { background: var(--soft); } .bakken [aria-pressed=true] { border-color: var(--link); font-weight: 700; } .tel { color: var(--muted); font-weight: 400; font-size: 14px; }
 .filters .veld { width: auto; max-width: 100%; } .filters #f-zoek { width: 220px; } .filters #f-soort { width: 200px; }
 .stap { display: grid; grid-template-columns: minmax(0, 1fr) 120px 150px 100px; gap: 4px 16px; align-items: start; } .stap + .stap { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); } .stap .knop { margin: 0; } .stap .uitleg { display: block; font-size: 14px; }
-table.zaken td > a { font-weight: 650; } table.zaken .soort { font-size: 14px; }
+table.zaken td > a { font-weight: 650; } table.zaken .soort { font-size: 14px; } .vondst { font-size: 14px; max-width: 44ch; overflow-wrap: anywhere; }
 @media (max-width: 800px) { table.zaken thead { display: none; } table.zaken, table.zaken tbody { display: block; } table.zaken tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); padding: 8px 0; } table.zaken td { border: 0; padding: 4px; overflow-wrap: anywhere; } table.zaken td:last-child:not(:nth-child(2)) { grid-column: 2 / -1; } .stap { grid-template-columns: minmax(0, 1fr) auto; } .stap > :first-child { grid-column: 1 / -1; } }
 .weergave { display: inline-flex; } .weergave button { border: 1px solid var(--line); background: var(--bg); color: var(--link); padding: 6px 14px; cursor: pointer; } .weergave button:first-child { border-radius: 4px 0 0 4px; } .weergave button:last-child { border-radius: 0 4px 4px 0; border-left: 0; } .weergave [aria-pressed=true] { background: var(--brand); color: #fff; }
 .kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
@@ -203,6 +203,35 @@ async function haalZaken() {
   return { rijen: [...rijen.values()], ander, fouten: [taken, ...antwoorden].flatMap((a) => a.fout || []), vol };
 }
 
+// Zoeken in alles wat bij een zaak hoort (notities, berichten, besluiten...): dat doet de
+// server, over alles wat deze gebruiker mag lezen. Wat al in beeld is, filtert hier direct.
+async function zoekOveral() {
+  const zoek = F.zoek.trim(), z = S.zaken;
+  if (!z || z.ander || zoek.length < 2) return;
+  let a;
+  try { a = await post("/zoeken", { tekst: zoek, pageSize: 100 }); }
+  catch { a = { results: [], volledig: true }; } // alleen losse letters: dan blijft het filter over
+  const per = new Map(), kcc = S.me.claims?.rol === "kcc";
+  for (const r of a.results) {
+    // Het KCC ziet van deze zaken alleen de stand (zie haalZaken).
+    if (kcc && beperkt(r.zaaktype) && r.type === "openevents.taak") continue;
+    if (!per.has(r.zaak) || per.get(r.zaak).type === "openevents.taak") per.set(r.zaak, r);
+  }
+  // Ook een zaak die niet bij de eerste 200 zat.
+  const { zaak } = soorten(), bekend = new Set(z.rijen.map((r) => r.subject));
+  const extra = await Promise.all([...per.values()].filter((r) => !bekend.has(r.zaak) && zaak.includes(r.zaaktype)).map((r) =>
+    api("/subjects/" + encodeURIComponent(r.zaak)).then((d) => ({ subject: r.zaak, soort: r.zaaktype, z: d, taken: [] }), () => null)));
+  if (S.zaken !== z || F.zoek.trim() !== zoek || !$("lijst")) return; // intussen verder getypt of vernieuwd
+  for (const r of extra) if (r && !z.rijen.some((x) => x.subject === r.subject)) z.rijen.push(r);
+  z.vondst = { zoek, per, volledig: a.volledig };
+  // Wie intussen iets invult of kiest, houdt dat; de lijst volgt bij de volgende toets.
+  if (!document.querySelector("input.kies:checked")) toonZaken();
+}
+function gemarkeerd(tekst, zoek) {
+  const woorden = plat(zoek).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return tekst.split(/([\p{L}\p{N}\p{M}]+)/u).map((d, i) => i % 2 && woorden.some((w) => plat(d).startsWith(w)) ? `<mark>${esc(d)}</mark>` : esc(d)).join("");
+}
+
 async function zaken(vanzelf) {
   const { zaak, overig } = soorten();
   if (![...zaak, ...overig].includes(F.soort)) F.soort = "";
@@ -211,7 +240,7 @@ async function zaken(vanzelf) {
     $("view").innerHTML = `<div class="kopregel"><h1>Zaken</h1><span class="weergave rechts" role="group" aria-label="Weergave"><button type="button" id="w-lijst">Lijst</button><button type="button" id="w-kaart">Kaart</button></span><a class="knop" href="#nieuw">Nieuwe zaak</a></div>
       <div id="f-bak" class="bakken" role="group" aria-label="Welke zaken">${Object.entries(BAK).map(([k, l]) => `<button type="button" data-bak="${k}">${l} <span class="tel"></span></button>`).join("")}</div>
       <div class="filters">
-        <input id="f-zoek" type="search" placeholder="Zoeken" aria-label="Zoeken in zaken" value="${esc(F.zoek)}">
+        <input id="f-zoek" type="search" placeholder="Zoeken, ook in notities en berichten" aria-label="Zoeken in zaken" value="${esc(F.zoek)}">
         <select id="f-soort" class="veld" aria-label="Soort"><option value="">Alle soorten</option>${keuzes(zaak)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select>
         <select id="f-prioriteit" class="veld" aria-label="Prioriteit"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
         <select id="f-termijn" class="veld" aria-label="Deadline"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
@@ -228,7 +257,7 @@ async function zaken(vanzelf) {
       F.soort = e.target.value; bewaarFilter();
       if (ander) zaken(); else toonZaken();
     };
-    $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonZaken(); };
+    $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonZaken(); clearTimeout(S.zoekStraks); S.zoekStraks = setTimeout(zoekOveral, 250); };
     for (const b of $("f-bak").children) b.onclick = () => { F.bak = b.dataset.bak; bewaarFilter(); toonZaken(); };
     for (const k of ["lijst", "kaart"]) $("w-" + k).onclick = () => { store("werkplek-zaken-weergave", k); toonZaken(); };
     $("f-weergave").onchange = (e) => {
@@ -248,8 +277,11 @@ async function zaken(vanzelf) {
   if (!el.isConnected || sessie !== S.sessie) return; // intussen een andere pagina of persoon
   // Pas na het ophalen: een keuze die intussen is gemaakt, mag niet verdwijnen.
   if (vanzelf === true && bezig()) return meldWijziging();
+  // De vondsten blijven staan tot er nieuwe zijn, anders springt de lijst bij verversen.
+  z.vondst = S.zaken?.vondst;
   S.zaken = z;
   toonZaken();
+  zoekOveral();
 }
 
 function klikbaar() {
@@ -260,8 +292,9 @@ function toonZaken() {
   if (!S.zaken) return; // nog aan het laden
   const el = $("lijst"), { rijen, ander, fouten, vol } = S.zaken;
   const nu = new Date().toISOString(), week = new Date(Date.now() + 7 * 864e5).toISOString(), zoek = F.zoek.trim().toLowerCase();
-  const past = (r) => {
-    if (F.soort && r.soort !== F.soort) return false;
+  const vondst = !ander && S.zaken.vondst?.zoek === F.zoek.trim() ? S.zaken.vondst : null;
+  const past = (r) => (!F.soort || r.soort === F.soort) && (inBeeld(r) || !!vondst?.per.has(r.subject));
+  const inBeeld = (r) => {
     if (!zoek) return true;
     const tekst = [kort(r.subject), r.soort && typeTitel(r.soort), ...Object.values(r.z), ...r.taken.flatMap((t) => [t.titel, t.toelichting, t.team, t.module, t.behandelaar && persoon(t.behandelaar)])].filter((x) => typeof x === "string" && !/^(urn:|https?:|\d{4}-\d\d-\d\d)/.test(x)).join(" ").toLowerCase();
     // Een getal telt vanaf het begin: 3 vindt Demoplein 3, niet Demoplein 13.
@@ -290,7 +323,13 @@ function toonZaken() {
   const nieuwste = (a, b) => (b.z._meta.updated || "").localeCompare(a.z._meta.updated || "");
   const lijst = bakken[bak].sort((a, b) => (F.sort === "prioriteit" && prio(a) - prio(b)) || (F.sort !== "bijgewerkt" && eerst(a).localeCompare(eerst(b))) || nieuwste(a, b));
   const melding = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
-    + (vol.length ? `<p class="muted">Niet alles staat hier. Van ${esc(vol.map(typeTitel).join(", "))} ziet u er 200.</p>` : "");
+    + (vol.length ? `<p class="muted">Niet alles staat hier. Van ${esc(vol.map(typeTitel).join(", "))} ziet u er 200.</p>` : "")
+    + (vondst && !vondst.volledig ? `<p class="muted">Er zijn meer vondsten dan hier staan. Een extra woord maakt de lijst korter.</p>` : "");
+  // Waarom deze zaak erbij staat, als dat niet aan de rij zelf te zien is.
+  const waarom = (r) => {
+    const v = zoek && !inBeeld(r) && vondst?.per.get(r.subject);
+    return v && v.fragment ? `<div class="vondst">${esc(v.type === r.soort ? veldTitel(v.type, v.veld) : typeTitel(v.type))}: ${gemarkeerd(v.fragment, zoek)}</div>` : "";
+  };
   const gefilterd = F.zoek || F.soort || F.prioriteit || F.termijn;
   const niets = fouten.length ? "" : `<p class="muted">${bak === "alle" ? "Geen zaken die u mag zien" : { mijn: "U hebt geen open taken", team: "Uw team heeft geen open taken", vrij: "Alles is opgepakt" }[bak]}${gefilterd ? " met deze filters" : ""}.${gefilterd ? ` <button type="button" class="knop klein" id="f-wis">Filters wissen</button>` : ""}</p>`;
 
@@ -308,7 +347,7 @@ function toonZaken() {
       <span>${t.voor ? "" : !t.behandelaar && magOppakken(t) ? `<button class="knop klein" data-doe="opgepakt" data-taak="${esc(t._meta.subject)}">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven" data-taak="${esc(t._meta.subject)}">Teruggeven</button>` : ""}</span></div>`;
     el.innerHTML = melding + `<p class="muted" role="status">${lijst.length} ${ander ? "gevonden" : lijst.length === 1 ? "zaak" : "zaken"}</p><table class="zaken" aria-label="Zaken"><thead><tr>${ander ? "" : `<th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th>`}<th>${ander ? "Naam" : "Zaak"}</th>${extra.map((k) => `<th>${esc(veldTitel(F.soort, k))}</th>`).join("")}${ander ? "" : `<th>Status</th><th><div class="stap"><span>Te doen</span><span>Wie</span><span>Deadline</span><span></span></div></th>`}</tr></thead><tbody>
       ${lijst.map((r, i) => `<tr class="klik" data-zaak="${esc(r.subject)}">${ander ? "" : `<td>${r.taken.length ? `<input type="checkbox" class="kies" value="${i}" aria-label="Kies ${esc(naamVan(r.z))}">` : ""}</td>`}
-        <td><a href="#zaak/${encodeURIComponent(r.subject)}">${esc(naamVan(r.z))}</a>${F.soort || !r.soort ? "" : `<div class="muted soort">${esc(typeTitel(r.soort))}</div>`}</td>${extra.map((k) => `<td>${waarde(r.z[k], true)}</td>`).join("")}
+        <td><a href="#zaak/${encodeURIComponent(r.subject)}">${esc(naamVan(r.z))}</a>${F.soort || !r.soort ? "" : `<div class="muted soort">${esc(typeTitel(r.soort))}</div>`}${waarom(r)}</td>${extra.map((k) => `<td>${waarde(r.z[k], true)}</td>`).join("")}
         ${ander ? "" : `<td>${r.z.status ? `<span class="badge">${waarde(r.z.status, true)}</span>` : ""}</td><td>${r.taken.map(stap).join("") || (beperkt(r.soort) ? "" : `<span class="muted">Geen open taak</span>`)}</td>`}</tr>`).join("")}</tbody></table>`;
     S.getoond = lijst;
   }

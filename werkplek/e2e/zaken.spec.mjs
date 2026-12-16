@@ -106,3 +106,39 @@ test('op de zaakpagina staat alles een keer, en de handelingen zijn te doorzoeke
     await expect(p.locator('#tijdlijn pre.ruw').last()).toContainText('"nl.vng.openbareruimte.melding.gedaan"');
   });
 });
+
+test('zoeken vindt ook wat in een notitie of bericht bij de zaak staat',async({wie,api})=>{
+  await meld(api,'a','losse-tegel','Demoplein 1');
+  await meld(api,'b','graffiti','Demoplein 3');
+  const r=await api('ahmed|rol=medewerker|team=buitenruimte','/events',{specversion:'1.0',id:'n1',source:'urn:e2e',type:'openevents.notitie.geplaatst',
+    subject:'urn:e2e:b/notitie/1',data:{zaak:'urn:e2e:b',tekst:'De eigenaar van het café belde over <b>steigerhout</b>.'}});
+  expect(r.status(),await r.text()).toBe(201);
+  const ahmed=await wie('Ahmed','/werkplek'), p=ahmed.page, rijen=p.locator('tr[data-zaak]');
+  await expect(rijen).toHaveCount(2);
+  await p.getByLabel('Zoeken in zaken').fill('steiger CAFE');
+  await expect(rijen).toHaveCount(1);
+  await expect(rijen.locator('.vondst')).toHaveText('Notitie: De eigenaar van het café belde over <b>steigerhout</b>.');
+  await expect(rijen.locator('mark')).toHaveText(['café','steigerhout']);
+  await expect(p.getByLabel('Zoeken in zaken')).toBeFocused();
+  // The message to the reporter belongs to both cases.
+  await p.getByLabel('Zoeken in zaken').fill('melding ontvangen');
+  await expect(rijen).toHaveCount(2);
+  await expect(rijen.locator('.vondst').first()).toContainText('Bericht:');
+  await p.getByLabel('Zoeken in zaken').fill('steigerhout');
+  await expect(rijen).toHaveCount(1);
+  // The resident cannot read the note, so cannot find it either.
+  const z=await api('priya|rol=inwoner','/zoeken',{tekst:'steigerhout'});
+  expect((await z.json()).results).toEqual([]);
+  await rijen.getByRole('link').click();
+  await expect(p.locator('#tijdlijn')).toContainText('steigerhout');
+});
+
+test('het KCC vindt een melding niet op wat in de taak staat',async({wie,api})=>{
+  await meld(api,'a','losse-tegel','Demoplein 1');
+  const kim=await wie('Kim','/werkplek'), p=kim.page;
+  await expect(p.locator('tr[data-zaak]')).toHaveCount(1);
+  const klaar=p.waitForResponse(r=>r.url().endsWith('/zoeken'));
+  await p.getByLabel('Zoeken in zaken').fill('tegel deur');
+  await klaar;
+  await expect(p.locator('tr[data-zaak]')).toHaveCount(0);
+});

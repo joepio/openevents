@@ -193,6 +193,19 @@ pub fn for_profile(p: &Value) -> Value {
                     } } } },
                     "responses": { "200": { "description": "results, next, feedCursor" }, "422": problem("Invalid filter or field") }
                 }
+            },
+            "/zoeken": {
+                "post": {
+                    "summary": "Full-text search over every type, on the fields you may see. Each word must start a word in the same resource",
+                    "requestBody": { "required": true, "content": { "application/json": { "schema": {
+                        "type": "object", "required": ["tekst"],
+                        "properties": {
+                            "tekst": { "type": "string" },
+                            "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
+                        }
+                    } } } },
+                    "responses": { "200": { "description": "results (subject, type, zaak, zaaktype, veld, fragment, updated), volledig" }, "422": problem("No word of two characters or more") }
+                }
             }
         },
         "components": {

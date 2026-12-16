@@ -17,6 +17,7 @@ use tokio::sync::{broadcast, Mutex};
 use crate::cql2::{self, ActorContext, Expr, Refs};
 use crate::kv::{prefix_end, KvError, KvStore, Op};
 use crate::profile::{self, Action, CommitOp, CommitSpec, Profile, SubjectType};
+use crate::tekst;
 
 pub const TYPE_COMMIT: &str = "json.commit";
 pub const TYPE_TRANSACTION: &str = "json.commit.transaction";
@@ -209,6 +210,18 @@ pub struct Include {
 
 const MAX_INCLUDES: usize = 5;
 
+/// `POST /zoeken`: words anywhere in what the caller may read.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SearchRequest {
+    pub tekst: String,
+    #[serde(default)]
+    pub page_size: Option<usize>,
+}
+
+/// Resources a search looks at before it says it is not complete.
+const MAX_SEARCH: usize = 5000;
+
 // ---------- keys ----------
 
 fn seq_key(seq: u64) -> String {
@@ -241,6 +254,13 @@ fn k_idx_type(type_name: &str) -> Vec<u8> {
 fn k_idx_def(type_name: &str) -> Vec<u8> {
     format!("idxdef/{type_name}").into_bytes()
 }
+fn k_word(word: &str) -> Vec<u8> {
+    format!("fts/{word}").into_bytes()
+}
+/// Raise this when the index entries of a resource change shape: every type is then
+/// indexed again at the next start. When words themselves change, also clear `fts/`, or a
+/// purge leaves old ones behind.
+const INDEX_VERSION: u32 = 2;
 /// How a value is written in an index key: strings as JSON (quoted, escaped), numbers as
 /// f64 so `1` and `1.0` meet, booleans as is. Objects, lists and null are not indexed.
 fn idx_val(v: &Value) -> Option<String> {
@@ -252,7 +272,7 @@ fn idx_val(v: &Value) -> Option<String> {
     }
 }
 /// The index entries of a resource: one per indexed field and value (lists give one
-/// entry per item).
+/// entry per item), and one per word for `search`.
 fn index_keys(t: &SubjectType, r: &SubjectRecord) -> BTreeSet<Vec<u8>> {
     let mut out = BTreeSet::new();
     if r.deleted {
@@ -266,6 +286,12 @@ fn index_keys(t: &SubjectType, r: &SubjectRecord) -> BTreeSet<Vec<u8>> {
                 out.insert(k);
             }
         }
+    }
+    for w in tekst::word_set(&r.state) {
+        let mut k = k_word(&w);
+        k.push(b'\n');
+        k.extend_from_slice(r.subject.as_bytes());
+        out.insert(k);
     }
     out
 }
@@ -504,7 +530,7 @@ impl Register {
         };
         for (name, p) in defs {
             let t = &p.types[&name];
-            let want = serde_json::to_vec(&t.indexed).unwrap();
+            let want = serde_json::to_vec(&json!([INDEX_VERSION, t.indexed])).unwrap();
             if self.kv.get(&k_idx_def(&name))?.as_deref() == Some(&want[..]) {
                 continue;
             }
@@ -1167,6 +1193,124 @@ impl Register {
             }
         }
         Ok(json!({ "results": results, "next": null, "feedCursor": feed_cursor.to_string() }))
+    }
+
+    /// Full-text search over every type. Each word must be the start of a word in the same
+    /// resource. The index only gives candidates: a hit counts on the fields the caller may
+    /// see, so a search cannot probe what a GET would hide. `zaak` is the resource it is
+    /// part of, when the caller may read that one too.
+    pub fn search(&self, actor: &Actor, req: &SearchRequest) -> Result<Value, RegisterError> {
+        let query: Vec<String> = tekst::words(&req.tekst).take(10).collect();
+        let longest = query.iter().max_by_key(|w| w.chars().count());
+        let Some(longest) = longest.filter(|w| w.chars().count() > 1) else {
+            return invalid(
+                "Nothing to search for.",
+                vec![ip(
+                    "/tekst",
+                    "too-short",
+                    "give a word of two characters or more",
+                )],
+            );
+        };
+        let prefix = k_word(longest);
+        let end = prefix_end(&prefix);
+        let mut start = prefix;
+        let mut subjects = BTreeSet::new();
+        let mut complete = true;
+        'index: loop {
+            let rows = self.kv.range(&start, &end, 1000)?;
+            let Some((last, _)) = rows.last() else { break };
+            start = last.clone();
+            start.push(0);
+            for (k, _) in &rows {
+                let key = String::from_utf8_lossy(k);
+                let Some((_, subject)) = key.split_once('\n') else {
+                    continue;
+                };
+                if subjects.len() == MAX_SEARCH && !subjects.contains(subject) {
+                    complete = false;
+                    break 'index;
+                }
+                subjects.insert(subject.to_string());
+            }
+        }
+        let ps = self.profiles.read().unwrap();
+        let rules = self.rule_refs(None);
+        // A record this actor may read, as it may be seen.
+        let visible =
+            |subject: &str| -> Result<Option<(SubjectRecord, Value, bool)>, RegisterError> {
+                let Some(r) = self.load_record(subject)?.filter(|r| !r.deleted) else {
+                    return Ok(None);
+                };
+                let Some((p, name)) = ps.subject_type(&r.type_name) else {
+                    return Ok(None);
+                };
+                let t = &p.types[name];
+                if !readable_by(t, &r, actor, &rules) {
+                    return Ok(None);
+                }
+                let state = match visible_fields(t, &r.state, actor, &rules) {
+                    Some(show) => pick_fields(&r.state, show),
+                    None => r.state.clone(),
+                };
+                // A bericht may go without a zaak; when it has one, it belongs there.
+                let part_of = t.part_of || t.references.iter().any(|f| f == "zaak");
+                Ok(Some((r, state, part_of)))
+            };
+        let mut hits = Vec::new();
+        for subject in &subjects {
+            let Some((r, state, mut part)) = visible(subject)? else {
+                continue;
+            };
+            let words = tekst::word_set(&state);
+            let found = query.iter().all(|q| {
+                words
+                    .range::<str, _>((
+                        std::ops::Bound::Included(q.as_str()),
+                        std::ops::Bound::Unbounded,
+                    ))
+                    .next()
+                    .is_some_and(|w| w.starts_with(q))
+            });
+            if !found {
+                continue;
+            }
+            // Up to the resource this belongs to: a bijdrage in a gesprek in a zaak.
+            let mut top = (r.clone(), state.clone());
+            for _ in 0..3 {
+                if !part {
+                    break;
+                }
+                let parent = {
+                    let (p, name) = ps.subject_type(&top.0.type_name).expect("seen above");
+                    let refs = &p.types[name].references;
+                    refs.iter()
+                        .filter(|f| *f == "zaak")
+                        .chain(refs.iter())
+                        .find_map(|f| top.1.get(f).and_then(Value::as_str).map(String::from))
+                };
+                match parent.map(|s| visible(&s)).transpose()?.flatten() {
+                    Some((r, s, p)) => {
+                        top = (r, s);
+                        part = p;
+                    }
+                    None => break,
+                }
+            }
+            let (field, text) = tekst::fragment(&state, &query, 60).unwrap_or_default();
+            let updated = r.representation_with(Some(&[]))["_meta"]["updated"].clone();
+            hits.push(
+                json!({ "subject": subject, "type": r.type_name, "zaak": top.0.subject,
+                "zaaktype": top.0.type_name, "veld": field, "fragment": text, "updated": updated }),
+            );
+        }
+        hits.sort_by(|a, b| b["updated"].as_str().cmp(&a["updated"].as_str()));
+        let page = req.page_size.unwrap_or(50).clamp(1, MAX_PAGE);
+        if hits.len() > page {
+            complete = false;
+            hits.truncate(page);
+        }
+        Ok(json!({ "results": hits, "volledig": complete }))
     }
 
     fn query_type(&self, actor: &Actor, req: &QueryRequest) -> Result<Value, RegisterError> {

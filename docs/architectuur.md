@@ -113,7 +113,7 @@ Alles wat een beslissing of neveneffect is (een automatisch antwoord, automatisc
 | `src/commits.rs`: JSON Commit, idempotentie, `previousCommit`, subject-binding | vrijwel direct over te nemen |
 | SSE met snapshot plus deltas (`get_or_stream_events`) | over te nemen, met `Last-Event-ID` en het token uit de URL |
 | `resource_aggregates`, `resource_heads` | wordt `state` en `head` |
-| Tantivy voor zoeken | optioneel, alleen voor vrije tekst; filters en paden gaan via eigen indexen |
+| Tantivy voor zoeken | niet nodig voor vrije tekst: `POST /zoeken` heeft een eigen woordindex in de KV-store; filters en paden gaan via eigen indexen. Pas als rangschikking of typefouten nodig zijn |
 | `involved`-autorisatie, herkenning van issues aan velden | vervangen door lees- en schrijfregels in het profiel |
 | Rust-types als schema's | vervangen door profielen tijdens runtime |
 | e-mail, push, frontend | worden aparte consumers; ZaakChat wordt de eerste app op OpenEvents |
