@@ -27,7 +27,10 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/werkplek/app.js", get(bundle))
         .route("/werkplek/kaart.js", get(|| kaart("kaart.js")))
-        .route("/werkplek/kaart-worker.js", get(|| kaart("kaart-worker.js")))
+        .route(
+            "/werkplek/kaart-worker.js",
+            get(|| kaart("kaart-worker.js")),
+        )
         .route("/werkplek/status/{subject}", get(status))
         .route(
             "/werkplek/brieven/{subject}",
