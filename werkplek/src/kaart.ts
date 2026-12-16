@@ -38,7 +38,7 @@ const locale={
   'CooperativeGesturesHandler.MobileHelpText':'Gebruik twee vingers om de kaart te verschuiven',
 };
 
-type Staand={sleutel:string;vlak:HTMLElement;kaart?:Kaart;punten?:ZaakPunt[]};
+type Staand={sleutel:string;vlak:HTMLElement;kaart?:Kaart;punten?:ZaakPunt[];filter?:string;venster?:Popup};
 let staand:Staand|undefined;
 /** Frees the map; a browser allows only a few at a time. */
 export function weg(){ staand?.kaart?.remove(); staand?.vlak.remove(); staand=undefined; }
@@ -81,18 +81,24 @@ export async function zaakkaart(doel:HTMLElement,punt:Punt){
 const data=(punten:ZaakPunt[])=>({type:'FeatureCollection' as const,features:punten.map((p,i)=>({type:'Feature' as const,
   geometry:{type:'Point' as const,coordinates:[p.lon,p.lat]},properties:{i}}))});
 
-/** Every case with a place. Cases close together are one button with a number. */
-export async function zakenkaart(doel:HTMLElement,punten:ZaakPunt[],sleutel:string){
+function pas(kaart:Kaart,punten:ZaakPunt[]){
+  const lon=punten.map(p=>p.lon), lat=punten.map(p=>p.lat);
+  if(punten.length) kaart.fitBounds([[Math.min(...lon),Math.min(...lat)],[Math.max(...lon),Math.max(...lat)]],{padding:60,maxZoom:15,animate:false});
+}
+/** Every case with a place. Cases close together are one button with a number. Another filter
+ * moves the same map to what is left; a refresh leaves it where the reader put it. */
+export async function zakenkaart(doel:HTMLElement,punten:ZaakPunt[],sleutel:string,filter:string){
   if(hergebruik(doel,sleutel)){
-    staand!.punten=punten;
-    staand!.kaart?.getSource<GeoJSONSource>('zaken')?.setData(data(punten));
+    const s=staand!, anders=s.filter!==filter;
+    s.punten=punten; s.filter=filter;
+    s.kaart?.getSource<GeoJSONSource>('zaken')?.setData(data(punten));
+    if(anders&&s.kaart){ s.venster?.remove(); pas(s.kaart,punten); }
     return;
   }
   const kaart=await maak(doel,sleutel,{lon:5.3,lat:52.15},6.5,false);
   if(!kaart||!staand) return;
-  const dit=staand; dit.punten??=punten;
-  const lon=punten.map(p=>p.lon), lat=punten.map(p=>p.lat);
-  if(punten.length) kaart.fitBounds([[Math.min(...lon),Math.min(...lat)],[Math.max(...lon),Math.max(...lat)]],{padding:60,maxZoom:15,animate:false});
+  const dit=staand; dit.punten??=punten; dit.filter??=filter;
+  pas(kaart,dit.punten);
   const toon=(plek:[number,number],wat:ZaakPunt[],meer=0)=>{
     const div=document.createElement('div');
     for(const z of wat){
@@ -100,7 +106,8 @@ export async function zakenkaart(doel:HTMLElement,punten:ZaakPunt[],sleutel:stri
       a.href=z.href; a.textContent=z.titel; p.append(a,document.createElement('br'),z.onder); div.append(p);
     }
     if(meer>0) div.append(`En nog ${meer}. Gebruik de lijst om alles te zien.`);
-    new Popup({maxWidth:'300px',offset:14}).setLngLat(plek).setDOMContent(div).addTo(kaart);
+    dit.venster?.remove();
+    dit.venster=new Popup({maxWidth:'300px',offset:14}).setLngLat(plek).setDOMContent(div).addTo(kaart);
   };
   let spelden=new Map<string,Marker>();
   const teken=()=>{
@@ -111,7 +118,7 @@ export async function zakenkaart(doel:HTMLElement,punten:ZaakPunt[],sleutel:stri
       if(f.geometry.type!=='Point') continue;
       const p=f.properties, plek=f.geometry.coordinates as [number,number], zaak=dit.punten![p.i as number];
       if(!p.cluster&&!zaak) continue;
-      const id=p.cluster?`c${p.cluster_id}-${p.point_count}`:zaak!.href+zaak!.onder;
+      const id=p.cluster?`c${p.cluster_id}-${p.point_count}-${plek}`:zaak!.href+zaak!.onder;
       if(nu.has(id)) continue;
       let m=spelden.get(id);
       if(!m){

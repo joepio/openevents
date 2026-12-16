@@ -1,8 +1,4 @@
 export type Actor = {id:string; claims?: {rol?:string; team?:string}};
-export type Taak = {
-  _meta:{subject:string}; zaak:string; titel?:string; naam?:string; module?:string;
-  toelichting?:string; behandelaar?:string; team?:string; deadline?:string; prioriteit?:string;
-};
 type Zaak = {_meta:{type:string}; status?:string; team?:string; horen?:{status:string;datum?:string;locatie?:string}; besluit?:string; gronden?:string};
 /** An open task in a case. `mijn`: for me or my team. */
 export type OpenTaak = {titel:string; toelichting?:string; handeling?:string; deadline?:string; mijn:boolean; wie:string; behandelaar?:string};
@@ -12,9 +8,6 @@ export type ZaakProps = {
   z: Zaak; subject:string; me:Actor; handelingen:{type:string; title:string}[]; taken:OpenTaak[]; opBrieven?:(lijst:BriefInfo[])=>void;
   request:(path:string,opts?:RequestInit)=>Promise<Response>;
   brieven:boolean; brp:boolean;
-};
-export type LijstProps = {
-  lijst:Taak[]; totaal:number; me:Actor; naam:(id:string)=>string; kort:(id:string)=>string; nu:string;
 };
 export type SjabloonProps = {
   me:Actor; request:ZaakProps['request']; naam:(id:string)=>string;

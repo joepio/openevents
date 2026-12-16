@@ -8,8 +8,8 @@ van de hoorzitting. Dat bericht is niet de hier gemaakte brief en vormt geen ver
 
 ## Eén Werkplek, verschillende taken
 
-Open `/werkplek`. De Rust-server serveert de Vite-bundel op dezelfde origin. De gedeelde
-werkvoorraad en de kop van een dossier zijn Svelte-componenten. Authenticatie, de live
+Open `/werkplek`. De Rust-server serveert de Vite-bundel op dezelfde origin. De kop van
+een dossier is een Svelte-component. Authenticatie, de live
 stroom, filters, bulkacties, generieke profielvelden en -formulieren blijven in de
 bestaande client. Zonder bundel werkt de generieke client nog steeds. De JavaScript-modules
 in Wasm en de profielen blijven beslissen over taken en handelingen. Er is geen tweede

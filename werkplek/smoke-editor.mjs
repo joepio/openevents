@@ -89,16 +89,17 @@ try {
   await page.locator('#nav-zaken').click();
   await page.getByRole('heading',{name:'Zaken'}).waitFor();
   // The case list starts with every kind of case, and can still be narrowed to one.
+  await page.getByRole('button',{name:/^Alle zaken/}).click();
   await page.locator('#lijst tbody tr').first().waitFor();
-  assert.equal(await page.locator('#soort').inputValue(),'');
-  const soorten=()=>page.locator('#lijst tbody tr td:nth-child(2)').allInnerTexts().then(t=>new Set(t).size);
+  assert.equal(await page.locator('#f-soort').inputValue(),'');
+  const soorten=()=>page.locator('#lijst tbody tr .soort').allInnerTexts().then(t=>new Set(t).size);
   assert.ok(await soorten()>1);
   assert.equal(await page.locator('#lijst tbody').getByText('Adres (BAG)').count(),0);
-  await page.selectOption('#soort','nl.vng.bezwaar.bezwaar');
-  await page.locator('#lijst th',{hasText:'Soort'}).waitFor({state:'detached'});
+  await page.selectOption('#f-soort','nl.vng.bezwaar.bezwaar');
+  await page.locator('#lijst .soort').first().waitFor({state:'detached'});
   await page.locator('#lijst tbody tr').first().waitFor();
-  await page.selectOption('#soort','');
-  await page.locator('#lijst th',{hasText:'Soort'}).waitFor();
+  await page.selectOption('#f-soort','');
+  await page.locator('#lijst .soort').first().waitFor();
   await page.goBack();
   await page.locator('.ProseMirror').getByText('naast de bibliotheek').waitFor();
   assert.ok(await page.getByRole('radio',{name:'Oud-Vestingen'}).isChecked());

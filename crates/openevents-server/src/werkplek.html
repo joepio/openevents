@@ -41,6 +41,13 @@ dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min
 dl.gegevens .lang { grid-column: 1 / -1; max-width: 75ch; } dl.gegevens dt { color: var(--muted); font-size: 13px; } dl.gegevens dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { padding-left: 16px; } .foto { max-width: 112px; max-height: 112px; object-fit: cover; border-radius: 4px; }
 .kaartje { height: 260px; } .kaartgroot { height: max(380px, calc(100vh - 260px)); } dl.gegevens .kaartblok { max-width: none; white-space: normal; }
+.kopregel { display: flex; align-items: center; gap: 12px; } .kopregel .weergave { margin-top: 8px; } .kopregel .knop { margin-top: 8px; }
+.bakken { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--line); margin-top: 8px; } .bakken[hidden] { display: none; }
+.bakken button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; cursor: pointer; } .bakken button:hover { background: var(--soft); } .bakken [aria-pressed=true] { border-color: var(--link); font-weight: 700; } .tel { color: var(--muted); font-weight: 400; font-size: 14px; }
+.filters .veld { width: auto; max-width: 100%; } .filters #f-zoek { width: 220px; } .filters #f-soort { width: 200px; }
+.stap { display: grid; grid-template-columns: minmax(0, 1fr) 120px 150px 100px; gap: 4px 16px; align-items: start; } .stap + .stap { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); } .stap .knop { margin: 0; } .stap .uitleg { display: block; font-size: 14px; }
+table.zaken td > a { font-weight: 650; } table.zaken .soort { font-size: 14px; }
+@media (max-width: 800px) { table.zaken thead { display: none; } table.zaken, table.zaken tbody { display: block; } table.zaken tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); padding: 8px 0; } table.zaken td { border: 0; padding: 4px; overflow-wrap: anywhere; } table.zaken td:last-child:not(:nth-child(2)) { grid-column: 2 / -1; } .stap { grid-template-columns: minmax(0, 1fr) auto; } .stap > :first-child { grid-column: 1 / -1; } }
 .weergave { display: inline-flex; } .weergave button { border: 1px solid var(--line); background: var(--bg); color: var(--link); padding: 6px 14px; cursor: pointer; } .weergave button:first-child { border-radius: 4px 0 0 4px; } .weergave button:last-child { border-radius: 0 4px 4px 0; border-left: 0; } .weergave [aria-pressed=true] { background: var(--brand); color: #fff; }
 .kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
 .kaart.taak { border-left: 4px solid var(--brand); }
@@ -83,7 +90,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 <body>
 <header><div class="bar">
   <a class="brand" href="#">OpenEvents</a>
-  <nav><a href="#" id="nav-taken">Werkvoorraad</a><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a></nav>
+  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a></nav>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
@@ -92,7 +99,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 // Eén werkplek voor alle modules. Er staat hier geen regel domeincode in: welke zaken er
 // zijn, wat erin staat, welke handelingen nu kunnen en welke velden die vragen, komt uit
 // de profielen en de modules van OpenEvents:
-//   POST /query (openevents.taak)        de werkvoorraad van mij en mijn team
+//   POST /query                          de zaken, en de open taken erin
 //   GET  /modules, /profiles/{id}        welke domeinen er zijn, titels, invoerschema's
 //   GET  /subjects/{s}, /related, /audit de zaak, wat erbij hoort en wat er gebeurde
 //   GET  /handelingen?subject=|profile=  wat ik nu kan doen of starten
@@ -138,130 +145,213 @@ async function laadProfielen() {
   }));
 }
 
-// ---------- werkvoorraad ----------
-// Filters, sorteren en opgeslagen weergaven zitten in de browser; oppakken, toewijzen,
-// teruggeven en prioriteit zijn handelingen van het basisprofiel, dus voor elke module.
-// Bulk: kies taken, en dan een handeling die op al hun zaken (of taken) kan.
+// ---------- zaken ----------
+// Eén lijst: een rij per zaak, met de open taken erin. Mijn werk, mijn team en nog niet
+// opgepakt zijn keuzes uit die lijst, en de kaart toont dezelfde keuze. Filters en bewaarde
+// weergaven zitten in de browser; oppakken, toewijzen, teruggeven en prioriteit zijn
+// handelingen van het basisprofiel, dus voor elke module.
 
 const T = "openevents.taak.";
 const PRIO = { hoog: 0, normaal: 1, laag: 2 };
-const standaard = { bak: "team", zoek: "", module: "", prioriteit: "", termijn: "", sort: "deadline" };
+const BAK = { mijn: "Mijn werk", team: "Mijn team", vrij: "Nog niet opgepakt", alle: "Alle zaken" };
+// Zonder eigen keuze: de eerste van mijn werk, mijn team en alle zaken waar iets in staat.
+const standaard = { bak: "", soort: "", zoek: "", prioriteit: "", termijn: "", sort: "deadline" };
 let F = { ...standaard, ...(stored("werkplek-filter") || {}) };
 const weergaven = () => stored("werkplek-weergaven") || {};
-
-async function taken() {
-  const team = S.me.claims?.team;
-  const naam = (id) => (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
-  $("view").innerHTML = `<h1>Werkvoorraad</h1>
-    <div class="filters">
-      <select id="f-bak" class="veld" style="width:auto">
-        <option value="mijn">Mijn taken</option><option value="team">${esc(team ? "Team " + team : "Mijn team")}</option><option value="vrij">Nog niet opgepakt</option><option value="alle">Alles wat ik zie</option></select>
-      <input id="f-zoek" type="text" placeholder="Zoeken" style="width:200px" value="${esc(F.zoek)}">
-      <select id="f-module" class="veld" style="width:auto"><option value="">Alle modules</option>${S.modules.map((m) => `<option>${esc(m.id)}</option>`).join("")}</select>
-      <select id="f-prioriteit" class="veld" style="width:auto"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
-      <select id="f-termijn" class="veld" style="width:auto"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
-      <select id="f-sort" class="veld" style="width:auto"><option value="deadline">Op deadline</option><option value="prioriteit">Op prioriteit</option><option value="aangemaakt">Nieuwste eerst</option></select>
-      <select id="f-weergave" class="veld" style="width:auto"><option value="">Weergaven...</option>${Object.keys(weergaven()).map((n) => `<option>${esc(n)}</option>`).join("")}<option value="+">Deze bewaren...</option></select>
-    </div>
-    <div id="bulk" class="kaart" hidden></div>
-    <div id="lijst">Laden...</div>`;
-  for (const [k, label] of Object.entries({bak:"Werkvoorraad", zoek:"Taken zoeken", module:"Module", prioriteit:"Prioriteit", termijn:"Termijn", sort:"Sorteren", weergave:"Opgeslagen weergave"})) $("f-"+k).setAttribute("aria-label", label);
-  for (const k of ["bak", "module", "prioriteit", "termijn", "sort"]) { $("f-" + k).value = F[k]; $("f-" + k).onchange = (e) => { F[k] = e.target.value; bewaarFilter(); toonTaken(); }; }
-  $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonTaken(); };
-  $("f-weergave").onchange = (e) => {
-    const v = e.target.value;
-    if (v === "+") {
-      e.target.insertAdjacentHTML("afterend", `<input id="f-naam" type="text" placeholder="Naam van de weergave" style="width:180px"> <button class="knop klein" id="f-bewaar">Bewaren</button>`);
-      $("f-bewaar").onclick = () => { const n = $("f-naam").value.trim(); if (n) store("werkplek-weergaven", { ...weergaven(), [n]: F }); taken(); };
-      return;
-    }
-    if (v) { F = { ...standaard, ...weergaven()[v] }; bewaarFilter(); }
-    taken();
-  };
-  S.taken = await query("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] });
-  S.naam = naam;
-  toonTaken();
-}
 const bewaarFilter = () => store("werkplek-filter", F);
+const magOppakken = (t) => S.me.admin || (!!t.team && t.team === S.me.claims?.team);
+const taakIn = {
+  mijn: (t) => t.behandelaar === S.me.id,
+  team: (t) => !t.voor && (t.behandelaar === S.me.id || (!!t.team && t.team === S.me.claims?.team)),
+  vrij: (t) => !t.voor && !t.behandelaar && magOppakken(t),
+  alle: () => true,
+};
+const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
+const naamVan = (z) => z.zaaknummer || z.nummer || kort(z._meta.subject);
+function soorten() {
+  const alle = Object.entries(S.profielen).filter(([id]) => id !== "openevents.basis").flatMap(([, p]) => Object.entries(p.types || {}).filter(([, t]) => !t.partOf && !(t.schema?.properties?.zaak)).map(([n]) => n));
+  // Een zaak heeft een status. Een adres, voertuig of gebied niet: dat blijft wel apart te kiezen.
+  const zaak = alle.filter((t) => S.typen[t]?.schema?.properties?.status);
+  return { zaak, overig: alle.filter((t) => !zaak.includes(t)) };
+}
+
+async function haalZaken() {
+  const { zaak, overig } = soorten(), ander = overig.includes(F.soort), gevraagd = ander ? [F.soort] : zaak;
+  const haal = (t, filter, extra) => query(t, filter, extra).then((r) => ({ r }), (e) => ({ r: [], fout: `${typeTitel(t)}: ${e.message}` }));
+  const [taken, ...antwoorden] = await Promise.all([
+    ander ? { r: [] } : haal("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] }),
+    ...gevraagd.map((t) => haal(t, null, beperkt(t) ? { fields: ["status", "team"] } : {})),
+  ]);
+  const rijen = new Map();
+  antwoorden.forEach((a, i) => a.r.forEach((z) => rijen.set(z._meta.subject, { subject: z._meta.subject, soort: gevraagd[i], z, taken: [] })));
+  for (const t of taken.r) {
+    // Het KCC ziet van deze zaken alleen de stand: de taak noemt het adres of de klacht.
+    if (S.me.claims?.rol === "kcc" && (!rijen.has(t.zaak) || beperkt(rijen.get(t.zaak).soort))) continue;
+    // Een taak telt altijd mee, ook als de zaak zelf niet in het antwoord zat.
+    if (!rijen.has(t.zaak)) rijen.set(t.zaak, { subject: t.zaak, soort: "", z: { _meta: { subject: t.zaak } }, taken: [] });
+    rijen.get(t.zaak).taken.push(t);
+  }
+  const vol = [...(taken.r.length === 200 ? ["openevents.taak"] : []), ...gevraagd.filter((t, i) => antwoorden[i].r.length === 200)];
+  return { rijen: [...rijen.values()], ander, fouten: [taken, ...antwoorden].flatMap((a) => a.fout || []), vol };
+}
+
+async function zaken(vanzelf) {
+  const { zaak, overig } = soorten();
+  if (![...zaak, ...overig].includes(F.soort)) F.soort = "";
+  if (!vanzelf || !$("f-bak")) {
+    const keuzes = (l) => l.map((t) => `<option value="${esc(t)}">${esc(typeTitel(t))}</option>`).join("");
+    $("view").innerHTML = `<div class="kopregel"><h1>Zaken</h1><span class="weergave rechts" role="group" aria-label="Weergave"><button type="button" id="w-lijst">Lijst</button><button type="button" id="w-kaart">Kaart</button></span><a class="knop" href="#nieuw">Nieuwe zaak</a></div>
+      <div id="f-bak" class="bakken" role="group" aria-label="Welke zaken">${Object.entries(BAK).map(([k, l]) => `<button type="button" data-bak="${k}">${l} <span class="tel"></span></button>`).join("")}</div>
+      <div class="filters">
+        <input id="f-zoek" type="search" placeholder="Zoeken" aria-label="Zoeken in zaken" value="${esc(F.zoek)}">
+        <select id="f-soort" class="veld" aria-label="Soort"><option value="">Alle soorten</option>${keuzes(zaak)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select>
+        <select id="f-prioriteit" class="veld" aria-label="Prioriteit"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
+        <select id="f-termijn" class="veld" aria-label="Deadline"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
+        <select id="f-sort" class="veld" aria-label="Sorteren"><option value="deadline">Op deadline</option><option value="prioriteit">Op prioriteit</option><option value="bijgewerkt">Laatst bijgewerkt</option></select>
+        <select id="f-weergave" class="veld" aria-label="Bewaarde weergave"><option value="">Weergaven...</option>${Object.keys(weergaven()).map((n) => `<option>${esc(n)}</option>`).join("")}<option value="+">Deze bewaren...</option></select>
+      </div>
+      <div id="bulk" class="kaart" hidden></div>
+      <div id="lijst">Laden...</div>`;
+    if (!["deadline", "prioriteit", "bijgewerkt"].includes(F.sort)) F.sort = "deadline";
+    for (const k of ["prioriteit", "termijn", "sort"]) { $("f-" + k).value = F[k]; $("f-" + k).onchange = (e) => { F[k] = e.target.value; bewaarFilter(); toonZaken(); }; }
+    $("f-soort").value = F.soort;
+    $("f-soort").onchange = (e) => {
+      const ander = [F.soort, e.target.value].some((t) => overig.includes(t));
+      F.soort = e.target.value; bewaarFilter();
+      if (ander) zaken(); else toonZaken();
+    };
+    $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonZaken(); };
+    for (const b of $("f-bak").children) b.onclick = () => { F.bak = b.dataset.bak; bewaarFilter(); toonZaken(); };
+    for (const k of ["lijst", "kaart"]) $("w-" + k).onclick = () => { store("werkplek-zaken-weergave", k); toonZaken(); };
+    $("f-weergave").onchange = (e) => {
+      const v = e.target.value;
+      if (v === "+") {
+        $("f-naam")?.parentElement.remove();
+        e.target.insertAdjacentHTML("afterend", `<span><input id="f-naam" type="text" placeholder="Naam van de weergave" aria-label="Naam van de weergave" style="width:180px"> <button class="knop klein" id="f-bewaar">Bewaren</button></span>`);
+        $("f-bewaar").onclick = () => { const n = $("f-naam").value.trim(); if (n) store("werkplek-weergaven", { ...weergaven(), [n]: { ...F, bak: S.bak } }); zaken(); };
+        return;
+      }
+      if (v) { F = { ...standaard, ...weergaven()[v] }; bewaarFilter(); }
+      zaken();
+    };
+    S.zaken = S.beginBak = null;
+  }
+  const el = $("lijst"), sessie = S.sessie, z = await haalZaken();
+  if (!el.isConnected || sessie !== S.sessie) return; // intussen een andere pagina of persoon
+  // Pas na het ophalen: een keuze die intussen is gemaakt, mag niet verdwijnen.
+  if (vanzelf === true && bezig()) return meldWijziging();
+  S.zaken = z;
+  toonZaken();
+}
 
 function klikbaar() {
-  for (const tr of document.querySelectorAll("tr[data-zaak]")) tr.onclick = () => (location.hash = "zaak/" + encodeURIComponent(tr.dataset.zaak));
+  for (const tr of document.querySelectorAll("tr[data-zaak]")) tr.onclick = (e) => { if (!e.target.closest("a, button, input")) location.hash = "zaak/" + encodeURIComponent(tr.dataset.zaak); };
 }
 
-function toonTaken() {
-  const nu = new Date().toISOString(), week = new Date(Date.now() + 7 * 864e5).toISOString();
-  const z = F.zoek.toLowerCase();
-  let lijst = S.taken.filter((t) =>
-    (F.bak !== "mijn" || t.behandelaar === S.me.id) &&
-    (F.bak !== "team" || t.team === S.me.claims?.team || t.behandelaar === S.me.id) &&
-    (F.bak !== "vrij" || !t.behandelaar) &&
-    (!F.module || t.module === F.module) &&
-    (!F.prioriteit || (t.prioriteit || "normaal") === F.prioriteit) &&
-    (F.termijn !== "laat" || (t.deadline && t.deadline < nu)) &&
-    (F.termijn !== "week" || (t.deadline && t.deadline < week)) &&
-    (!z || [t.titel, t.toelichting, t.zaak, t.team].some((x) => String(x || "").toLowerCase().includes(z))));
-  const op = { deadline: (a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"),
-    prioriteit: (a, b) => PRIO[a.prioriteit || "normaal"] - PRIO[b.prioriteit || "normaal"] || (a.deadline || "9").localeCompare(b.deadline || "9"),
-    aangemaakt: (a, b) => (b.aangemaakt || b._meta.created || "").localeCompare(a.aangemaakt || a._meta.created || "") }[F.sort];
-  lijst.sort(op);
-  if (window.Werkplek) {
-    Werkplek.taken($("lijst"), { lijst, totaal: S.taken.length, me: S.me, naam:S.naam, kort, nu });
-  } else $("lijst").innerHTML = lijst.length ? `<p class="muted">${lijst.length} van ${S.taken.length} open taken</p><table><thead><tr><th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th><th>Taak</th><th>Zaak</th><th>Module</th><th>Behandelaar</th><th>Prio</th><th>Deadline</th><th></th></tr></thead><tbody>
-    ${lijst.map((t) => `<tr class="klik" data-zaak="${esc(t.zaak)}" data-taak="${esc(t._meta.subject)}">
-      <td><input type="checkbox" class="kies" aria-label="Kiezen"></td>
-      <td><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div class="muted">${esc(t.toelichting)}</div>` : ""}</td>
-      <td>${esc(kort(t.zaak))}</td><td>${esc(t.module || "")}</td>
-      <td>${t.behandelaar ? esc(t.behandelaar === S.me.id ? "ik" : S.naam(t.behandelaar)) : `<span class="muted">${esc(t.team || "")}</span>`}</td>
-      <td>${t.prioriteit && t.prioriteit !== "normaal" ? `<span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}</td>
-      <td>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${dag(t.deadline)}</span>` : ""}</td>
-      <td>${!t.behandelaar ? `<button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : ""}</td></tr>`).join("")}</tbody></table>`
-    : `<p class="muted">Geen taken${S.taken.length ? " met deze filters" : ""}.</p>`;
-  klikbaar();
-  for (const b of document.querySelectorAll("[data-doe]")) b.onclick = async (e) => {
-    e.stopPropagation();
-    try { await doe(T + b.dataset.doe, b.closest("tr").dataset.taak, {}); await taken(); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
+function toonZaken() {
+  if (!S.zaken) return; // nog aan het laden
+  const el = $("lijst"), { rijen, ander, fouten, vol } = S.zaken;
+  const nu = new Date().toISOString(), week = new Date(Date.now() + 7 * 864e5).toISOString(), zoek = F.zoek.trim().toLowerCase();
+  const past = (r) => {
+    if (F.soort && r.soort !== F.soort) return false;
+    if (!zoek) return true;
+    const tekst = [kort(r.subject), r.soort && typeTitel(r.soort), ...Object.values(r.z), ...r.taken.flatMap((t) => [t.titel, t.toelichting, t.team, t.module, t.behandelaar && persoon(t.behandelaar)])].filter((x) => typeof x === "string" && !/^(urn:|https?:|\d{4}-\d\d-\d\d)/.test(x)).join(" ").toLowerCase();
+    // Een getal telt vanaf het begin: 3 vindt Demoplein 3, niet Demoplein 13.
+    return zoek.split(/\s+/).every((w) => /^\d+$/.test(w) ? new RegExp("(^|\\D)0*" + w).test(tekst) : tekst.includes(w));
   };
-  for (const c of document.querySelectorAll("input.kies")) { c.onclick = (e) => e.stopPropagation(); c.onchange = bulk; }
-  if ($("alles")) $("alles").onchange = (e) => { for (const c of document.querySelectorAll("input.kies")) c.checked = e.target.checked; bulk(); };
+  const opTaak = (t) => (!F.prioriteit || (t.prioriteit || "normaal") === F.prioriteit) && (!F.termijn || (t.deadline && t.deadline < (F.termijn === "laat" ? nu : week)));
+  // Dezelfde filters voor elke keuze, zodat het aantal op de knop klopt met de lijst.
+  const inBak = (bak) => rijen.filter(past).map((r) => ({ ...r, taken: r.taken.filter((t) => taakIn[bak](t) && opTaak(t)).sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9")) }))
+    .filter((r) => r.taken.length || (bak === "alle" && !F.prioriteit && !F.termijn));
+  const bakken = Object.fromEntries(Object.keys(BAK).map((b) => [b, inBak(b)]));
+  // Het begin wordt een keer gekozen: wie een taak oppakt, springt niet naar een andere lijst.
+  S.beginBak ??= ["mijn", "team"].find((b) => rijen.some((r) => r.taken.some(taakIn[b]))) || "alle";
+  const bak = S.bak = ander ? "alle" : BAK[F.bak] ? F.bak : S.beginBak;
+  for (const b of $("f-bak").children) {
+    b.setAttribute("aria-pressed", b.dataset.bak === bak);
+    b.hidden = b.dataset.bak === "team" && !S.me.claims?.team;
+    b.querySelector(".tel").textContent = bakken[b.dataset.bak].length;
+  }
+  for (const id of ["f-bak", "f-prioriteit", "f-termijn", "f-sort"]) $(id).hidden = ander;
+  const opKaart = stored("werkplek-zaken-weergave") === "kaart";
+  $("w-lijst").setAttribute("aria-pressed", !opKaart); $("w-kaart").setAttribute("aria-pressed", opKaart);
+  $("f-sort").disabled = opKaart;
+  $("bulk").hidden = true;
+
+  const eerst = (r) => r.taken[0]?.deadline || "9", prio = (r) => Math.min(3, ...r.taken.map((t) => PRIO[t.prioriteit || "normaal"]));
+  const nieuwste = (a, b) => (b.z._meta.updated || "").localeCompare(a.z._meta.updated || "");
+  const lijst = bakken[bak].sort((a, b) => (F.sort === "prioriteit" && prio(a) - prio(b)) || (F.sort !== "bijgewerkt" && eerst(a).localeCompare(eerst(b))) || nieuwste(a, b));
+  const melding = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
+    + (vol.length ? `<p class="muted">Niet alles staat hier. Van ${esc(vol.map(typeTitel).join(", "))} ziet u er 200.</p>` : "");
+  const gefilterd = F.zoek || F.soort || F.prioriteit || F.termijn;
+  const niets = fouten.length ? "" : `<p class="muted">${bak === "alle" ? "Geen zaken die u mag zien" : { mijn: "U hebt geen open taken", team: "Uw team heeft geen open taken", vrij: "Alles is opgepakt" }[bak]}${gefilterd ? " met deze filters" : ""}.${gefilterd ? ` <button type="button" class="knop klein" id="f-wis">Filters wissen</button>` : ""}</p>`;
+
+  if (opKaart) {
+    const punten = lijst.flatMap((r) => { const p = locatie(r.z); return p ? [{ lon: p.lon, lat: p.lat, titel: `${typeTitel(r.soort)} ${naamVan(r.z)}`, onder: [r.z.status, r.z.adres].filter((x) => typeof x === "string").join(" · "), href: "#zaak/" + encodeURIComponent(r.subject) }] : []; });
+    el.innerHTML = melding + (lijst.length ? `<p class="muted" role="status">${punten.length} van ${lijst.length} zaken ${punten.length === 1 ? "heeft" : "hebben"} een locatie.</p>` : niets) + (punten.length ? `<div id="zakenkaart" class="kaartgroot"></div>` : "");
+    if (punten.length) kaart($("zakenkaart"), (k) => k.zakenkaart($("zakenkaart"), punten, "zaken " + S.me.id, JSON.stringify([bak, F])));
+  } else if (!lijst.length) el.innerHTML = melding + niets;
+  else {
+    // Bij één soort ook de velden die het profiel doorzoekbaar noemt.
+    const extra = F.soort && !beperkt(F.soort) ? (S.typen[F.soort]?.queryable || []).filter((k) => !["status", "team", "behandelaar", "deadline"].includes(k)).slice(0, ander ? 5 : 2) : [];
+    const stap = (t) => `<div class="stap"><span><strong>${esc(t.titel || t.naam)}</strong>${t.prioriteit && t.prioriteit !== "normaal" ? ` <span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}${t.toelichting ? `<span class="muted uitleg">${esc(t.toelichting)}</span>` : ""}</span>
+      <span class="wie">${esc(t.behandelaar ? persoon(t.behandelaar) : t.voor ? persoon(t.voor) : t.team || "")}</span>
+      <span>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${t.deadline < nu ? "Te laat · " : ""}${dag(t.deadline)}</span>` : ""}</span>
+      <span>${t.voor ? "" : !t.behandelaar && magOppakken(t) ? `<button class="knop klein" data-doe="opgepakt" data-taak="${esc(t._meta.subject)}">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven" data-taak="${esc(t._meta.subject)}">Teruggeven</button>` : ""}</span></div>`;
+    el.innerHTML = melding + `<p class="muted" role="status">${lijst.length} ${ander ? "gevonden" : lijst.length === 1 ? "zaak" : "zaken"}</p><table class="zaken" aria-label="Zaken"><thead><tr>${ander ? "" : `<th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th>`}<th>${ander ? "Naam" : "Zaak"}</th>${extra.map((k) => `<th>${esc(veldTitel(F.soort, k))}</th>`).join("")}${ander ? "" : `<th>Status</th><th><div class="stap"><span>Te doen</span><span>Wie</span><span>Deadline</span><span></span></div></th>`}</tr></thead><tbody>
+      ${lijst.map((r, i) => `<tr class="klik" data-zaak="${esc(r.subject)}">${ander ? "" : `<td>${r.taken.length ? `<input type="checkbox" class="kies" value="${i}" aria-label="Kies ${esc(naamVan(r.z))}">` : ""}</td>`}
+        <td><a href="#zaak/${encodeURIComponent(r.subject)}">${esc(naamVan(r.z))}</a>${F.soort || !r.soort ? "" : `<div class="muted soort">${esc(typeTitel(r.soort))}</div>`}</td>${extra.map((k) => `<td>${waarde(r.z[k], true)}</td>`).join("")}
+        ${ander ? "" : `<td>${r.z.status ? `<span class="badge">${waarde(r.z.status, true)}</span>` : ""}</td><td>${r.taken.map(stap).join("") || (beperkt(r.soort) ? "" : `<span class="muted">Geen open taak</span>`)}</td>`}</tr>`).join("")}</tbody></table>`;
+    S.getoond = lijst;
+  }
+  klikbaar();
+  if ($("f-wis")) $("f-wis").onclick = () => { F = { ...standaard, bak: F.bak, sort: F.sort }; bewaarFilter(); zaken(); };
+  for (const b of el.querySelectorAll("[data-doe]")) b.onclick = async () => {
+    b.disabled = true;
+    try { await doe(T + b.dataset.doe, b.dataset.taak, {}); await zaken("na handeling"); }
+    catch (err) { b.disabled = false; b.insertAdjacentHTML("afterend", ` <span class="err" role="alert">${esc(err.message)}</span>`); }
+  };
+  for (const c of el.querySelectorAll("input.kies")) c.onchange = bulk;
+  if ($("alles")) $("alles").onchange = (e) => { for (const c of el.querySelectorAll("input.kies")) c.checked = e.target.checked; bulk(); };
 }
 
 const doe = (type, subject, data) => post("/events", { specversion: "1.0", id: crypto.randomUUID(), source: "urn:openevents:werkplek", type, subject, data });
 const handelingenOp = async (subject) => (S.hcache ||= {})[subject] ||= (await api("/handelingen?subject=" + encodeURIComponent(subject))).handelingen;
 
-// Wat kan op alle gekozen taken? Handelingen op de taak (oppakken, toewijzen...) en op
-// hun zaken (doorsturen, afhandelen...): alleen wat bij elk ervan mag.
+// Wat kan op alle gekozen zaken? Handelingen op de taken die in beeld zijn (oppakken,
+// toewijzen...) en op de zaken zelf (doorsturen, afhandelen...): alleen wat bij elk mag.
 async function bulk() {
   S.hcache = {};
-  const rijen = [...document.querySelectorAll("tr[data-taak]")].filter((r) => r.querySelector("input.kies").checked);
-  const vak = $("bulk");
+  const rijen = [...document.querySelectorAll("input.kies:checked")].map((c) => S.getoond[c.value]);
+  const vak = $("bulk"), keer = S.bulk = {};
   if (!rijen.length) { vak.hidden = true; return; }
+  const op = { taak: rijen.flatMap((r) => r.taken.filter((t) => !t.voor).map((t) => t._meta.subject)), zaak: rijen.map((r) => r.subject) };
   vak.hidden = false;
   vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Even kijken wat op allemaal kan...</p>`;
-  const opTaak = await Promise.all(rijen.map((r) => handelingenOp(r.dataset.taak)));
-  const opZaak = await Promise.all(rijen.map((r) => handelingenOp(r.dataset.zaak)));
-  const gemeen = (lijsten) => lijsten.reduce((acc, l) => acc.filter((h) => l.some((x) => x.type === h.type)));
+  const [opTaak, opZaak] = await Promise.all([op.taak, op.zaak].map((l) => Promise.all(l.map((s) => handelingenOp(s).catch(() => [])))));
+  if (S.bulk !== keer || !vak.isConnected) return; // intussen iets anders gekozen
+  const gemeen = (lijsten) => lijsten.length ? lijsten.reduce((acc, l) => acc.filter((h) => l.some((x) => x.type === h.type))) : [];
   const kandidaten = [
     ...gemeen(opTaak).filter((h) => h.type.startsWith(T)).map((h) => ({ ...h, op: "taak" })),
     ...gemeen(opZaak).filter((h) => !h.type.startsWith("openevents.")).map((h) => ({ ...h, op: "zaak" })),
   ];
   if (!kandidaten.length) { vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Er is geen handeling die op allemaal kan.</p>`; return; }
   vak.innerHTML = `<strong>${rijen.length} gekozen</strong>
-    <select id="b-h" class="veld">${kandidaten.map((h, i) => `<option value="${i}">${esc(h.title || actieTitel(h.type))}${h.op === "zaak" ? " (op de zaak)" : ""}</option>`).join("")}</select>
+    <select id="b-h" class="veld">${kandidaten.map((h, i) => `<option value="${i}">${esc(h.title || actieTitel(h.type))}${h.op === "taak" ? " (taak)" : ""}</option>`).join("")}</select>
     <form id="b-form"></form><div id="b-uit"></div>`;
   const toon = () => {
     const h = kandidaten[$("b-h").value];
-    $("b-form").innerHTML = `${formulier(h.input, "b")}<button class="knop">Op alle ${rijen.length} doen</button>`;
+    $("b-form").innerHTML = `${formulier(h.input, "b")}<button class="knop">${op[h.op].length === 1 ? "Doen" : `Op alle ${op[h.op].length} ${h.op === "taak" ? "taken" : "zaken"} doen`}</button>`;
     teamKeuze($("b-form"));
     $("b-form").onsubmit = async (e) => {
       e.preventDefault();
       const data = lees($("b-form"), h.input), uit = [];
-      for (const r of rijen) {
-        const subject = h.op === "taak" ? r.dataset.taak : r.dataset.zaak;
+      for (const subject of op[h.op]) {
         try { await doe(h.type, subject, data); uit.push(`<li>${esc(kort(subject))}: gedaan</li>`); }
         catch (err) { uit.push(`<li class="err">${esc(kort(subject))}: ${esc(err.message)}</li>`); }
       }
       $("b-uit").innerHTML = `<ul>${uit.join("")}</ul><button class="knop klein" id="b-klaar">Lijst vernieuwen</button>`;
-      $("b-klaar").onclick = taken;
+      $("b-klaar").onclick = () => zaken();
     };
   };
   $("b-h").onchange = toon;
@@ -281,51 +371,7 @@ function teamKeuze(el) {
   f.replaceWith(sel);
 }
 
-// ---------- zaken per soort ----------
-
-async function zaken(type) {
-  const soorten = Object.entries(S.profielen).filter(([id]) => id !== "openevents.basis").flatMap(([, p]) => Object.entries(p.types || {}).filter(([, t]) => !t.partOf && !(t.schema?.properties?.zaak)).map(([n]) => n));
-  // Een zaak heeft een status. Een adres, voertuig of gebied niet: dat blijft wel apart te kiezen.
-  const zaaksoorten = soorten.filter((s) => S.typen[s]?.schema?.properties?.status);
-  const overig = soorten.filter((s) => !zaaksoorten.includes(s));
-  const keuzes = (l) => l.map((s) => `<option value="${esc(s)}" ${s === type ? "selected" : ""}>${esc(typeTitel(s))}</option>`).join("");
-  // Zonder keuze: alle zaken samen. Die lijst heeft alleen kolommen die elke zaak kan hebben.
-  type ??= stored("werkplek-zaaksoort") || "";
-  if (!soorten.includes(type)) type = "";
-  store("werkplek-zaaksoort", type);
-  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select><span class="weergave" role="group" aria-label="Weergave"><button type="button" id="w-lijst">Lijst</button><button type="button" id="w-kaart">Kaart</button></span><a class="knop rechts" href="#nieuw">Nieuwe zaak</a></div><div id="lijst">Laden...</div>`;
-  const el = $("lijst");
-  $("soort").onchange = (e) => zaken(e.target.value);
-  const opKaart = stored("werkplek-zaken-weergave") === "kaart";
-  for (const [id, aan] of [["w-lijst", !opKaart], ["w-kaart", opKaart]]) {
-    $(id).setAttribute("aria-pressed", aan);
-    $(id).onclick = () => { store("werkplek-zaken-weergave", id === "w-kaart" ? "kaart" : "lijst"); zaken(type); };
-  }
-  const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
-  const gevraagd = type ? [type] : zaaksoorten;
-  const antwoorden = await Promise.allSettled(gevraagd.map((t) => query(t, null, beperkt(t) ? { fields: ["status", "team"] } : {}).then((r) => r.map((z) => ({ ...z, soort: t })))));
-  if (!el.isConnected) return; // intussen een andere soort of pagina gekozen
-  const lijst = antwoorden.flatMap((a) => a.value || []);
-  lijst.sort((a, b) => (b._meta.updated || "").localeCompare(a._meta.updated || ""));
-  // Wat ontbreekt staat erbij: een soort die niet laadt, of een soort met meer zaken dan een pagina.
-  const fouten = antwoorden.flatMap((a, i) => a.status === "rejected" ? [`${typeTitel(gevraagd[i])}: ${a.reason.message}`] : []);
-  const vol = gevraagd.filter((t, i) => antwoorden[i].value?.length === 200);
-  const melding = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
-    + (vol.length ? `<p class="muted">Niet alles staat hier. Van ${esc(vol.map(typeTitel).join(", "))} ziet u 200 zaken.</p>` : "");
-  if (opKaart) {
-    const punten = lijst.flatMap((z) => { const p = locatie(z); return p ? [{ lon: p.lon, lat: p.lat, titel: `${typeTitel(z.soort)} ${z.zaaknummer || z.nummer || kort(z._meta.subject)}`, onder: [z.status, z.adres].filter((x) => typeof x === "string").join(" · "), href: "#zaak/" + encodeURIComponent(z._meta.subject) }] : []; });
-    el.innerHTML = melding + `<p class="muted">${punten.length} van ${lijst.length} zaken ${punten.length === 1 ? "heeft" : "hebben"} een locatie.</p>${punten.length ? `<div id="zakenkaart" class="kaartgroot"></div>` : ""}`;
-    if (punten.length) kaart($("zakenkaart"), (k) => k.zakenkaart($("zakenkaart"), punten, "zaken " + S.me.id + " " + type));
-    return;
-  }
-  const kolommen = !type ? ["status", "team"] : beperkt(type) ? ["status", "team"] : ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
-  const kop = (k) => type ? veldTitel(type, k) : k[0].toUpperCase() + k.slice(1);
-  el.innerHTML = melding
-    + (lijst.length ? `<table><thead><tr><th>Zaak</th>${type ? "" : "<th>Soort</th>"}${kolommen.map((k) => `<th>${esc(kop(k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
-    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td><a href="#zaak/${encodeURIComponent(z._meta.subject)}">${esc(z.zaaknummer || kort(z._meta.subject))}</a></td>${type ? "" : `<td>${esc(typeTitel(z.soort))}</td>`}${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
-    : fouten.length ? "" : `<p class="muted">Geen zaken die u mag zien.</p>`);
-  klikbaar();
-}
+// ---------- een zaak ----------
 
 const leeg = (v) => v === undefined || v === null || v === "" || (typeof v === "object" && !Object.keys(v).length);
 // Een gepland moment is op de hele minuut; wanneer iets gebeurde, heeft seconden en is hier een dag.
@@ -707,18 +753,18 @@ async function render(vanzelf) {
   if (!S.token) return;
   const h = decodeURIComponent(location.hash.slice(1));
   // Een zaak die vanzelf ververst, blijft staan tot de nieuwe stand er is.
-  vanzelf = vanzelf === true && h.startsWith("zaak/") && S.me.claims?.rol !== "kcc";
+  const lijst = !h || h === "zaken";
+  vanzelf = vanzelf === true && (lijst || (h.startsWith("zaak/") && S.me.claims?.rol !== "kcc"));
   if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
-  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
+  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
-    else if (h === "zaken") await zaken();
     else if (h === "nieuw") await nieuw();
     else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
     else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);
-    else await taken();
+    else await zaken(vanzelf);
   } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 addEventListener("hashchange", render);
@@ -786,7 +832,7 @@ function veranderd(e) {
   const h = decodeURIComponent(location.hash.slice(1));
   const raakt = (s) => [e.subject, e.transactionsubject, e.data?.resourceData?.zaak, ...(e.data?.commits || []).flatMap((c) => [c.resourceId, c.resourceData?.zaak])].some((x) => x && (x === s || String(x).startsWith(s + "/")));
   if (h.startsWith("zaak/") && !raakt(h.slice(5))) return;
-  if (/^nieuw(\/|$)/.test(h) || h === "zaken" || h === "sjablonen") return;
+  if (/^nieuw(\/|$)/.test(h) || h === "sjablonen") return;
   clearTimeout(ververs);
   ververs = setTimeout(() => {
     if (!bezig()) return render(true);

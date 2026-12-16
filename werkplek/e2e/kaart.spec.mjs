@@ -42,6 +42,9 @@ test('zaken met een locatie staan op de kaart, en een zaak toont zijn plek',asyn
     expect(await kaart.evaluate(e=>e.isConnected)).toBe(true);
     await p.getByRole('link',{name:'Terug',exact:true}).click();
     await expect(p.locator('#zakenkaart canvas')).toBeVisible();
+    await p.getByLabel('Zoeken in zaken').fill('dorpsweg');
+    await expect(p.getByText('1 van 1 zaken heeft een locatie.')).toBeVisible();
+    await expect(p.locator('#zakenkaart .speld')).toHaveCount(1);
   });
   await test.step('PDOK hoort niet welke zaak het is',async()=>{
     expect(naarPdok.length).toBeGreaterThan(0);

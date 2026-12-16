@@ -21,7 +21,7 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 try {
   await page.goto(base+'/werkplek');
   await select('bram');
-  await page.getByRole('table',{name:'Werkvoorraad'}).waitFor();
+  await page.getByRole('table',{name:'Zaken'}).waitFor();
   await shot('werkvoorraad');
   await page.locator('[data-zaak="urn:demo:bezwaar:1"] a').click();
   await button('Uitnodiging hoorzitting bekijken').click();
@@ -128,12 +128,14 @@ try {
   assert.equal(await button('Bekijk brief').count(),0);
   await shot('status');
   await page.locator('#nav-zaken').click();
-  await page.selectOption('#soort','nl.vng.bezwaar.bezwaar');
+  await page.selectOption('#f-soort','nl.vng.bezwaar.bezwaar');
   await page.locator('[data-zaak="urn:demo:bezwaar:1"]').waitFor();
   assert.doesNotMatch(await page.locator('#lijst').innerText(),/dakkapel|Raadzaal|VG-2026-1/);
   await select('ahmed');
   await page.waitForFunction(()=>S.me.id.endsWith('/ahmed'));
-  await page.locator('#nav-taken').click();
+  await page.locator('#nav-zaken').click();
+  // A filter stays until someone changes it.
+  await page.selectOption('#f-soort','');
   await page.locator('[data-zaak="urn:demo:mor:1"] a').click();
   await page.locator('dl.gegevens').getByText('Demoplein 1').waitFor();
   await shot('melding');
