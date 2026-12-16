@@ -44,12 +44,18 @@ details.handeling form { padding: 8px 12px 12px; }
 details.handeling.taak > summary::after { content: " (taak)"; color: var(--brand); font-weight: 400; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
 label small { font-weight: 400; color: var(--muted); }
-input[type=text], input[type=number], input[type=date], input[type=datetime-local], textarea, select.veld { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
-textarea { min-height: 60px; }
+input[type=text], input[type=search], input[type=number], input[type=date], input[type=datetime-local], textarea, select.veld { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+textarea { min-height: 60px; } textarea.groeit { min-height: 0; field-sizing: content; } /* een regel, en groeit met de tekst mee */
 fieldset { border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; padding: 4px 10px 10px; }
 legend { font-size: 13px; color: var(--muted); }
 .knop { background: var(--brand); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; cursor: pointer; margin-top: 10px; }
 .knop.klein { background: none; color: var(--link); border: 1px solid var(--line); padding: 2px 8px; margin: 4px 0 0; font-size: 13px; }
+a.knop { text-decoration: none; display: inline-block; margin-top: 0; } .rechts { margin-left: auto; } .annuleer { margin-left: 12px; }
+.smal { max-width: 640px; } #n-zoek { max-width: 640px; padding: 10px 12px; } h1:focus { outline: none; }
+ul.starten { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+ul.starten a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 0 24px; padding: 12px 10px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+ul.starten a:hover { background: var(--soft); } ul.starten strong { color: var(--link); } ul.starten .uitleg { grid-column: 1; font-size: 14px; max-width: 70ch; }
+@media (max-width: 700px) { ul.starten a { grid-template-columns: 1fr; } }
 ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
@@ -265,7 +271,7 @@ async function zaken(type) {
   type ??= stored("werkplek-zaaksoort") || "";
   if (!soorten.includes(type)) type = "";
   store("werkplek-zaaksoort", type);
-  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select></div><div id="lijst">Laden...</div>`;
+  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select><a class="knop rechts" href="#nieuw">Nieuwe zaak</a></div><div id="lijst">Laden...</div>`;
   const el = $("lijst");
   $("soort").onchange = (e) => zaken(e.target.value);
   const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
@@ -397,15 +403,50 @@ function onderdeel(type, r) {
 
 // ---------- iets nieuws starten ----------
 
-async function nieuw() {
-  $("view").innerHTML = `<h1>Nieuw</h1><p class="muted">Wat u kunt starten, per domein.</p><div id="lijst">Laden...</div>`;
+// Wat u mag starten, staat in de profielen: elke module noemt zijn handelingen, en de regels
+// daarin bepalen wie ze ziet. Een handeling zonder invoerschema heeft geen formulier.
+async function teStarten() {
   const per = await Promise.all(Object.keys(S.profielen).filter((id) => id !== "openevents.basis").map(async (p) => [p, (await api("/handelingen?profile=" + encodeURIComponent(p))).handelingen]));
-  const alles = per.flatMap(([p, l]) => l.map((h) => ({ ...h, profiel: p })));
-  $("lijst").innerHTML = alles.length ? alles.map((h, i) => `<details class="handeling"><summary>${esc(h.title || actieTitel(h.type))} <span class="muted">(${esc(S.profielen[h.profiel]?.title || h.profiel)})</span></summary>
-    <form data-i="${i}">${formulier(h.input, "n" + i)}<button class="knop">Starten</button> <span class="err"></span></form></details>`).join("")
-    : `<p class="muted">U kunt niets starten.</p>`;
+  return per.flatMap(([p, l]) => l.map((h) => ({
+    ...h, titel: h.title || actieTitel(h.type), domein: S.profielen[p]?.title || p,
+    uitleg: S.acties[h.type]?.formulier?.toelichting?.nl || "",
+  }))).sort((a, b) => a.titel.localeCompare(b.titel, "nl"));
+}
+const plat = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+async function nieuw() {
+  const sessie = S.sessie;
+  $("view").innerHTML = `<h1>Nieuw</h1><label for="n-zoek">Wat wilt u starten?</label>
+    <input id="n-zoek" type="search" autocomplete="off" placeholder="Bijvoorbeeld melding, parkeren of Wmo"><p class="muted" id="n-aantal" role="status"></p><div id="lijst">Laden...</div>`;
+  const alles = await teStarten(), el = $("lijst");
+  if (S.sessie !== sessie || !el?.isConnected || !$("n-zoek")) return;
+  const kan = alles.filter((h) => h.input?.properties), zonder = alles.filter((h) => !h.input?.properties);
+  const toon = () => {
+    const woorden = plat($("n-zoek").value).split(/\s+/).filter(Boolean);
+    const past = (h) => { const t = plat([h.titel, h.domein, h.uitleg].join(" ")); return woorden.every((w) => t.includes(w)); };
+    const lijst = kan.filter(past), rest = zonder.filter(past);
+    $("n-aantal").textContent = woorden.length ? `${lijst.length} van ${kan.length}` : "";
+    el.innerHTML = (lijst.length ? `<ul class="starten">${lijst.map((h) => `<li><a href="#nieuw/${encodeURIComponent(h.type)}"><strong>${esc(h.titel)}</strong><span class="muted">${esc(h.domein)}</span>${h.uitleg ? `<span class="uitleg">${esc(h.uitleg)}</span>` : ""}</a></li>`).join("")}</ul>`
+      : `<p>${kan.length ? "Niets gevonden. Probeer een ander woord." : "U kunt niets starten."}</p>`)
+      + (rest.length ? `<p class="muted">Alleen via de API, er is nog geen formulier: ${rest.map((h) => esc(h.titel)).join(", ")}.</p>` : "");
+  };
+  $("n-zoek").oninput = toon;
+  toon();
+  $("n-zoek").focus();
+}
+
+async function nieuwFormulier(type) {
+  const sessie = S.sessie;
+  $("view").innerHTML = `<p class="muted">Laden...</p>`;
+  const h = (await teStarten()).find((x) => x.type === type && x.input?.properties);
+  if (S.sessie !== sessie || decodeURIComponent(location.hash.slice(1)) !== "nieuw/" + type) return;
+  if (!h) { $("view").innerHTML = `<p><a href="#nieuw">Terug naar Nieuw</a></p><h1>Nieuw</h1><p>U kunt dit niet starten.</p>`; return; }
+  $("view").innerHTML = `<p><a href="#nieuw">Terug naar Nieuw</a></p><h1 tabindex="-1">${esc(h.titel)}</h1><p class="muted">${esc(h.domein)}</p>
+    ${h.uitleg ? `<p class="smal">${esc(h.uitleg)}</p>` : ""}
+    <form class="smal" data-i="0">${formulier(h.input, "n")}<button class="knop">Starten</button> <a class="annuleer" href="#nieuw">Annuleren</a> <span class="err" role="alert"></span></form>`;
+  $("view").querySelector("h1").focus();
   let nieuwSubject;
-  koppelFormulieren(alles, () => (nieuwSubject = "urn:uuid:" + crypto.randomUUID()), () => (location.hash = "zaak/" + encodeURIComponent(nieuwSubject)));
+  koppelFormulieren([h], () => (nieuwSubject = "urn:uuid:" + crypto.randomUUID()), () => (location.hash = "zaak/" + encodeURIComponent(nieuwSubject)));
 }
 
 // ---------- formulieren uit JSON Schema ----------
@@ -435,7 +476,7 @@ function veld(k, s, verplicht, id) {
   if (s.type === "object" && s.properties) return `<fieldset data-object="${k}"><legend>${titel}</legend>${formulier(s, id)}</fieldset>`;
   if (s.type === "object") return `<label for="${id}">${titel} <small>(JSON)</small></label><textarea id="${id}" name="${k}" data-soort="json" ${req}></textarea>`;
   const lang = !s.maxLength || s.maxLength > 120;
-  return `<label for="${id}">${titel}</label>${lang ? `<textarea id="${id}" name="${k}" ${req}></textarea>` : `<input type="text" id="${id}" name="${k}" ${req}>`}`;
+  return `<label for="${id}">${titel}</label>${lang ? `<textarea class="groeit" rows="1" id="${id}" name="${k}" ${req}></textarea>` : `<input type="text" id="${id}" name="${k}" ${req}>`}`;
 }
 
 // De waarden van een formulier (of een deel ervan) terug naar JSON volgens het schema.
@@ -516,13 +557,14 @@ async function render(vanzelf) {
   // Een zaak die vanzelf ververst, blijft staan tot de nieuwe stand er is.
   vanzelf = vanzelf === true && h.startsWith("zaak/") && S.me.claims?.rol !== "kcc";
   if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
-  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
+  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
     else if (h === "zaken") await zaken();
     else if (h === "nieuw") await nieuw();
+    else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
     else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);
     else await taken();
   } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -592,7 +634,7 @@ function veranderd(e) {
   const h = decodeURIComponent(location.hash.slice(1));
   const raakt = (s) => [e.subject, e.transactionsubject, e.data?.resourceData?.zaak, ...(e.data?.commits || []).flatMap((c) => [c.resourceId, c.resourceData?.zaak])].some((x) => x && (x === s || String(x).startsWith(s + "/")));
   if (h.startsWith("zaak/") && !raakt(h.slice(5))) return;
-  if (h === "nieuw" || h === "zaken" || h === "sjablonen") return;
+  if (/^nieuw(\/|$)/.test(h) || h === "zaken" || h === "sjablonen") return;
   clearTimeout(ververs);
   ververs = setTimeout(() => {
     if (!bezig()) return render(true);

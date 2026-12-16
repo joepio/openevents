@@ -43,6 +43,11 @@ dwangsom. Daarvoor moet de klok vooruit; de regels zelf staan in
 `crates/openevents-server/tests/modules.rs` en `examples/modules/bezwaar/tests`. Ook de
 adviescommissie, een gemachtigde en bijlagen bij het bezwaar ontbreken nog.
 
+## Nieuw starten (`e2e/nieuw.spec.mjs`)
+
+Kim van het KCC zoekt het formulier voor een melding, opent het op zijn eigen adres en start de
+zaak. De beheerder ziet alle handelingen; die zonder invoerschema hebben geen formulier.
+
 ## Een domein toevoegen
 
 Maak `e2e/<domein>.spec.mjs` en gebruik `e2e/hulp.mjs`:
