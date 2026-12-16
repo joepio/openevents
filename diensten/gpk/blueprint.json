@@ -1,0 +1,32 @@
+{
+  "dienst": "gpk",
+  "titel": "Gehandicaptenparkeerkaart aanvragen",
+  "versie": "0.1.0",
+  "status": "Concept, eigen aanname op basis van het openbare proces. Niet vergeleken met een VNG service blueprint.",
+  "module": "gpk",
+  "profiel": "nl.vng.gpk",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente of de keuringsarts ziet",
+    "backstage": "Wat medewerkers doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": ["oriënteren", "aanvragen", "keuren", "besluiten", "leveren", "gebruiken"],
+  "stappen": [
+    { "id": "info", "fase": "oriënteren", "bouwblok": "orienteren", "klant": "Kom ik in aanmerking, en moet ik gekeurd worden?", "frontstage": "Website met criteria voor keuring en herkeuring", "backstage": "", "ondersteunend": "", "handelingen": [], "werkstap": null, "kanalen": ["website"] },
+    { "id": "aanvragen", "fase": "aanvragen", "bouwblok": "aanvragen", "klant": "Vraagt een bestuurders- of passagierskaart aan", "frontstage": "Formulier zonder medische vragen; één vrij veld voor spoed", "backstage": "", "ondersteunend": "Module controleert lopende aanvragen", "handelingen": ["nl.vng.gpk.aanvraag.ingediend"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"], "pijnpunt": "Een vrij tekstveld trekt medische details aan (aanname)" },
+    { "id": "hergebruik", "fase": "aanvragen", "bouwblok": "gegevens-ophalen", "klant": "Hoeft niet opnieuw naar de arts als de vorige keuring nog geldt", "frontstage": "", "backstage": "", "ondersteunend": "Module zoekt een geldige uitslag zonder herkeuring", "handelingen": [], "werkstap": null, "kanalen": [] },
+    { "id": "ontvangst", "fase": "aanvragen", "bouwblok": "ontvangst-bevestigen", "klant": "Weet wat er gebeurt en dat de arts alleen de uitslag doorgeeft", "frontstage": "Bericht in MijnOverheid", "backstage": "", "ondersteunend": "", "handelingen": ["openevents.bericht.verstuurd"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"] },
+    { "id": "keuring", "fase": "keuren", "bouwblok": "beoordelen", "klant": "Gaat naar de keuringsarts", "frontstage": "Keuringsarts", "backstage": "", "ondersteunend": "Keuringsarts geeft alleen uitslag, geldigheid en herkeuring door; het rapport blijft bij de arts", "handelingen": ["nl.vng.gpk.aanvraag.gekeurd"], "werkstap": "keuring", "kanalen": [] },
+    { "id": "status", "fase": "keuren", "bouwblok": "status-volgen", "klant": "Belt: hoe staat het?", "frontstage": "KCC ziet soort, status en termijn", "backstage": "", "ondersteunend": "", "handelingen": [], "werkstap": "statuscontact", "kanalen": ["kcc"] },
+    { "id": "voorstel", "fase": "besluiten", "bouwblok": "beoordelen", "klant": "", "frontstage": "", "backstage": "Medewerker GPK stelt een besluit voor", "ondersteunend": "", "handelingen": ["nl.vng.gpk.aanvraag.voorgesteld"], "werkstap": "gpk-behandelen", "kanalen": ["werkplek"] },
+    { "id": "besluit", "fase": "besluiten", "bouwblok": "besluiten", "klant": "", "frontstage": "", "backstage": "Een tweede medewerker besluit (functiescheiding)", "ondersteunend": "Regel: wie voorstelt, besluit niet", "handelingen": ["nl.vng.gpk.aanvraag.besloten"], "werkstap": "gpk-behandelen", "kanalen": ["werkplek"] },
+    { "id": "besluit-bericht", "fase": "besluiten", "bouwblok": "informeren", "klant": "Leest het besluit", "frontstage": "Bericht in MijnOverheid", "backstage": "", "ondersteunend": "", "handelingen": ["openevents.bericht.verstuurd"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"] },
+    { "id": "leges", "fase": "leveren", "bouwblok": "betalen", "klant": "Betaalt de leges", "frontstage": "Betaaltaak", "backstage": "", "ondersteunend": "Module betaling", "handelingen": ["nl.vng.betalingen.betaling.gevraagd", "nl.vng.betalingen.betaling.voldaan"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"] },
+    { "id": "kaart", "fase": "leveren", "bouwblok": "leveren", "klant": "Krijgt de kaart", "frontstage": "Bericht met kaartnummer", "backstage": "", "ondersteunend": "Kaart met nummer en geldigheid", "handelingen": ["nl.vng.gpk.aanvraag.kaart-verstrekt"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"] },
+    { "id": "controle", "fase": "gebruiken", "bouwblok": "verplichtingen", "klant": "Parkeert met de kaart", "frontstage": "BOA controleert", "backstage": "", "ondersteunend": "BOA ziet alleen kaartnummer, soort, kenteken en geldigheid", "handelingen": [], "werkstap": "handhaving", "kanalen": [] },
+    { "id": "verlengen", "fase": "gebruiken", "bouwblok": "verlengen", "klant": "Krijgt acht weken voor het einde een bericht", "frontstage": "Bericht in MijnOverheid", "backstage": "", "ondersteunend": "Wekker", "handelingen": ["openevents.bericht.verstuurd"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"] },
+    { "id": "bezwaar", "fase": "gebruiken", "bouwblok": "rechtsmiddel", "klant": "Is het niet eens met een afwijzing", "frontstage": "", "backstage": "", "ondersteunend": "Module bezwaar (nog niet gekoppeld)", "handelingen": [], "werkstap": null, "kanalen": [], "ontbreekt": "Bezwaar is nog niet gekoppeld aan het GPK-besluit." },
+    { "id": "intrekken", "fase": "aanvragen", "bouwblok": "intrekken", "klant": "Trekt de aanvraag in", "frontstage": "Knop in MijnOverheid", "backstage": "", "ondersteunend": "", "handelingen": ["nl.vng.gpk.aanvraag.ingetrokken"], "werkstap": "mijn-zaken", "kanalen": ["mijnoverheid"] }
+  ]
+}

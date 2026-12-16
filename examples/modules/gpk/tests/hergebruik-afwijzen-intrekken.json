@@ -1,0 +1,41 @@
+{
+  "naam": "GPK: geldige keuring hergebruiken, herkeuring nodig, afwijzen, intrekken",
+  "personen": {
+    "piet": { "rol": "inwoner" },
+    "kim": { "rol": "inwoner" },
+    "lisa": { "rol": "inwoner" },
+    "sanne": { "rol": "medewerker", "team": "gpk" },
+    "tom": { "rol": "medewerker", "team": "gpk" },
+    "arts": { "rol": "keuringsarts", "organisatie": "keuringsbureau-oost", "team": "keuringsbureau-oost" }
+  },
+  "stappen": [
+    { "nu": "2027-04-01T09:00:00Z" },
+    { "gegeven": [
+      { "id": "urn:gpk:oud-piet/keuring", "type": "nl.vng.gpk.keuringsuitslag", "zaak": "urn:gpk:oud-piet", "inwoner": "https://id.example.nl/piet", "uitslag": "voldoet", "geldigTot": "2029-01-01", "herkeuring": false, "arts": "keuringsbureau-oost", "datum": "2024-01-01T00:00:00Z" },
+      { "id": "urn:gpk:oud-kim/keuring", "type": "nl.vng.gpk.keuringsuitslag", "zaak": "urn:gpk:oud-kim", "inwoner": "https://id.example.nl/kim", "uitslag": "voldoet", "geldigTot": "2029-01-01", "herkeuring": true, "arts": "keuringsbureau-oost", "datum": "2024-01-01T00:00:00Z" }
+    ] },
+    { "door": "piet", "doe": "nl.vng.gpk.aanvraag.ingediend", "subject": "urn:gpk:p", "data": { "soort": "passagier" } },
+    { "stand": "urn:gpk:p", "door": "piet", "bevat": { "status": "beoordelen", "hergebruikteKeuring": true, "keuring": "urn:gpk:oud-piet/keuring" } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:gpk:p' AND naam = 'keuren'" }, "door": "sanne", "aantal": 0 },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "piet", "bevat": [ { "tekst": "~niet opnieuw" } ] },
+    { "stand": "urn:gpk:p", "door": "arts", "verwacht": "onzichtbaar" },
+    { "door": "piet", "doe": "nl.vng.gpk.aanvraag.ingediend", "subject": "urn:gpk:p2", "data": { "soort": "passagier" }, "verwacht": "geweigerd", "reden": "al een aanvraag" },
+
+    { "door": "kim", "doe": "nl.vng.gpk.aanvraag.ingediend", "subject": "urn:gpk:k", "data": { "soort": "bestuurder" } },
+    { "stand": "urn:gpk:k", "door": "kim", "bevat": { "status": "keuring" } },
+    { "door": "arts", "doe": "nl.vng.gpk.aanvraag.gekeurd", "subject": "urn:gpk:k", "data": { "uitslag": "voldoet-niet", "geldigJaren": 1, "herkeuring": false } },
+    { "door": "sanne", "doe": "nl.vng.gpk.aanvraag.voorgesteld", "subject": "urn:gpk:k", "data": { "voorstel": "toekennen", "motivering": "x" }, "verwacht": "geweigerd", "reden": "voldoet" },
+    { "door": "sanne", "doe": "nl.vng.gpk.aanvraag.voorgesteld", "subject": "urn:gpk:k", "data": { "voorstel": "afwijzen", "motivering": "De keuringsarts adviseert negatief." } },
+    { "door": "tom", "doe": "nl.vng.gpk.aanvraag.besloten", "subject": "urn:gpk:k" },
+    { "stand": "urn:gpk:k", "door": "kim", "bevat": { "uitkomst": "afgewezen" } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "kim", "bevat": [ { "tekst": "~bezwaar" } ] },
+    { "query": { "type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:gpk:k'" }, "door": "sanne", "aantal": 0 },
+
+    { "door": "lisa", "doe": "nl.vng.gpk.aanvraag.ingediend", "subject": "urn:gpk:l", "data": { "soort": "passagier" } },
+    { "handelingen": "urn:gpk:l", "door": "lisa", "wel": ["ingetrokken"], "niet": ["gekeurd", "voorgesteld"] },
+    { "door": "lisa", "doe": "nl.vng.gpk.aanvraag.ingetrokken", "subject": "urn:gpk:l" },
+    { "stand": "urn:gpk:l", "door": "lisa", "bevat": { "status": "ingetrokken" } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:gpk:l' AND status = 'open'" }, "door": "arts", "aantal": 0 },
+    { "door": "arts", "doe": "nl.vng.gpk.aanvraag.gekeurd", "subject": "urn:gpk:l", "data": { "uitslag": "voldoet", "geldigJaren": 5, "herkeuring": false }, "verwacht": "verboden" }
+  ]
+}

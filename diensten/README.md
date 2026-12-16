@@ -31,11 +31,29 @@ Nu in `bronnen/`: de vier VNG-klantroutes (generiek, melding openbare ruimte,
 parkeervergunning, gezinsondersteuning). Nog op te halen: de 15 service blueprints
 Participatiewet (Miro-bord van VNG) en de blueprints uit de SBP-trajecten.
 
+## Privacy: classificatie en overzicht
+
+Velden in een profielschema krijgen `x-persoonsgegeven` met een categorie uit
+[`gegevenscategorieen.json`](gegevenscategorieen.json) (identificerend, financieel,
+gezondheid, ...), en `x-vrijeTekst` als het een open veld is. `controle.mjs` geeft
+een **fout** als een doelbinding een bijzonder persoonsgegeven (AVG art. 9) toont
+zonder een grondslag van het type `art9`, en een **let op** bij vrije tekst met
+bijzondere gegevens, een art. 9-uitzondering die nog niet vaststaat, of een type
+zonder bewaartermijn.
+
+`node diensten/privacy.mjs` schrijft per dienst een `PRIVACY.md`: welke gegevens
+in welke categorie en hoe lang, wie welke handeling mag doen en wat erin mag, wie
+in welke werkstap welk veld ziet en waarom, een matrix veld per werkstap, en wat er
+nog open staat. Dat is het deel van een privacytoets dat nu met proza en
+verwijzingen naar procesbeschrijvingen wordt beantwoord.
+
 ## Controleren
 
 ```sh
 node diensten/controle.mjs                      # alle diensten
 node diensten/controle.mjs --tabel kwijtschelding   # blueprint als tabel
+node diensten/privacy.mjs                       # PRIVACY.md per dienst
+node diensten/index.mjs                         # INDEX.md over alle flows
 SCENARIO=kwijtschelding cargo test -p openevents-server --test scenarios
 ```
 
@@ -63,3 +81,4 @@ nog niet gebouwd zijn.
 | Dienst | Module | Stappen |
 |---|---|---|
 | [Kwijtschelding gemeentelijke belastingen](kwijtschelding/) | `kwijtschelding` | 15, waarvan 1 nog niet gebouwd (administratief beroep) |
+| [Gehandicaptenparkeerkaart](gpk/) | `gpk` | 15, waarvan 1 nog niet gebouwd (bezwaar koppelen) |

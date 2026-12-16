@@ -16,6 +16,7 @@ const hier = dirname(fileURLToPath(import.meta.url));
 const root = join(hier, "..");
 const lees = (p) => JSON.parse(readFileSync(p, "utf8"));
 
+const categorieen = new Map(lees(join(hier, "gegevenscategorieen.json")).categorieen.map((c) => [c.id, c]));
 const blokken = new Set(lees(join(hier, "bouwblokken.json")).bouwblokken.map((b) => b.id));
 
 // Alle handelingen uit alle moduleprofielen, plus het basisprofiel (openevents.*).
@@ -95,6 +96,30 @@ function controleer(dienst) {
     }
   }
 
+  // 3b. Classificatie: bekende categorieën, art. 9 vraagt een art9-grondslag, vrije tekst, bewaartermijn.
+  for (const [type, t] of Object.entries(profiel.types)) {
+    const props = t.schema.properties || {};
+    const geclass = Object.entries(props).filter(([, v]) => v["x-persoonsgegeven"]);
+    for (const [f, v] of geclass) {
+      const c = categorieen.get(v["x-persoonsgegeven"]);
+      if (!c) fout.push(`${type}.${f}: onbekende categorie ${v["x-persoonsgegeven"]}`);
+      else if (c.art9 && v["x-vrijeTekst"]) let_op.push(`${type}.${f}: vrij tekstveld dat bijzondere gegevens kan bevatten; alleen minimaliseren in het formulier helpt`);
+    }
+    if (!geclass.length) let_op.push(`${type}: geen velden geclassificeerd (x-persoonsgegeven)`);
+    if (!t.retention) let_op.push(`${type}: geen bewaartermijn (retention)`);
+  }
+  for (const p of db.purposes) {
+    const art9 = (p.legalBasis || []).filter((g) => g.type === "art9");
+    for (const [type, acc] of Object.entries(p.access)) {
+      const props = profiel.types[type]?.schema.properties || {};
+      const velden = acc.fields === "*" ? Object.keys(props) : acc.fields;
+      const bijzonder = velden.filter((f) => categorieen.get(props[f]?.["x-persoonsgegeven"])?.art9);
+      if (!bijzonder.length) continue;
+      if (!art9.length) fout.push(`${p.title}: toont bijzondere gegevens (${type}: ${bijzonder.join(", ")}) zonder art9-grondslag`);
+      else if (art9.some((g) => /nog te/i.test(g.title))) let_op.push(`${p.title}: art. 9-uitzondering nog te bepalen (${bijzonder.join(", ")})`);
+    }
+  }
+
   if (filters.length) let_op.push(`${filters.length} leesfilters uit de doelbindingen dwingt de engine nog niet af; het profiel leest ruimer`);
 
   // 4. Klantreis-tests: elke gebouwde handeling van de module komt in een test voor.
@@ -102,7 +127,8 @@ function controleer(dienst) {
   const gedaan = new Set();
   for (const f of existsSync(testDir) ? readdirSync(testDir) : [])
     for (const s of lees(join(testDir, f)).stappen || []) if (s.doe) gedaan.add(s.doe);
-  for (const h of inBlueprint) if (handelingen.get(h) === b.module && !gedaan.has(h)) let_op.push(`handeling ${h} heeft geen test`);
+  const alleenSysteem = (h) => /^actor\('rol'\) = 'systeem'$/.test(profiel.actions[h]?.rule || "");
+  for (const h of inBlueprint) if (handelingen.get(h) === b.module && !gedaan.has(h) && !alleenSysteem(h)) let_op.push(`handeling ${h} heeft geen test`);
   for (const s of b.stappen) if (s.ontbreekt) let_op.push(`stap ${s.id} ontbreekt: ${s.ontbreekt}`);
 
   return { dienst, titel: b.titel, module: `${manifest.id} ${manifest.version}`, stappen: b.stappen.length, werkstappen: werkstappen.size, fout, let_op };

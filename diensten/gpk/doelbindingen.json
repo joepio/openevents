@@ -1,0 +1,86 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.gpk.aanvraag",
+  "schemaFrom": "../../examples/modules/gpk/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/gpk/eigen-aanvraag",
+      "version": "0.1.0",
+      "title": "Eigen aanvraag, keuringsuitslag en kaart inzien",
+      "description": "De inwoner ziet de eigen aanvraag, de uitslag van de eigen keuring en de eigen kaart.",
+      "legalBasis": [
+        { "type": "voorbeeld", "title": "BABW art. 49, nog te toetsen" },
+        { "type": "art9", "title": "Inzage door de betrokkene zelf (AVG art. 15); geen verwerking door derden" }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.gpk.aanvraag": { "read": "inwoner = actor()", "fields": "*" },
+        "nl.vng.gpk.keuringsuitslag": { "read": "inwoner = actor()", "fields": "*" },
+        "nl.vng.gpk.kaart": { "read": "houder = actor()", "fields": "*" }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/gpk/keuren",
+      "version": "0.1.0",
+      "title": "Medisch keuren voor de gehandicaptenparkeerkaart",
+      "description": "De keuringsarts ziet wie gekeurd wordt, welke kaart en de toelichting, alleen voor aanvragen die naar die arts zijn gestuurd. Het rapport blijft bij de arts.",
+      "legalBasis": [
+        { "type": "voorbeeld", "title": "BABW art. 49, nog te toetsen" },
+        { "type": "art9", "title": "Nog te bepalen welke uitzondering van art. 9 lid 2 AVG met UAVG geldt" }
+      ],
+      "verwerker": "keuringsbureau (verwerkersovereenkomst; subverwerkers nog vast te leggen)",
+      "actor": "actor('rol') = 'keuringsarts'",
+      "access": {
+        "nl.vng.gpk.aanvraag": { "read": "keuringsarts = actor('organisatie')", "fields": ["inwoner", "soort", "toelichting", "status"] },
+        "nl.vng.gpk.keuringsuitslag": { "read": "arts = actor('organisatie')", "fields": "*" }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/gpk/behandelen",
+      "version": "0.1.0",
+      "title": "Aanvraag behandelen en besluiten",
+      "description": "Het team GPK ziet de aanvraag en de uitslag om te besluiten. Geen medisch rapport.",
+      "legalBasis": [
+        { "type": "voorbeeld", "title": "BABW art. 49-51, nog te toetsen" },
+        { "type": "art9", "title": "Nog te bepalen; alleen de uitslag (afgeleid gezondheidsgegeven) en het vrije veld" }
+      ],
+      "actor": "actor('rol') = 'medewerker' AND actor('team') = 'gpk'",
+      "access": {
+        "nl.vng.gpk.aanvraag": { "read": "team = actor('team')", "fields": "*" },
+        "nl.vng.gpk.keuringsuitslag": { "read": "true", "fields": "*" },
+        "nl.vng.gpk.kaart": { "read": "true", "fields": "*" }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/gpk/statusvraag",
+      "version": "0.1.0",
+      "title": "Een statusvraag over een GPK-aanvraag beantwoorden",
+      "description": "Het KCC ziet soort, status en termijn. Geen toelichting en geen keuringsuitslag.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Fictief, nog te toetsen" }],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.gpk.aanvraag": { "read": "inwoner = actor('contactPersoon')", "fields": ["soort", "status", "ingediend", "beslisTot"] }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/gpk/handhaving",
+      "version": "0.1.0",
+      "title": "Een gehandicaptenparkeerkaart controleren",
+      "description": "De BOA ziet of een kaart geldig is, niet van wie of waarom.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Wegenverkeerswet, nog te toetsen" }],
+      "actor": "actor('rol') = 'boa'",
+      "access": {
+        "nl.vng.gpk.kaart": { "read": "true", "fields": ["nummer", "soort", "kenteken", "geldigTot", "status"] }
+      }
+    }
+  ],
+  "bindings": [
+    { "workflow": "mijn-zaken", "purpose": "https://example.org/doelen/gpk/eigen-aanvraag", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken" },
+    { "workflow": "keuring", "purpose": "https://example.org/doelen/gpk/keuren", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/gpk-keuring" },
+    { "workflow": "gpk-behandelen", "purpose": "https://example.org/doelen/gpk/behandelen", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/gpk" },
+    { "workflow": "statuscontact", "purpose": "https://example.org/doelen/gpk/statusvraag", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact" },
+    { "workflow": "handhaving", "purpose": "https://example.org/doelen/gpk/handhaving", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/parkeerhandhaving" }
+  ]
+}

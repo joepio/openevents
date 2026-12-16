@@ -25,7 +25,8 @@
         ],
         "properties": {
           "inwoner": {
-            "type": "string"
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
           },
           "aanslag": {
             "type": "string",
@@ -37,7 +38,8 @@
           },
           "bedrag": {
             "type": "integer",
-            "description": "openstaand bedrag in centen"
+            "description": "openstaand bedrag in centen",
+            "x-persoonsgegeven": "financieel"
           },
           "status": {
             "enum": [
@@ -98,7 +100,8 @@
                 "minimum": 0,
                 "title": "Spaargeld en bezit dat u kunt missen (centen)"
               }
-            }
+            },
+            "x-persoonsgegeven": "financieel"
           },
           "aanvulling": {
             "type": "string",
@@ -158,6 +161,10 @@
             ]
           }
         ]
+      },
+      "retention": {
+        "from": "ingediend",
+        "keep": "P7Y"
       }
     },
     "nl.vng.kwijtschelding.besluit": {
@@ -183,7 +190,8 @@
             "type": "string"
           },
           "voor": {
-            "type": "string"
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
           },
           "uitkomst": {
             "enum": [
@@ -193,13 +201,16 @@
             ]
           },
           "kwijtgescholden": {
-            "type": "integer"
+            "type": "integer",
+            "x-persoonsgegeven": "financieel"
           },
           "teBetalen": {
-            "type": "integer"
+            "type": "integer",
+            "x-persoonsgegeven": "financieel"
           },
           "berekening": {
-            "type": "object"
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
           },
           "motivering": {
             "type": "string"
@@ -242,6 +253,10 @@
             ]
           }
         ]
+      },
+      "retention": {
+        "from": "datum",
+        "keep": "P7Y"
       }
     }
   },

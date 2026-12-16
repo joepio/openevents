@@ -1,0 +1,15 @@
+{
+  "versie": "0.1.0",
+  "omschrijving": "Categorieën voor x-persoonsgegeven in een profielschema. Een veld zonder x-persoonsgegeven geldt als geen persoonsgegeven of nog niet geclassificeerd. art9: bijzondere persoonsgegevens (AVG art. 9); een doelbinding die zo'n veld toont, moet in legalBasis een art9-uitzondering noemen (art. 9 lid 2). art10: strafrechtelijke gegevens. Namen volgen waar mogelijk DPV (w3id.org/dpv/pd).",
+  "categorieen": [
+    { "id": "identificerend", "titel": "Identificerend", "dpv": "dpv-pd:Identifying" },
+    { "id": "contact", "titel": "Contactgegevens", "dpv": "dpv-pd:Contact" },
+    { "id": "financieel", "titel": "Financieel", "dpv": "dpv-pd:Financial" },
+    { "id": "bsn", "titel": "Burgerservicenummer", "dpv": "dpv-pd:NationalIdentificationNumber", "wettelijkNummer": true },
+    { "id": "gezondheid", "titel": "Gezondheid", "dpv": "dpv-pd:HealthRecord", "art9": true },
+    { "id": "etnisch", "titel": "Ras of etnische afkomst", "dpv": "dpv-pd:Ethnicity", "art9": true },
+    { "id": "religie", "titel": "Religie of levensovertuiging", "dpv": "dpv-pd:Religion", "art9": true },
+    { "id": "biometrisch", "titel": "Biometrisch", "dpv": "dpv-pd:Biometric", "art9": true },
+    { "id": "strafrechtelijk", "titel": "Strafrechtelijk", "dpv": "dpv-pd:Criminal", "art10": true }
+  ]
+}

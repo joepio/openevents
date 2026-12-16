@@ -1,0 +1,15 @@
+{
+  "id": "gpk",
+  "version": "0.1.0",
+  "title": "Gehandicaptenparkeerkaart",
+  "description": "Aanvraag, keuring door een externe keuringsarts (alleen de uitslag, nooit het medisch rapport), hergebruik van een geldige keuring, besluit met vier ogen, leges via de module betaling, kaart, en een bericht voor het verloopt. Termijnen en bedragen zijn demowaarden. De dienst staat in diensten/gpk.",
+  "profile": "nl.vng.gpk",
+  "reageert": [
+    "nl.vng.gpk.",
+    "nl.vng.betalingen.betaling.voldaan"
+  ],
+  "actor": "urn:openevents:module:gpk",
+  "claims": {
+    "rol": "systeem"
+  }
+}
