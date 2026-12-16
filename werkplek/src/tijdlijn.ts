@@ -1,0 +1,19 @@
+// Presentation metadata only. Never infer dispatch from a document, an action name or a request.
+const labels: Record<string,string> = {
+  'openevents.brief.aangemaakt':'Brief opgesteld',
+  'openevents.brief.gewijzigd':'Nieuwe briefversie opgeslagen',
+  'openevents.brief.goedgekeurd':'PDF goedgekeurd',
+  'openevents.brief.geregistreerd':'PDF geregistreerd',
+  'openevents.brief.gekoppeld':'PDF aan zaak gekoppeld',
+  'openevents.brief.verzonden':'Brief verzonden',
+  'nl.vng.bezwaar.bezwaar.ingediend':'Bezwaar ingediend',
+  'nl.vng.bezwaar.bezwaar.hoorzitting-gepland':'Hoorzitting gepland',
+  'nl.vng.bezwaar.bezwaar.gehoord':'Hoorzitting gehouden',
+  'nl.vng.bezwaar.bezwaar.besloten':'Besluit vastgelegd',
+  'nl.vng.openbareruimte.melding.gedaan':'Melding ontvangen',
+  'nl.vng.openbareruimte.melding.afgehandeld':'Melding afgehandeld',
+  'openevents.taak.opgepakt':'Taak opgepakt'
+};
+export function gebeurtenis(type:string, profileTitle?:string){
+  return Object.hasOwn(labels,type)?labels[type]:profileTitle || 'Wijziging vastgelegd';
+}

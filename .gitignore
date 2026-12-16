@@ -2,3 +2,7 @@ target/
 data/
 modules/js-runner/target
 modules/js-runner.wasm
+
+werkplek/node_modules/
+werkplek/dist/
+__pycache__/

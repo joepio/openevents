@@ -62,6 +62,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
+<script src="/werkplek/app.js"></script>
 <script>
 // Eén werkplek voor alle modules. Er staat hier geen regel domeincode in: welke zaken er
 // zijn, wat erin staat, welke handelingen nu kunnen en welke velden die vragen, komt uit
@@ -71,7 +72,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 //   GET  /subjects/{s}, /related, /audit de zaak, wat erbij hoort en wat er gebeurde
 //   GET  /handelingen?subject=|profile=  wat ik nu kan doen of starten
 //   POST /events                         de handeling; de module beslist
-const S = { token: "", me: {}, cfg: {}, profielen: {}, typen: {}, acties: {}, modules: [] };
+const S = { sessie: 0, token: "", me: {}, cfg: {}, profielen: {}, typen: {}, acties: {}, modules: [] };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dag = (s) => s ? new Date(s).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -134,6 +135,7 @@ async function taken() {
     </div>
     <div id="bulk" class="kaart" hidden></div>
     <div id="lijst">Laden...</div>`;
+  for (const [k, label] of Object.entries({bak:"Werkvoorraad", zoek:"Taken zoeken", module:"Module", prioriteit:"Prioriteit", termijn:"Termijn", sort:"Sorteren", weergave:"Opgeslagen weergave"})) $("f-"+k).setAttribute("aria-label", label);
   for (const k of ["bak", "module", "prioriteit", "termijn", "sort"]) { $("f-" + k).value = F[k]; $("f-" + k).onchange = (e) => { F[k] = e.target.value; bewaarFilter(); toonTaken(); }; }
   $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonTaken(); };
   $("f-weergave").onchange = (e) => {
@@ -172,7 +174,9 @@ function toonTaken() {
     prioriteit: (a, b) => PRIO[a.prioriteit || "normaal"] - PRIO[b.prioriteit || "normaal"] || (a.deadline || "9").localeCompare(b.deadline || "9"),
     aangemaakt: (a, b) => (b.aangemaakt || b._meta.created || "").localeCompare(a.aangemaakt || a._meta.created || "") }[F.sort];
   lijst.sort(op);
-  $("lijst").innerHTML = lijst.length ? `<p class="muted">${lijst.length} van ${S.taken.length} open taken</p><table><thead><tr><th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th><th>Taak</th><th>Zaak</th><th>Module</th><th>Behandelaar</th><th>Prio</th><th>Deadline</th><th></th></tr></thead><tbody>
+  if (window.Werkplek) {
+    Werkplek.taken($("lijst"), { lijst, totaal: S.taken.length, me: S.me, naam:S.naam, kort, nu });
+  } else $("lijst").innerHTML = lijst.length ? `<p class="muted">${lijst.length} van ${S.taken.length} open taken</p><table><thead><tr><th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th><th>Taak</th><th>Zaak</th><th>Module</th><th>Behandelaar</th><th>Prio</th><th>Deadline</th><th></th></tr></thead><tbody>
     ${lijst.map((t) => `<tr class="klik" data-zaak="${esc(t.zaak)}" data-taak="${esc(t._meta.subject)}">
       <td><input type="checkbox" class="kies" aria-label="Kiezen"></td>
       <td><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div class="muted">${esc(t.toelichting)}</div>` : ""}</td>
@@ -256,11 +260,12 @@ async function zaken(type) {
   $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto">${soorten.map((s) => `<option value="${esc(s)}" ${s === type ? "selected" : ""}>${esc(typeTitel(s))}</option>`).join("")}</select></div><div id="lijst">Laden...</div>`;
   $("soort").onchange = (e) => zaken(e.target.value);
   let lijst = [];
-  try { lijst = await query(type, null); } catch (e) { $("lijst").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const beperkt = S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(type);
+  try { lijst = await query(type, null, beperkt ? { fields: ["status", "team"] } : {}); } catch (e) { $("lijst").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
   lijst.sort((a, b) => (b._meta.updated || "").localeCompare(a._meta.updated || ""));
-  const kolommen = ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
+  const kolommen = beperkt ? ["status", "team"] : ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
   $("lijst").innerHTML = lijst.length ? `<table><thead><tr><th>Zaak</th>${kolommen.map((k) => `<th>${esc(veldTitel(type, k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
-    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td>${esc(z.zaaknummer || kort(z._meta.subject))}</td>${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
+    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td><a href="#zaak/${encodeURIComponent(z._meta.subject)}">${esc(z.zaaknummer || kort(z._meta.subject))}</a></td>${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
     : `<p class="muted">Geen zaken die u mag zien.</p>`;
   klikbaar();
 }
@@ -284,13 +289,27 @@ function waarde(v, kort_) {
 
 async function zaak(subject) {
   $("view").innerHTML = `<p class="muted">Laden...</p>`;
+  const sessie = S.sessie;
+  const nogHier = () => S.sessie === sessie && decodeURIComponent(location.hash.slice(1)) === "zaak/" + subject;
+  if (S.me.claims?.rol === "kcc") {
+    const status = await api("/werkplek/status/" + encodeURIComponent(subject));
+    if (!nogHier()) return;
+    if (status.type === "nl.vng.bezwaar.bezwaar" || status.type === "nl.vng.openbareruimte.melding") {
+      $("view").innerHTML = `<a href="#zaken">Terug naar zaken</a><h1>Statusvraag</h1>
+        <p id="status">${esc(status.status)}</p><p>Behandelend team: ${esc(status.team || "onbekend")}</p>
+        <p>Vraag de behandelaar om inhoudelijke uitleg.</p>`;
+      return;
+    }
+  }
   const [z, { handelingen }, { results: erbij }, audit] = await Promise.all([
     api("/subjects/" + encodeURIComponent(subject)),
     api("/handelingen?subject=" + encodeURIComponent(subject)),
     api("/subjects/" + encodeURIComponent(subject) + "/related").catch(() => ({ results: [] })),
     api("/subjects/" + encodeURIComponent(subject) + "/audit").catch(() => ({ events: [] })),
   ]);
+  if (!nogHier()) return;
   const type = z._meta.type;
+  const domein = window.Werkplek && ["nl.vng.bezwaar.bezwaar","nl.vng.openbareruimte.melding"].includes(type);
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
   const taakHandelingen = new Set(open.map((t) => t.handeling));
   const groepen = {};
@@ -305,15 +324,15 @@ async function zaak(subject) {
     <p><a href="javascript:history.back()">Terug</a></p>
     <h1>${esc(typeTitel(type))} ${esc(z.zaaknummer || kort(subject))}</h1>
     <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted">${esc(subject)}</span></p>
-    <div class="zaak"><div>
-      <h2>Gegevens</h2>
-      <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>
+    <div id="dossier"></div><div class="zaak"><div>
+      ${domein ? "<details><summary>Alle zaakgegevens</summary>" : "<h2>Gegevens</h2>"}
+      <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>${domein ? "</details>" : ""}
       ${Object.entries(groepen).map(([t, lijst]) => `<h2>${esc(typeTitel(t))} (${lijst.length})</h2>${lijst.map((r) => onderdeel(t, r)).join("")}`).join("")}
       <h2>Notities <small class="muted">(intern)</small></h2>
       ${notities.map((n) => `<div class="kaart notitie"><div class="muted">${esc(naam(n.auteur))} · ${moment(n.geplaatst)}</div>${esc(n.tekst)}</div>`).join("") || `<p class="muted">Nog geen notities.</p>`}
       ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Notitie toevoegen</label><textarea id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err"></span></form>` : ""}
       <h2>Wat er gebeurde</h2>
-      <ol class="tijdlijn">${events.map((e) => `<li><strong>${esc(actieTitel(e.type))}</strong> <span class="wie">${moment(e.time)} · ${esc(kort(e.actor || e.source))}${(e.transactionsubject || e.subject) !== subject ? ` · ${esc(kort(e.transactionsubject || e.subject))}` : ""}</span></li>`).join("") || `<li class="muted">Niets te zien.</li>`}</ol>
+      <ol class="tijdlijn">${events.map((e) => `<li><strong>${esc(window.Werkplek?.gebeurtenis(e.type,S.acties[e.type]?.title) || actieTitel(e.type))}</strong> <span class="wie">${moment(e.time)} · ${esc(kort(e.actor || e.source))}${(e.transactionsubject || e.subject) !== subject ? ` · ${esc(kort(e.transactionsubject || e.subject))}` : ""}</span></li>`).join("") || `<li class="muted">Niets te zien.</li>`}</ol>
     </div><aside>
       <h2>Te doen</h2>
       ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
@@ -324,6 +343,18 @@ async function zaak(subject) {
       ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
         <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
+  const eerst = handelingen.find(h => taakHandelingen.has(h.type)) || handelingen[0];
+  window.Werkplek?.zaak($("dossier"), {
+    z, subject, me: S.me, volgende: eerst ? eerst.title || actieTitel(eerst.type) : "",
+    brieven: S.cfg.briefproef && subject === S.cfg.briefproef,
+    request: async (path, opts) => {
+      if (!nogHier()) throw new Error("Open het dossier opnieuw.");
+      const ik = S.me.id;
+      await fresh();
+      if (S.me.id !== ik) throw new Error("Open het dossier opnieuw.");
+      return fetch(path, { ...opts, headers: {authorization:"Bearer " + S.token} });
+    }
+  });
   koppelFormulieren(handelingen, () => subject, () => zaak(subject));
   for (const b of document.querySelectorAll("[data-doe]")) b.onclick = async () => {
     try { await doe(T + b.dataset.doe, b.closest("[data-taak]").dataset.taak, {}); zaak(subject); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
@@ -438,6 +469,7 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
 // ---------- navigatie ----------
 
 async function render() {
+  window.Werkplek?.clear();
   if (!S.token) return;
   const h = decodeURIComponent(location.hash.slice(1));
   for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"]]) $(id).classList.toggle("on", on);
@@ -480,6 +512,7 @@ function uitloggen() {
   location.href = o?.logout ? o.logout + "?" + new URLSearchParams({ client_id: S.cfg.login.clientId, post_logout_redirect_uri: terug(), ...(o.id ? { id_token_hint: o.id } : {}) }) : terug();
 }
 async function start(token) {
+  S.sessie++;
   S.token = token;
   S.me = await api("/me");
   if (!Object.keys(S.profielen).length) await laadProfielen();
