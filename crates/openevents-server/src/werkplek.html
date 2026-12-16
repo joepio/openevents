@@ -35,6 +35,20 @@ tr.klik { cursor: pointer; } tr.klik:hover { background: var(--soft); }
 dl.stand { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
 dl.stand dt { color: var(--muted); } dl.stand dd { margin: 0; overflow-wrap: anywhere; }
 dl.stand pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
+.zaak { grid-template-areas: "over doen" "verloop doen"; grid-template-rows: auto 1fr; } .zaak .over { grid-area: over; } .zaak .verloop { grid-area: verloop; min-width: 0; } .zaak aside { grid-area: doen; min-width: 0; }
+@media (max-width: 900px) { .zaak { grid-template-areas: "over" "doen" "verloop"; grid-template-rows: none; gap: 0; } }
+dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px 24px; margin: 0; }
+dl.gegevens .lang { grid-column: 1 / -1; max-width: 75ch; } dl.gegevens dt { color: var(--muted); font-size: 13px; } dl.gegevens dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { padding-left: 16px; } .foto { max-width: 112px; max-height: 112px; object-fit: cover; border-radius: 4px; }
+.kaartje { height: 260px; } .kaartgroot { height: max(380px, calc(100vh - 260px)); } dl.gegevens .kaartblok { max-width: none; white-space: normal; }
+.kopregel { display: flex; align-items: center; gap: 12px; } .kopregel .weergave { margin-top: 8px; } .kopregel .knop { margin-top: 8px; }
+.bakken { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--line); margin-top: 8px; } .bakken[hidden] { display: none; }
+.bakken button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; cursor: pointer; } .bakken button:hover { background: var(--soft); } .bakken [aria-pressed=true] { border-color: var(--link); font-weight: 700; } .tel { color: var(--muted); font-weight: 400; font-size: 14px; }
+.filters .veld { width: auto; max-width: 100%; } .filters #f-zoek { width: 220px; } .filters #f-soort { width: 200px; }
+.stap { display: grid; grid-template-columns: minmax(0, 1fr) 120px 150px 100px; gap: 4px 16px; align-items: start; } .stap + .stap { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); } .stap .knop { margin: 0; } .stap .uitleg { display: block; font-size: 14px; }
+table.zaken td > a { font-weight: 650; } table.zaken .soort { font-size: 14px; }
+@media (max-width: 800px) { table.zaken thead { display: none; } table.zaken, table.zaken tbody { display: block; } table.zaken tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); padding: 8px 0; } table.zaken td { border: 0; padding: 4px; overflow-wrap: anywhere; } table.zaken td:last-child:not(:nth-child(2)) { grid-column: 2 / -1; } .stap { grid-template-columns: minmax(0, 1fr) auto; } .stap > :first-child { grid-column: 1 / -1; } }
+.weergave { display: inline-flex; } .weergave button { border: 1px solid var(--line); background: var(--bg); color: var(--link); padding: 6px 14px; cursor: pointer; } .weergave button:first-child { border-radius: 4px 0 0 4px; } .weergave button:last-child { border-radius: 0 4px 4px 0; border-left: 0; } .weergave [aria-pressed=true] { background: var(--brand); color: #fff; }
 .kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
 .kaart.taak { border-left: 4px solid var(--brand); }
 details.handeling { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; }
@@ -44,12 +58,30 @@ details.handeling form { padding: 8px 12px 12px; }
 details.handeling.taak > summary::after { content: " (taak)"; color: var(--brand); font-weight: 400; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
 label small { font-weight: 400; color: var(--muted); }
-input[type=text], input[type=number], input[type=date], input[type=datetime-local], textarea, select.veld { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
-textarea { min-height: 60px; }
+input[type=text], input[type=search], input[type=number], input[type=date], input[type=datetime-local], textarea, select.veld { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+textarea { min-height: 60px; } textarea.groeit { min-height: 0; field-sizing: content; } /* een regel, en groeit met de tekst mee */
 fieldset { border: 1px solid var(--line); border-radius: 4px; margin: 8px 0; padding: 4px 10px 10px; }
 legend { font-size: 13px; color: var(--muted); }
 .knop { background: var(--brand); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; cursor: pointer; margin-top: 10px; }
 .knop.klein { background: none; color: var(--link); border: 1px solid var(--line); padding: 2px 8px; margin: 4px 0 0; font-size: 13px; }
+a.knop { text-decoration: none; display: inline-block; margin-top: 0; } .rechts { margin-left: auto; } .annuleer { margin-left: 12px; }
+.smal { max-width: 640px; } #n-zoek { max-width: 640px; padding: 10px 12px; } h1:focus { outline: none; }
+ul.starten { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+ul.starten a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 0 24px; padding: 12px 10px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+ul.starten a:hover { background: var(--soft); } ul.starten strong { color: var(--link); } ul.starten .uitleg { grid-column: 1; font-size: 14px; max-width: 70ch; }
+@media (max-width: 700px) { ul.starten a { grid-template-columns: 1fr; } }
+/* Waar een knop naartoe wijst; ook zichtbaar als het al in beeld stond. */
+.aangewezen { scroll-margin-top: 16px; animation: wijs 2.5s ease-out; } @keyframes wijs { from, 60% { outline: 3px solid #e17000; outline-offset: 2px; } to { outline: 3px solid transparent; outline-offset: 2px; } }
+.dag { font-size: 14px; color: var(--muted); margin: 20px 0 4px; } .dag::first-letter { text-transform: uppercase; }
+ol.momenten { list-style: none; margin: 0; padding: 0; }
+ol.momenten > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 28px; position: relative; padding: 8px 0 12px; }
+ol.momenten > li::before { content: ""; position: absolute; left: 57px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+ol.momenten > li::after { content: ""; position: absolute; left: 52px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: var(--brand); border: 2px solid var(--bg); box-sizing: border-box; }
+ol.momenten > li.systeem::after, ol.momenten > li.raadpleging::after { background: var(--muted); } ol.momenten > li.notitie::after { background: #e17000; }
+ol.momenten > li.notitie > div { background: var(--soft); border-radius: 6px; padding: 6px 12px; margin-top: -6px; }
+ol.momenten time, ol.momenten .wie { color: var(--muted); font-size: 13px; } ol.momenten time { padding-top: 2px; }
+ol.momenten p { margin: 2px 0; } ol.momenten .tekst { white-space: pre-line; } ol.momenten .kort { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+ol.momenten h4 { margin: 10px 0 4px; font-size: 14px; } ol.momenten summary { cursor: pointer; color: var(--link); font-size: 14px; } #notitie { margin-bottom: 8px; }
 ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
@@ -58,7 +90,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 <body>
 <header><div class="bar">
   <a class="brand" href="#">OpenEvents</a>
-  <nav><a href="#" id="nav-taken">Werkvoorraad</a><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a></nav>
+  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a></nav>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
@@ -67,7 +99,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 // Eén werkplek voor alle modules. Er staat hier geen regel domeincode in: welke zaken er
 // zijn, wat erin staat, welke handelingen nu kunnen en welke velden die vragen, komt uit
 // de profielen en de modules van OpenEvents:
-//   POST /query (openevents.taak)        de werkvoorraad van mij en mijn team
+//   POST /query                          de zaken, en de open taken erin
 //   GET  /modules, /profiles/{id}        welke domeinen er zijn, titels, invoerschema's
 //   GET  /subjects/{s}, /related, /audit de zaak, wat erbij hoort en wat er gebeurde
 //   GET  /handelingen?subject=|profile=  wat ik nu kan doen of starten
@@ -75,7 +107,9 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 const S = { sessie: 0, token: "", me: {}, cfg: {}, profielen: {}, typen: {}, acties: {}, modules: [] };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const dag = (s) => s ? new Date(s).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
+// Een termijn is de laatste seconde van een dag in UTC; als lokale tijd is dat de dag erna.
+const kalender = (s) => String(s).replace(/T23:59:59(\.\d+)?Z$/, "");
+const dag = (s) => s ? new Date(kalender(s)).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
 const moment = (s) => s ? new Date(s).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const store = (k, v) => v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
 const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -83,7 +117,10 @@ const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catc
 const kort = (s) => String(s || "").split(/[\/:]/).filter(Boolean).slice(-2).map((x) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(x) ? x.slice(0, 8) : x).filter((x) => x !== "uuid").join("/");
 const typeTitel = (t) => S.typen[t]?.title || t.split(".").pop();
 const actieTitel = (t) => S.acties[t]?.title || t.split(".").pop().replace(/-/g, " ");
-const veldTitel = (type, k) => S.typen[type]?.schema?.properties?.[k]?.title || k;
+const veldTitel = (type, k) => S.typen[type]?.schema?.properties?.[k]?.title || leesbaar(k);
+// Zonder titel in het profiel: aanvraagOp wordt Aanvraag op.
+const leesbaar = (k) => { const t = k.replace(/([a-z])([A-Z])/g, (_, a, b) => a + " " + b.toLowerCase()); return t[0].toUpperCase() + t.slice(1); };
+const persoon = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
 
 async function api(path, opts = {}) {
   await fresh();
@@ -108,130 +145,213 @@ async function laadProfielen() {
   }));
 }
 
-// ---------- werkvoorraad ----------
-// Filters, sorteren en opgeslagen weergaven zitten in de browser; oppakken, toewijzen,
-// teruggeven en prioriteit zijn handelingen van het basisprofiel, dus voor elke module.
-// Bulk: kies taken, en dan een handeling die op al hun zaken (of taken) kan.
+// ---------- zaken ----------
+// Eén lijst: een rij per zaak, met de open taken erin. Mijn werk, mijn team en nog niet
+// opgepakt zijn keuzes uit die lijst, en de kaart toont dezelfde keuze. Filters en bewaarde
+// weergaven zitten in de browser; oppakken, toewijzen, teruggeven en prioriteit zijn
+// handelingen van het basisprofiel, dus voor elke module.
 
 const T = "openevents.taak.";
 const PRIO = { hoog: 0, normaal: 1, laag: 2 };
-const standaard = { bak: "team", zoek: "", module: "", prioriteit: "", termijn: "", sort: "deadline" };
+const BAK = { mijn: "Mijn werk", team: "Mijn team", vrij: "Nog niet opgepakt", alle: "Alle zaken" };
+// Zonder eigen keuze: de eerste van mijn werk, mijn team en alle zaken waar iets in staat.
+const standaard = { bak: "", soort: "", zoek: "", prioriteit: "", termijn: "", sort: "deadline" };
 let F = { ...standaard, ...(stored("werkplek-filter") || {}) };
 const weergaven = () => stored("werkplek-weergaven") || {};
-
-async function taken() {
-  const team = S.me.claims?.team;
-  const naam = (id) => (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
-  $("view").innerHTML = `<h1>Werkvoorraad</h1>
-    <div class="filters">
-      <select id="f-bak" class="veld" style="width:auto">
-        <option value="mijn">Mijn taken</option><option value="team">${esc(team ? "Team " + team : "Mijn team")}</option><option value="vrij">Nog niet opgepakt</option><option value="alle">Alles wat ik zie</option></select>
-      <input id="f-zoek" type="text" placeholder="Zoeken" style="width:200px" value="${esc(F.zoek)}">
-      <select id="f-module" class="veld" style="width:auto"><option value="">Alle modules</option>${S.modules.map((m) => `<option>${esc(m.id)}</option>`).join("")}</select>
-      <select id="f-prioriteit" class="veld" style="width:auto"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
-      <select id="f-termijn" class="veld" style="width:auto"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
-      <select id="f-sort" class="veld" style="width:auto"><option value="deadline">Op deadline</option><option value="prioriteit">Op prioriteit</option><option value="aangemaakt">Nieuwste eerst</option></select>
-      <select id="f-weergave" class="veld" style="width:auto"><option value="">Weergaven...</option>${Object.keys(weergaven()).map((n) => `<option>${esc(n)}</option>`).join("")}<option value="+">Deze bewaren...</option></select>
-    </div>
-    <div id="bulk" class="kaart" hidden></div>
-    <div id="lijst">Laden...</div>`;
-  for (const [k, label] of Object.entries({bak:"Werkvoorraad", zoek:"Taken zoeken", module:"Module", prioriteit:"Prioriteit", termijn:"Termijn", sort:"Sorteren", weergave:"Opgeslagen weergave"})) $("f-"+k).setAttribute("aria-label", label);
-  for (const k of ["bak", "module", "prioriteit", "termijn", "sort"]) { $("f-" + k).value = F[k]; $("f-" + k).onchange = (e) => { F[k] = e.target.value; bewaarFilter(); toonTaken(); }; }
-  $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonTaken(); };
-  $("f-weergave").onchange = (e) => {
-    const v = e.target.value;
-    if (v === "+") {
-      e.target.insertAdjacentHTML("afterend", `<input id="f-naam" type="text" placeholder="Naam van de weergave" style="width:180px"> <button class="knop klein" id="f-bewaar">Bewaren</button>`);
-      $("f-bewaar").onclick = () => { const n = $("f-naam").value.trim(); if (n) store("werkplek-weergaven", { ...weergaven(), [n]: F }); taken(); };
-      return;
-    }
-    if (v) { F = { ...standaard, ...weergaven()[v] }; bewaarFilter(); }
-    taken();
-  };
-  S.taken = await query("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] });
-  S.naam = naam;
-  toonTaken();
-}
 const bewaarFilter = () => store("werkplek-filter", F);
+const magOppakken = (t) => S.me.admin || (!!t.team && t.team === S.me.claims?.team);
+const taakIn = {
+  mijn: (t) => t.behandelaar === S.me.id,
+  team: (t) => !t.voor && (t.behandelaar === S.me.id || (!!t.team && t.team === S.me.claims?.team)),
+  vrij: (t) => !t.voor && !t.behandelaar && magOppakken(t),
+  alle: () => true,
+};
+const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
+const naamVan = (z) => z.zaaknummer || z.nummer || kort(z._meta.subject);
+function soorten() {
+  const alle = Object.entries(S.profielen).filter(([id]) => id !== "openevents.basis").flatMap(([, p]) => Object.entries(p.types || {}).filter(([, t]) => !t.partOf && !(t.schema?.properties?.zaak)).map(([n]) => n));
+  // Een zaak heeft een status. Een adres, voertuig of gebied niet: dat blijft wel apart te kiezen.
+  const zaak = alle.filter((t) => S.typen[t]?.schema?.properties?.status);
+  return { zaak, overig: alle.filter((t) => !zaak.includes(t)) };
+}
+
+async function haalZaken() {
+  const { zaak, overig } = soorten(), ander = overig.includes(F.soort), gevraagd = ander ? [F.soort] : zaak;
+  const haal = (t, filter, extra) => query(t, filter, extra).then((r) => ({ r }), (e) => ({ r: [], fout: `${typeTitel(t)}: ${e.message}` }));
+  const [taken, ...antwoorden] = await Promise.all([
+    ander ? { r: [] } : haal("openevents.taak", { op: "=", args: [{ property: "status" }, "open"] }),
+    ...gevraagd.map((t) => haal(t, null, beperkt(t) ? { fields: ["status", "team"] } : {})),
+  ]);
+  const rijen = new Map();
+  antwoorden.forEach((a, i) => a.r.forEach((z) => rijen.set(z._meta.subject, { subject: z._meta.subject, soort: gevraagd[i], z, taken: [] })));
+  for (const t of taken.r) {
+    // Het KCC ziet van deze zaken alleen de stand: de taak noemt het adres of de klacht.
+    if (S.me.claims?.rol === "kcc" && (!rijen.has(t.zaak) || beperkt(rijen.get(t.zaak).soort))) continue;
+    // Een taak telt altijd mee, ook als de zaak zelf niet in het antwoord zat.
+    if (!rijen.has(t.zaak)) rijen.set(t.zaak, { subject: t.zaak, soort: "", z: { _meta: { subject: t.zaak } }, taken: [] });
+    rijen.get(t.zaak).taken.push(t);
+  }
+  const vol = [...(taken.r.length === 200 ? ["openevents.taak"] : []), ...gevraagd.filter((t, i) => antwoorden[i].r.length === 200)];
+  return { rijen: [...rijen.values()], ander, fouten: [taken, ...antwoorden].flatMap((a) => a.fout || []), vol };
+}
+
+async function zaken(vanzelf) {
+  const { zaak, overig } = soorten();
+  if (![...zaak, ...overig].includes(F.soort)) F.soort = "";
+  if (!vanzelf || !$("f-bak")) {
+    const keuzes = (l) => l.map((t) => `<option value="${esc(t)}">${esc(typeTitel(t))}</option>`).join("");
+    $("view").innerHTML = `<div class="kopregel"><h1>Zaken</h1><span class="weergave rechts" role="group" aria-label="Weergave"><button type="button" id="w-lijst">Lijst</button><button type="button" id="w-kaart">Kaart</button></span><a class="knop" href="#nieuw">Nieuwe zaak</a></div>
+      <div id="f-bak" class="bakken" role="group" aria-label="Welke zaken">${Object.entries(BAK).map(([k, l]) => `<button type="button" data-bak="${k}">${l} <span class="tel"></span></button>`).join("")}</div>
+      <div class="filters">
+        <input id="f-zoek" type="search" placeholder="Zoeken" aria-label="Zoeken in zaken" value="${esc(F.zoek)}">
+        <select id="f-soort" class="veld" aria-label="Soort"><option value="">Alle soorten</option>${keuzes(zaak)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select>
+        <select id="f-prioriteit" class="veld" aria-label="Prioriteit"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
+        <select id="f-termijn" class="veld" aria-label="Deadline"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
+        <select id="f-sort" class="veld" aria-label="Sorteren"><option value="deadline">Op deadline</option><option value="prioriteit">Op prioriteit</option><option value="bijgewerkt">Laatst bijgewerkt</option></select>
+        <select id="f-weergave" class="veld" aria-label="Bewaarde weergave"><option value="">Weergaven...</option>${Object.keys(weergaven()).map((n) => `<option>${esc(n)}</option>`).join("")}<option value="+">Deze bewaren...</option></select>
+      </div>
+      <div id="bulk" class="kaart" hidden></div>
+      <div id="lijst">Laden...</div>`;
+    if (!["deadline", "prioriteit", "bijgewerkt"].includes(F.sort)) F.sort = "deadline";
+    for (const k of ["prioriteit", "termijn", "sort"]) { $("f-" + k).value = F[k]; $("f-" + k).onchange = (e) => { F[k] = e.target.value; bewaarFilter(); toonZaken(); }; }
+    $("f-soort").value = F.soort;
+    $("f-soort").onchange = (e) => {
+      const ander = [F.soort, e.target.value].some((t) => overig.includes(t));
+      F.soort = e.target.value; bewaarFilter();
+      if (ander) zaken(); else toonZaken();
+    };
+    $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonZaken(); };
+    for (const b of $("f-bak").children) b.onclick = () => { F.bak = b.dataset.bak; bewaarFilter(); toonZaken(); };
+    for (const k of ["lijst", "kaart"]) $("w-" + k).onclick = () => { store("werkplek-zaken-weergave", k); toonZaken(); };
+    $("f-weergave").onchange = (e) => {
+      const v = e.target.value;
+      if (v === "+") {
+        $("f-naam")?.parentElement.remove();
+        e.target.insertAdjacentHTML("afterend", `<span><input id="f-naam" type="text" placeholder="Naam van de weergave" aria-label="Naam van de weergave" style="width:180px"> <button class="knop klein" id="f-bewaar">Bewaren</button></span>`);
+        $("f-bewaar").onclick = () => { const n = $("f-naam").value.trim(); if (n) store("werkplek-weergaven", { ...weergaven(), [n]: { ...F, bak: S.bak } }); zaken(); };
+        return;
+      }
+      if (v) { F = { ...standaard, ...weergaven()[v] }; bewaarFilter(); }
+      zaken();
+    };
+    S.zaken = S.beginBak = null;
+  }
+  const el = $("lijst"), sessie = S.sessie, z = await haalZaken();
+  if (!el.isConnected || sessie !== S.sessie) return; // intussen een andere pagina of persoon
+  // Pas na het ophalen: een keuze die intussen is gemaakt, mag niet verdwijnen.
+  if (vanzelf === true && bezig()) return meldWijziging();
+  S.zaken = z;
+  toonZaken();
+}
 
 function klikbaar() {
-  for (const tr of document.querySelectorAll("tr[data-zaak]")) tr.onclick = () => (location.hash = "zaak/" + encodeURIComponent(tr.dataset.zaak));
+  for (const tr of document.querySelectorAll("tr[data-zaak]")) tr.onclick = (e) => { if (!e.target.closest("a, button, input")) location.hash = "zaak/" + encodeURIComponent(tr.dataset.zaak); };
 }
 
-function toonTaken() {
-  const nu = new Date().toISOString(), week = new Date(Date.now() + 7 * 864e5).toISOString();
-  const z = F.zoek.toLowerCase();
-  let lijst = S.taken.filter((t) =>
-    (F.bak !== "mijn" || t.behandelaar === S.me.id) &&
-    (F.bak !== "team" || t.team === S.me.claims?.team || t.behandelaar === S.me.id) &&
-    (F.bak !== "vrij" || !t.behandelaar) &&
-    (!F.module || t.module === F.module) &&
-    (!F.prioriteit || (t.prioriteit || "normaal") === F.prioriteit) &&
-    (F.termijn !== "laat" || (t.deadline && t.deadline < nu)) &&
-    (F.termijn !== "week" || (t.deadline && t.deadline < week)) &&
-    (!z || [t.titel, t.toelichting, t.zaak, t.team].some((x) => String(x || "").toLowerCase().includes(z))));
-  const op = { deadline: (a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"),
-    prioriteit: (a, b) => PRIO[a.prioriteit || "normaal"] - PRIO[b.prioriteit || "normaal"] || (a.deadline || "9").localeCompare(b.deadline || "9"),
-    aangemaakt: (a, b) => (b.aangemaakt || b._meta.created || "").localeCompare(a.aangemaakt || a._meta.created || "") }[F.sort];
-  lijst.sort(op);
-  if (window.Werkplek) {
-    Werkplek.taken($("lijst"), { lijst, totaal: S.taken.length, me: S.me, naam:S.naam, kort, nu });
-  } else $("lijst").innerHTML = lijst.length ? `<p class="muted">${lijst.length} van ${S.taken.length} open taken</p><table><thead><tr><th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th><th>Taak</th><th>Zaak</th><th>Module</th><th>Behandelaar</th><th>Prio</th><th>Deadline</th><th></th></tr></thead><tbody>
-    ${lijst.map((t) => `<tr class="klik" data-zaak="${esc(t.zaak)}" data-taak="${esc(t._meta.subject)}">
-      <td><input type="checkbox" class="kies" aria-label="Kiezen"></td>
-      <td><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div class="muted">${esc(t.toelichting)}</div>` : ""}</td>
-      <td>${esc(kort(t.zaak))}</td><td>${esc(t.module || "")}</td>
-      <td>${t.behandelaar ? esc(t.behandelaar === S.me.id ? "ik" : S.naam(t.behandelaar)) : `<span class="muted">${esc(t.team || "")}</span>`}</td>
-      <td>${t.prioriteit && t.prioriteit !== "normaal" ? `<span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}</td>
-      <td>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${dag(t.deadline)}</span>` : ""}</td>
-      <td>${!t.behandelaar ? `<button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : ""}</td></tr>`).join("")}</tbody></table>`
-    : `<p class="muted">Geen taken${S.taken.length ? " met deze filters" : ""}.</p>`;
-  klikbaar();
-  for (const b of document.querySelectorAll("[data-doe]")) b.onclick = async (e) => {
-    e.stopPropagation();
-    try { await doe(T + b.dataset.doe, b.closest("tr").dataset.taak, {}); await taken(); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
+function toonZaken() {
+  if (!S.zaken) return; // nog aan het laden
+  const el = $("lijst"), { rijen, ander, fouten, vol } = S.zaken;
+  const nu = new Date().toISOString(), week = new Date(Date.now() + 7 * 864e5).toISOString(), zoek = F.zoek.trim().toLowerCase();
+  const past = (r) => {
+    if (F.soort && r.soort !== F.soort) return false;
+    if (!zoek) return true;
+    const tekst = [kort(r.subject), r.soort && typeTitel(r.soort), ...Object.values(r.z), ...r.taken.flatMap((t) => [t.titel, t.toelichting, t.team, t.module, t.behandelaar && persoon(t.behandelaar)])].filter((x) => typeof x === "string" && !/^(urn:|https?:|\d{4}-\d\d-\d\d)/.test(x)).join(" ").toLowerCase();
+    // Een getal telt vanaf het begin: 3 vindt Demoplein 3, niet Demoplein 13.
+    return zoek.split(/\s+/).every((w) => /^\d+$/.test(w) ? new RegExp("(^|\\D)0*" + w).test(tekst) : tekst.includes(w));
   };
-  for (const c of document.querySelectorAll("input.kies")) { c.onclick = (e) => e.stopPropagation(); c.onchange = bulk; }
-  if ($("alles")) $("alles").onchange = (e) => { for (const c of document.querySelectorAll("input.kies")) c.checked = e.target.checked; bulk(); };
+  const opTaak = (t) => (!F.prioriteit || (t.prioriteit || "normaal") === F.prioriteit) && (!F.termijn || (t.deadline && t.deadline < (F.termijn === "laat" ? nu : week)));
+  // Dezelfde filters voor elke keuze, zodat het aantal op de knop klopt met de lijst.
+  const inBak = (bak) => rijen.filter(past).map((r) => ({ ...r, taken: r.taken.filter((t) => taakIn[bak](t) && opTaak(t)).sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9")) }))
+    .filter((r) => r.taken.length || (bak === "alle" && !F.prioriteit && !F.termijn));
+  const bakken = Object.fromEntries(Object.keys(BAK).map((b) => [b, inBak(b)]));
+  // Het begin wordt een keer gekozen: wie een taak oppakt, springt niet naar een andere lijst.
+  S.beginBak ??= ["mijn", "team"].find((b) => rijen.some((r) => r.taken.some(taakIn[b]))) || "alle";
+  const bak = S.bak = ander ? "alle" : BAK[F.bak] ? F.bak : S.beginBak;
+  for (const b of $("f-bak").children) {
+    b.setAttribute("aria-pressed", b.dataset.bak === bak);
+    b.hidden = b.dataset.bak === "team" && !S.me.claims?.team;
+    b.querySelector(".tel").textContent = bakken[b.dataset.bak].length;
+  }
+  for (const id of ["f-bak", "f-prioriteit", "f-termijn", "f-sort"]) $(id).hidden = ander;
+  const opKaart = stored("werkplek-zaken-weergave") === "kaart";
+  $("w-lijst").setAttribute("aria-pressed", !opKaart); $("w-kaart").setAttribute("aria-pressed", opKaart);
+  $("f-sort").disabled = opKaart;
+  $("bulk").hidden = true;
+
+  const eerst = (r) => r.taken[0]?.deadline || "9", prio = (r) => Math.min(3, ...r.taken.map((t) => PRIO[t.prioriteit || "normaal"]));
+  const nieuwste = (a, b) => (b.z._meta.updated || "").localeCompare(a.z._meta.updated || "");
+  const lijst = bakken[bak].sort((a, b) => (F.sort === "prioriteit" && prio(a) - prio(b)) || (F.sort !== "bijgewerkt" && eerst(a).localeCompare(eerst(b))) || nieuwste(a, b));
+  const melding = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
+    + (vol.length ? `<p class="muted">Niet alles staat hier. Van ${esc(vol.map(typeTitel).join(", "))} ziet u er 200.</p>` : "");
+  const gefilterd = F.zoek || F.soort || F.prioriteit || F.termijn;
+  const niets = fouten.length ? "" : `<p class="muted">${bak === "alle" ? "Geen zaken die u mag zien" : { mijn: "U hebt geen open taken", team: "Uw team heeft geen open taken", vrij: "Alles is opgepakt" }[bak]}${gefilterd ? " met deze filters" : ""}.${gefilterd ? ` <button type="button" class="knop klein" id="f-wis">Filters wissen</button>` : ""}</p>`;
+
+  if (opKaart) {
+    const punten = lijst.flatMap((r) => { const p = locatie(r.z); return p ? [{ lon: p.lon, lat: p.lat, titel: `${typeTitel(r.soort)} ${naamVan(r.z)}`, onder: [r.z.status, r.z.adres].filter((x) => typeof x === "string").join(" · "), href: "#zaak/" + encodeURIComponent(r.subject) }] : []; });
+    el.innerHTML = melding + (lijst.length ? `<p class="muted" role="status">${punten.length} van ${lijst.length} zaken ${punten.length === 1 ? "heeft" : "hebben"} een locatie.</p>` : niets) + (punten.length ? `<div id="zakenkaart" class="kaartgroot"></div>` : "");
+    if (punten.length) kaart($("zakenkaart"), (k) => k.zakenkaart($("zakenkaart"), punten, "zaken " + S.me.id, JSON.stringify([bak, F])));
+  } else if (!lijst.length) el.innerHTML = melding + niets;
+  else {
+    // Bij één soort ook de velden die het profiel doorzoekbaar noemt.
+    const extra = F.soort && !beperkt(F.soort) ? (S.typen[F.soort]?.queryable || []).filter((k) => !["status", "team", "behandelaar", "deadline"].includes(k)).slice(0, ander ? 5 : 2) : [];
+    const stap = (t) => `<div class="stap"><span><strong>${esc(t.titel || t.naam)}</strong>${t.prioriteit && t.prioriteit !== "normaal" ? ` <span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}${t.toelichting ? `<span class="muted uitleg">${esc(t.toelichting)}</span>` : ""}</span>
+      <span class="wie">${esc(t.behandelaar ? persoon(t.behandelaar) : t.voor ? persoon(t.voor) : t.team || "")}</span>
+      <span>${t.deadline ? `<span class="badge ${t.deadline < nu ? "laat" : ""}">${t.deadline < nu ? "Te laat · " : ""}${dag(t.deadline)}</span>` : ""}</span>
+      <span>${t.voor ? "" : !t.behandelaar && magOppakken(t) ? `<button class="knop klein" data-doe="opgepakt" data-taak="${esc(t._meta.subject)}">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven" data-taak="${esc(t._meta.subject)}">Teruggeven</button>` : ""}</span></div>`;
+    el.innerHTML = melding + `<p class="muted" role="status">${lijst.length} ${ander ? "gevonden" : lijst.length === 1 ? "zaak" : "zaken"}</p><table class="zaken" aria-label="Zaken"><thead><tr>${ander ? "" : `<th><input type="checkbox" id="alles" aria-label="Alles kiezen"></th>`}<th>${ander ? "Naam" : "Zaak"}</th>${extra.map((k) => `<th>${esc(veldTitel(F.soort, k))}</th>`).join("")}${ander ? "" : `<th>Status</th><th><div class="stap"><span>Te doen</span><span>Wie</span><span>Deadline</span><span></span></div></th>`}</tr></thead><tbody>
+      ${lijst.map((r, i) => `<tr class="klik" data-zaak="${esc(r.subject)}">${ander ? "" : `<td>${r.taken.length ? `<input type="checkbox" class="kies" value="${i}" aria-label="Kies ${esc(naamVan(r.z))}">` : ""}</td>`}
+        <td><a href="#zaak/${encodeURIComponent(r.subject)}">${esc(naamVan(r.z))}</a>${F.soort || !r.soort ? "" : `<div class="muted soort">${esc(typeTitel(r.soort))}</div>`}</td>${extra.map((k) => `<td>${waarde(r.z[k], true)}</td>`).join("")}
+        ${ander ? "" : `<td>${r.z.status ? `<span class="badge">${waarde(r.z.status, true)}</span>` : ""}</td><td>${r.taken.map(stap).join("") || (beperkt(r.soort) ? "" : `<span class="muted">Geen open taak</span>`)}</td>`}</tr>`).join("")}</tbody></table>`;
+    S.getoond = lijst;
+  }
+  klikbaar();
+  if ($("f-wis")) $("f-wis").onclick = () => { F = { ...standaard, bak: F.bak, sort: F.sort }; bewaarFilter(); zaken(); };
+  for (const b of el.querySelectorAll("[data-doe]")) b.onclick = async () => {
+    b.disabled = true;
+    try { await doe(T + b.dataset.doe, b.dataset.taak, {}); await zaken("na handeling"); }
+    catch (err) { b.disabled = false; b.insertAdjacentHTML("afterend", ` <span class="err" role="alert">${esc(err.message)}</span>`); }
+  };
+  for (const c of el.querySelectorAll("input.kies")) c.onchange = bulk;
+  if ($("alles")) $("alles").onchange = (e) => { for (const c of el.querySelectorAll("input.kies")) c.checked = e.target.checked; bulk(); };
 }
 
 const doe = (type, subject, data) => post("/events", { specversion: "1.0", id: crypto.randomUUID(), source: "urn:openevents:werkplek", type, subject, data });
 const handelingenOp = async (subject) => (S.hcache ||= {})[subject] ||= (await api("/handelingen?subject=" + encodeURIComponent(subject))).handelingen;
 
-// Wat kan op alle gekozen taken? Handelingen op de taak (oppakken, toewijzen...) en op
-// hun zaken (doorsturen, afhandelen...): alleen wat bij elk ervan mag.
+// Wat kan op alle gekozen zaken? Handelingen op de taken die in beeld zijn (oppakken,
+// toewijzen...) en op de zaken zelf (doorsturen, afhandelen...): alleen wat bij elk mag.
 async function bulk() {
   S.hcache = {};
-  const rijen = [...document.querySelectorAll("tr[data-taak]")].filter((r) => r.querySelector("input.kies").checked);
-  const vak = $("bulk");
+  const rijen = [...document.querySelectorAll("input.kies:checked")].map((c) => S.getoond[c.value]);
+  const vak = $("bulk"), keer = S.bulk = {};
   if (!rijen.length) { vak.hidden = true; return; }
+  const op = { taak: rijen.flatMap((r) => r.taken.filter((t) => !t.voor).map((t) => t._meta.subject)), zaak: rijen.map((r) => r.subject) };
   vak.hidden = false;
   vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Even kijken wat op allemaal kan...</p>`;
-  const opTaak = await Promise.all(rijen.map((r) => handelingenOp(r.dataset.taak)));
-  const opZaak = await Promise.all(rijen.map((r) => handelingenOp(r.dataset.zaak)));
-  const gemeen = (lijsten) => lijsten.reduce((acc, l) => acc.filter((h) => l.some((x) => x.type === h.type)));
+  const [opTaak, opZaak] = await Promise.all([op.taak, op.zaak].map((l) => Promise.all(l.map((s) => handelingenOp(s).catch(() => [])))));
+  if (S.bulk !== keer || !vak.isConnected) return; // intussen iets anders gekozen
+  const gemeen = (lijsten) => lijsten.length ? lijsten.reduce((acc, l) => acc.filter((h) => l.some((x) => x.type === h.type))) : [];
   const kandidaten = [
     ...gemeen(opTaak).filter((h) => h.type.startsWith(T)).map((h) => ({ ...h, op: "taak" })),
     ...gemeen(opZaak).filter((h) => !h.type.startsWith("openevents.")).map((h) => ({ ...h, op: "zaak" })),
   ];
   if (!kandidaten.length) { vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Er is geen handeling die op allemaal kan.</p>`; return; }
   vak.innerHTML = `<strong>${rijen.length} gekozen</strong>
-    <select id="b-h" class="veld">${kandidaten.map((h, i) => `<option value="${i}">${esc(h.title || actieTitel(h.type))}${h.op === "zaak" ? " (op de zaak)" : ""}</option>`).join("")}</select>
+    <select id="b-h" class="veld">${kandidaten.map((h, i) => `<option value="${i}">${esc(h.title || actieTitel(h.type))}${h.op === "taak" ? " (taak)" : ""}</option>`).join("")}</select>
     <form id="b-form"></form><div id="b-uit"></div>`;
   const toon = () => {
     const h = kandidaten[$("b-h").value];
-    $("b-form").innerHTML = `${formulier(h.input, "b")}<button class="knop">Op alle ${rijen.length} doen</button>`;
+    $("b-form").innerHTML = `${formulier(h.input, "b")}<button class="knop">${op[h.op].length === 1 ? "Doen" : `Op alle ${op[h.op].length} ${h.op === "taak" ? "taken" : "zaken"} doen`}</button>`;
     teamKeuze($("b-form"));
     $("b-form").onsubmit = async (e) => {
       e.preventDefault();
       const data = lees($("b-form"), h.input), uit = [];
-      for (const r of rijen) {
-        const subject = h.op === "taak" ? r.dataset.taak : r.dataset.zaak;
+      for (const subject of op[h.op]) {
         try { await doe(h.type, subject, data); uit.push(`<li>${esc(kort(subject))}: gedaan</li>`); }
         catch (err) { uit.push(`<li class="err">${esc(kort(subject))}: ${esc(err.message)}</li>`); }
       }
       $("b-uit").innerHTML = `<ul>${uit.join("")}</ul><button class="knop klein" id="b-klaar">Lijst vernieuwen</button>`;
-      $("b-klaar").onclick = taken;
+      $("b-klaar").onclick = () => zaken();
     };
   };
   $("b-h").onchange = toon;
@@ -251,59 +371,64 @@ function teamKeuze(el) {
   f.replaceWith(sel);
 }
 
-// ---------- zaken per soort ----------
+// ---------- een zaak ----------
 
-async function zaken(type) {
-  const soorten = Object.entries(S.profielen).filter(([id]) => id !== "openevents.basis").flatMap(([, p]) => Object.entries(p.types || {}).filter(([, t]) => !t.partOf && !(t.schema?.properties?.zaak)).map(([n]) => n));
-  // Een zaak heeft een status. Een adres, voertuig of gebied niet: dat blijft wel apart te kiezen.
-  const zaaksoorten = soorten.filter((s) => S.typen[s]?.schema?.properties?.status);
-  const overig = soorten.filter((s) => !zaaksoorten.includes(s));
-  const keuzes = (l) => l.map((s) => `<option value="${esc(s)}" ${s === type ? "selected" : ""}>${esc(typeTitel(s))}</option>`).join("");
-  // Zonder keuze: alle zaken samen. Die lijst heeft alleen kolommen die elke zaak kan hebben.
-  type ??= stored("werkplek-zaaksoort") || "";
-  if (!soorten.includes(type)) type = "";
-  store("werkplek-zaaksoort", type);
-  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select></div><div id="lijst">Laden...</div>`;
-  const el = $("lijst");
-  $("soort").onchange = (e) => zaken(e.target.value);
-  const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
-  const gevraagd = type ? [type] : zaaksoorten;
-  const antwoorden = await Promise.allSettled(gevraagd.map((t) => query(t, null, beperkt(t) ? { fields: ["status", "team"] } : {}).then((r) => r.map((z) => ({ ...z, soort: t })))));
-  if (!el.isConnected) return; // intussen een andere soort of pagina gekozen
-  const lijst = antwoorden.flatMap((a) => a.value || []);
-  lijst.sort((a, b) => (b._meta.updated || "").localeCompare(a._meta.updated || ""));
-  // Wat ontbreekt staat erbij: een soort die niet laadt, of een soort met meer zaken dan een pagina.
-  const fouten = antwoorden.flatMap((a, i) => a.status === "rejected" ? [`${typeTitel(gevraagd[i])}: ${a.reason.message}`] : []);
-  const vol = gevraagd.filter((t, i) => antwoorden[i].value?.length === 200);
-  const kolommen = !type ? ["status", "team"] : beperkt(type) ? ["status", "team"] : ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
-  const kop = (k) => type ? veldTitel(type, k) : k[0].toUpperCase() + k.slice(1);
-  el.innerHTML = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
-    + (vol.length ? `<p class="muted">Niet alles staat in deze lijst. Van ${esc(vol.map(typeTitel).join(", "))} ziet u 200 zaken.</p>` : "")
-    + (lijst.length ? `<table><thead><tr><th>Zaak</th>${type ? "" : "<th>Soort</th>"}${kolommen.map((k) => `<th>${esc(kop(k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
-    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td><a href="#zaak/${encodeURIComponent(z._meta.subject)}">${esc(z.zaaknummer || kort(z._meta.subject))}</a></td>${type ? "" : `<td>${esc(typeTitel(z.soort))}</td>`}${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
-    : fouten.length ? "" : `<p class="muted">Geen zaken die u mag zien.</p>`);
-  klikbaar();
+const leeg = (v) => v === undefined || v === null || v === "" || (typeof v === "object" && !Object.keys(v).length);
+// Een gepland moment is op de hele minuut; wanneer iets gebeurde, heeft seconden en is hier een dag.
+const afspraak = (v) => /T\d\d:\d\d:00(\.0+)?Z$/.test(v) && !/T00:00:00/.test(v);
+
+// Wat er over de zaak bekend is. Voorop wat het profiel doorzoekbaar of verplicht noemt, lange
+// teksten en lijsten achteraan. Status, team en termijnen van de module staan al in de kop.
+function gegevens(z, type, erbij) {
+  const plaats = locatie(z), t = S.typen[type] || {}, eerst = [...(t.queryable || []), ...(t.schema?.required || [])];
+  const plek = (k) => eerst.includes(k) ? eerst.indexOf(k) : eerst.length;
+  const lang = (v) => typeof v === "object" ? !Array.isArray(v) || v.some((x) => typeof x === "object") || v.join().length > 60 : String(v).length > 60 && !/^(https?|urn):/.test(v);
+  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers", ...(plaats?.velden || [])].includes(k) && !leeg(v));
+  velden.sort(([a, x], [b, y]) => lang(x) - lang(y) || plek(a) - plek(b));
+  return velden.map(([k, v]) => {
+    const deel = erbij.find((r) => r._meta.subject === v);
+    return `<div class="${lang(v) ? "lang" : ""}"><dt>${esc(veldTitel(type, k))}</dt><dd>${deel ? `<a href="#zaak/${encodeURIComponent(v)}">${esc(typeTitel(deel._meta.type))}</a>` : waarde(v)}</dd></div>`;
+  }).join("") + (plaats ? `<div class="lang kaartblok"><dt>Locatie</dt><dd><div id="zaakkaart" class="kaartje"></div><small class="muted">${graden(plaats)}</small></dd></div>` : "");
+}
+
+// Een plek is een GeoJSON-punt, of lon en lat naast elkaar. Het profiel hoeft niets extra te zeggen.
+const isPunt = (v) => v?.type === "Point" && Array.isArray(v.coordinates) && v.coordinates.length > 1 && v.coordinates.every(Number.isFinite);
+function locatie(z) {
+  const k = Object.keys(z).find((k) => isPunt(z[k]));
+  const p = k ? { velden: [k], lon: z[k].coordinates[0], lat: z[k].coordinates[1] } : { velden: ["lon", "lat"], lon: z.lon, lat: z.lat };
+  return Number.isFinite(p.lon) && Number.isFinite(p.lat) && Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180 ? p : null;
+}
+const graden = (p) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+let kaartcode;
+// De kaart is een los bestand; alleen ophalen als er iets op te tonen is.
+async function kaart(el, doe) {
+  try { kaartcode ??= await import("/werkplek/kaart.js"); if (el.isConnected) await doe(kaartcode); }
+  catch { if (el.isConnected) el.innerHTML = `<p class="muted">De kaart laadt nu niet.</p>`; }
 }
 
 function waarde(v, kort_) {
   if (v === undefined || v === null || v === "") return "";
   if (typeof v === "boolean") return v ? "ja" : "nee";
-  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) return dag(v);
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) return afspraak(v) ? moment(v) : dag(v);
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) return dag(v);
+  if (typeof v === "string" && /^\/bijlagen\/[a-f0-9]{32}$/.test(v)) return `<a href="${v}" target="_blank" rel="noreferrer"><img class="foto" src="${v}" alt="Foto openen"></a>`;
   if (typeof v === "string" && /^data:image\//.test(v)) return `<img src="${v}" alt="" style="max-width:120px;border-radius:4px">`;
-  if (typeof v === "string" && /^(https?:|urn:)/.test(v)) return `<span title="${esc(v)}">${esc(kort(v))}</span>`;
+  if (typeof v === "string" && /^(https?:|urn:)/.test(v)) return `<span title="${esc(v)}">${esc(persoon(v))}</span>`;
   if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.map((x) => waarde(x, kort_)).join(", ");
   if (Array.isArray(v) && !kort_ && v.every((x) => x && typeof x === "object" && !Array.isArray(x))) {
     const kol = [...new Set(v.flatMap(Object.keys))];
     return `<table><thead><tr>${kol.map((k) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${v.map((r) => `<tr>${kol.map((k) => `<td>${waarde(r[k], true)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
-  if (typeof v === "object") return kort_ ? "..." : `<pre>${esc(JSON.stringify(v, null, 2))}</pre>`;
+  if (Array.isArray(v)) return kort_ ? "..." : `<pre>${esc(JSON.stringify(v, null, 2))}</pre>`;
+  if (isPunt(v)) return graden({ lon: v.coordinates[0], lat: v.coordinates[1] });
+  if (typeof v === "object") return kort_ ? "..." : `<ul class="velden">${Object.entries(v).filter(([, x]) => !leeg(x)).map(([k, x]) => `<li>${esc(leesbaar(k))}: ${waarde(x)}</li>`).join("")}</ul>`;
   return esc(v);
 }
 
 // ---------- een zaak ----------
 
-async function zaak(subject) {
-  $("view").innerHTML = `<p class="muted">Laden...</p>`;
+async function zaak(subject, vanzelf) {
+  if (!vanzelf) $("view").innerHTML = `<p class="muted">Laden...</p>`;
   const sessie = S.sessie;
   const nogHier = () => S.sessie === sessie && decodeURIComponent(location.hash.slice(1)) === "zaak/" + subject;
   if (S.me.claims?.rol === "kcc") {
@@ -323,45 +448,49 @@ async function zaak(subject) {
     api("/subjects/" + encodeURIComponent(subject) + "/audit").catch(() => ({ events: [] })),
   ]);
   if (!nogHier()) return;
+  // Tijdens het ophalen kan iemand zijn gaan typen: dat nooit weggooien.
+  if (vanzelf && bezig()) return meldWijziging();
   const type = z._meta.type;
-  const domein = window.Werkplek && ["nl.vng.bezwaar.bezwaar","nl.vng.openbareruimte.melding"].includes(type);
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
   const taakHandelingen = new Set(open.map((t) => t.handeling));
-  const groepen = {};
-  for (const r of erbij) if (!["openevents.taak", "openevents.wekker", "openevents.notitie"].includes(r._meta.type)) (groepen[r._meta.type] ||= []).push(r);
-  const notities = erbij.filter((r) => r._meta.type === "openevents.notitie").sort((a, b) => (a.geplaatst || "").localeCompare(b.geplaatst || ""));
-  const naam = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
-  const wekkers = erbij.filter((r) => r._meta.type === "openevents.wekker" && r.status === "gepland");
-  // Een handeling met meerdere commits is opgeslagen als een event per resource: een regel.
-  const gezien = new Set();
-  const events = (audit.events || []).filter((e) => { const t = e.transactionid || e.id; if (gezien.has(t)) return false; gezien.add(t); return true; }).reverse();
+  const naam = persoon;
+  const mijn = (t) => t.voor === S.me.id || (!!t.team && t.team === S.me.claims?.team) || (!!t.team && !!(S.cfg.personas || []).find((p) => p.id === S.me.id)?.admin);
+  const formulierVan = (h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" data-type="${esc(h.type)}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
+        <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`;
+  const knoppen = handelingen.map((h, i) => [taakHandelingen.has(h.type), formulierVan(h, i)]);
+  const kies = (taak) => knoppen.filter(([t]) => t === taak).map(([, f]) => f).join("");
   $("view").innerHTML = `
     <p><a href="javascript:history.back()">Terug</a></p>
     <h1>${esc(typeTitel(type))} ${esc(z.zaaknummer || kort(subject))}</h1>
-    <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted">${esc(subject)}</span></p>
-    <div id="dossier"></div><div class="zaak"><div>
-      ${domein ? "<details><summary>Alle zaakgegevens</summary>" : "<h2>Gegevens</h2>"}
-      <dl class="stand">${Object.entries(z).filter(([k, v]) => k !== "_meta" && v !== "" && v !== null && !(Array.isArray(v) && !v.length)).map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>${domein ? "</details>" : ""}
-      ${Object.entries(groepen).map(([t, lijst]) => `<h2>${esc(typeTitel(t))} (${lijst.length})</h2>${lijst.map((r) => onderdeel(t, r)).join("")}`).join("")}
-      <h2>Notities <small class="muted">(intern)</small></h2>
-      ${notities.map((n) => `<div class="kaart notitie"><div class="muted">${esc(naam(n.auteur))} · ${moment(n.geplaatst)}</div>${esc(n.tekst)}</div>`).join("") || `<p class="muted">Nog geen notities.</p>`}
-      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Notitie toevoegen</label><textarea id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err"></span></form>` : ""}
-      <h2>Wat er gebeurde</h2>
-      <ol class="tijdlijn">${events.map((e) => `<li><strong>${esc(window.Werkplek?.gebeurtenis(e.type,S.acties[e.type]?.title) || actieTitel(e.type))}</strong> <span class="wie">${moment(e.time)} · ${esc(kort(e.actor || e.source))}${(e.transactionsubject || e.subject) !== subject ? ` · ${esc(kort(e.transactionsubject || e.subject))}` : ""}</span></li>`).join("") || `<li class="muted">Niets te zien.</li>`}</ol>
-    </div><aside>
+    <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted" title="${esc(subject)}">gestart ${dag(z._meta.created)}</span></p>
+    <div id="dossier"></div><div class="zaak"><section class="over">
+      <h2>Gegevens</h2><dl class="gegevens">${gegevens(z, type, erbij)}</dl></section>
+    <section class="verloop">
+      <h2>Tijdlijn</h2>
+      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Interne notitie toevoegen</label><textarea class="groeit" rows="1" id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err" role="alert"></span></form>` : ""}
+      <div id="tijdlijn"></div>
+    </section><aside>
       <h2>Te doen</h2>
-      ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong><div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
+      ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div>${esc(t.toelichting)}</div>` : ""}<div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
         <div>${t.behandelaar ? `Behandelaar: <strong class="behandelaar">${esc(naam(t.behandelaar))}</strong>` : `<span class="muted">Nog niet opgepakt</span>`}
         ${t.team && t.team === S.me.claims?.team ? (!t.behandelaar ? ` <button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? ` <button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "") : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
-      ${wekkers.length ? `<p class="muted">Termijnen: ${wekkers.map((w) => `${esc(w.naam)} ${dag(w.op)}`).join(", ")}</p>` : ""}
-      <h2>Handelingen</h2>
-      ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
-        <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
+      ${kies(true)}
+      ${knoppen.some(([t]) => !t) ? `<h2>${knoppen.some(([t]) => t) ? "Andere handelingen" : "Handelingen"}</h2>${kies(false)}` : ""}
+      ${knoppen.length ? "" : `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
-  const eerst = handelingen.find(h => taakHandelingen.has(h.type)) || handelingen[0];
+  const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
+  toonTijdlijn([]);
+  const plaats = locatie(z);
+  if (plaats) kaart($("zaakkaart"), (k) => k.zaakkaart($("zaakkaart"), plaats));
+  window.Werkplek?.clear();
   window.Werkplek?.zaak($("dossier"), {
-    z, subject, me: S.me, volgende: eerst ? eerst.title || actieTitel(eerst.type) : "",
-    brieven: S.cfg.briefproef && subject === S.cfg.briefproef,
+    z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type) })),
+    taken: open.map((t) => ({ titel: t.titel || t.naam, toelichting: t.toelichting, handeling: t.handeling, deadline: t.deadline, mijn: mijn(t), wie: t.team ? "team " + t.team : naam(t.voor), behandelaar: t.behandelaar && naam(t.behandelaar) })),
+    brieven: !!S.cfg.briefproef && (S.cfg.briefproef === "*" || subject === S.cfg.briefproef),
+    // Brieven staan nog niet in het register; hun verloop komt erbij als het er is.
+    opBrieven: (lijst) => { if (nogHier()) toonTijdlijn(lijst); },
+    // Only whether to show the button; the server decides per question.
+    brp: !!S.cfg.brp?.includes(type) && S.me.claims?.rol === "medewerker" && !!z.team && z.team === S.me.claims?.team,
     request: async (path, opts) => {
       if (!nogHier()) throw new Error("Open het dossier opnieuw.");
       const ik = S.me.id;
@@ -381,22 +510,141 @@ async function zaak(subject) {
   };
 }
 
-function onderdeel(type, r) {
-  const velden = Object.entries(r).filter(([k, v]) => k !== "_meta" && k !== "zaak" && v !== "" && v !== null);
-  return `<div class="kaart"><div class="muted">${esc(kort(r._meta.subject))}</div><dl class="stand">${velden.map(([k, v]) => `<dt>${esc(veldTitel(type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl></div>`;
+// ---------- tijdlijn ----------
+// Alles wat bij de zaak gebeurde, in een lijst: handelingen, berichten, besluiten, notities,
+// raadplegingen en brieven. De inhoud komt uit de events zelf, dus ook hoe het toen was.
+
+const STIL = ["openevents.taak", "openevents.wekker"]; // gevolg van een handeling, geen eigen regel
+const INTERN = new Set(["zaak", "voor", "module", "naam", "wekkers", "aantalBesluiten", "nummer"]);
+const commitsVan = (e) => e.data?.commits || (e.data?.resourceId ? [e.data] : []);
+
+function momenten(subject, events, erbij, brieven) {
+  const nu = new Map(erbij.map((r) => [r._meta.subject, r]));
+  // Een handeling met meerdere commits is opgeslagen als een event per resource: een moment.
+  const per = new Map();
+  for (const e of events) {
+    const k = e.transactionid || e.id, m = per.get(k) || { sleutel: k, tijd: e.time, volg: +e.sequence, type: e.type, door: e.actor || e.source, delen: [] };
+    m.delen.push(...commitsVan(e).map((c) => ({ id: c.resourceId || e.subject, type: c.type || nu.get(c.resourceId || e.subject)?._meta.type || "", data: c.resourceData || c.patch || {} })));
+    per.set(k, m);
+  }
+  const uit = [], gezien = new Map(); // per onderdeel het laatste moment
+  for (const m of per.values()) for (const d of m.delen) gezien.set(d.id, m);
+  for (const m of per.values()) {
+    const soort = (t) => m.delen.find((d) => d.type === t);
+    const r = soort("openevents.raadpleging");
+    if (r) {
+      // Vraag en antwoord zijn twee events, maar voor de lezer een raadpleging.
+      if (m.type !== "openevents.raadpleging.gestart") continue;
+      const s = nu.get(r.id) || r.data;
+      uit.push({ ...m, soort: "raadpleging", titel: `${s.bron || "Bron"} geraadpleegd`, door: s.medewerker || m.door, tekst: s.doeltitel, badge: s.uitkomst });
+      continue;
+    }
+    const n = soort("openevents.notitie"), b = soort("openevents.bericht");
+    if (n) { uit.push({ ...m, soort: "notitie", titel: "Notitie", badge: "intern", heel: n.data.tekst, door: n.data.auteur || m.door }); continue; }
+    if (b && m.type.startsWith("openevents.bericht.")) { uit.push({ ...m, soort: "bericht", titel: b.data.onderwerp || "Bericht", aan: b.data.aan, meer: b.data.tekst, delen: b.data.bijlagen?.length ? [{ ...b, data: { bijlagen: b.data.bijlagen } }] : [] }); continue; }
+    const delen = m.delen.filter((d) => !STIL.includes(d.type));
+    uit.push({ ...m, soort: m.type.startsWith("openevents.") ? "systeem" : "handeling", delen,
+      titel: window.Werkplek?.gebeurtenis(m.type, S.acties[m.type]?.title) || actieTitel(m.type),
+      tekst: kern(delen),
+      // Een los onderdeel (advies, betaling): bij het laatste moment staat hoe het er nu voor staat.
+      badge: delen.filter((d) => d.id !== subject && gezien.get(d.id) === m).map((d) => nu.get(d.id)?.status).filter((x) => x && x !== "geldig")[0] });
+  }
+  // Wat erbij hoort maar waarvan u het event niet ziet, valt niet weg.
+  for (const r of erbij) if (!gezien.has(r._meta.subject) && !STIL.includes(r._meta.type)) {
+    const { _meta, ...data } = r;
+    uit.push({ sleutel: _meta.subject, tijd: _meta.created, volg: +_meta.sequence, soort: "handeling", titel: typeTitel(_meta.type), tekst: kern([{ data }]), badge: r.status, delen: [{ id: _meta.subject, type: _meta.type, data }] });
+  }
+  for (const b of brieven) for (const l of b.log || []) uit.push({ tijd: l.op, volg: Infinity, soort: "brief", door: l.door, delen: [],
+    titel: window.Werkplek?.gebeurtenis(l.type) || l.type, tekst: `${b.titel}${l.versie ? `, versie ${l.versie}` : ""}`, brief: b.id });
+  return uit.sort((a, b) => Date.parse(b.tijd) - Date.parse(a.tijd) || (b.volg === a.volg ? 0 : b.volg - a.volg));
+}
+
+// Het belangrijkste in een zin: de uitkomst, waar en wanneer, en de toelichting.
+function kern(delen) {
+  const plat = {};
+  for (const d of delen) for (const [k, v] of Object.entries(d.data)) {
+    if (v && typeof v === "object" && !Array.isArray(v)) { for (const [k2, v2] of Object.entries(v)) plat[k2] ??= v2; } else plat[k] ??= v;
+  }
+  const uitkomst = typeof plat.uitkomst === "string" ? plat.uitkomst.replace(/-/g, " ") : "";
+  const waar = !plat.verslag && plat.locatie && plat.datum ? `${moment(plat.datum)}, ${plat.locatie}` : "";
+  const uitleg = ["verslag", "inhoud", "motivering", "reden", "verdagingsreden", "gronden", "hulpvraag", "omschrijving", "advies", "tekst", "vraag", "toelichting", "titel"].map((k) => plat[k]).find((v) => typeof v === "string" && v.trim());
+  return [uitkomst, waar, uitleg].filter(Boolean).join(" · ");
+}
+
+// Wat iemand openklapte, blijft open als de pagina zichzelf ververst.
+const uitgeklapt = new Set();
+document.addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.moment;
+  if (k) e.target.open ? uitgeklapt.add(k) : e.target.isConnected && uitgeklapt.delete(k);
+}, true);
+
+function tijdlijn(lijst, naam) {
+  if (!lijst.length) return `<p class="muted">Niets te zien.</p>`;
+  const wie = (id) => /^urn:openevents:module:/.test(id || "") ? "automatisch" : naam(id);
+  const dagVan = (t) => new Date(t).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const velden = (m) => (m.delen || []).map((d) => {
+    const rij = Object.entries(d.data).filter(([k, v]) => !INTERN.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length));
+    return rij.length ? `<h4>${esc(typeTitel(d.type))}</h4><dl class="stand">${rij.map(([k, v]) => `<dt>${esc(veldTitel(d.type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>` : "";
+  }).join("");
+  let dagNu = "", uit = "";
+  for (const m of lijst) {
+    const d = dagVan(m.tijd);
+    if (d !== dagNu) { uit += `${dagNu ? "</ol>" : ""}<h3 class="dag">${esc(d)}</h3><ol class="momenten">`; dagNu = d; }
+    const meer = (m.meer ? `<p class="tekst">${esc(m.meer)}</p>` : "") + velden(m);
+    uit += `<li class="${m.soort}"><time datetime="${esc(m.tijd)}">${new Date(m.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</time><div>
+      <strong>${esc(m.titel)}</strong>${m.badge ? ` <span class="badge">${esc(m.badge)}</span>` : ""} <span class="wie">${esc([m.door && wie(m.door), m.aan && "aan " + wie(m.aan)].filter(Boolean).join(" "))}</span>
+      ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
+      ${meer ? `<details data-moment="${esc(m.sleutel)}" ${uitgeklapt.has(m.sleutel) ? "open" : ""}><summary>${m.meer ? "Bericht lezen" : "Alle gegevens"}</summary>${meer}</details>` : ""}</div></li>`;
+  }
+  return uit + "</ol>";
 }
 
 // ---------- iets nieuws starten ----------
 
-async function nieuw() {
-  $("view").innerHTML = `<h1>Nieuw</h1><p class="muted">Wat u kunt starten, per domein.</p><div id="lijst">Laden...</div>`;
+// Wat u mag starten, staat in de profielen: elke module noemt zijn handelingen, en de regels
+// daarin bepalen wie ze ziet. Een handeling zonder invoerschema heeft geen formulier.
+async function teStarten() {
   const per = await Promise.all(Object.keys(S.profielen).filter((id) => id !== "openevents.basis").map(async (p) => [p, (await api("/handelingen?profile=" + encodeURIComponent(p))).handelingen]));
-  const alles = per.flatMap(([p, l]) => l.map((h) => ({ ...h, profiel: p })));
-  $("lijst").innerHTML = alles.length ? alles.map((h, i) => `<details class="handeling"><summary>${esc(h.title || actieTitel(h.type))} <span class="muted">(${esc(S.profielen[h.profiel]?.title || h.profiel)})</span></summary>
-    <form data-i="${i}">${formulier(h.input, "n" + i)}<button class="knop">Starten</button> <span class="err"></span></form></details>`).join("")
-    : `<p class="muted">U kunt niets starten.</p>`;
+  return per.flatMap(([p, l]) => l.map((h) => ({
+    ...h, titel: h.title || actieTitel(h.type), domein: S.profielen[p]?.title || p,
+    uitleg: S.acties[h.type]?.formulier?.toelichting?.nl || "",
+  }))).sort((a, b) => a.titel.localeCompare(b.titel, "nl"));
+}
+const plat = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+async function nieuw() {
+  const sessie = S.sessie;
+  $("view").innerHTML = `<h1>Nieuw</h1><label for="n-zoek">Wat wilt u starten?</label>
+    <input id="n-zoek" type="search" autocomplete="off" placeholder="Bijvoorbeeld melding, parkeren of Wmo"><p class="muted" id="n-aantal" role="status"></p><div id="lijst">Laden...</div>`;
+  const alles = await teStarten(), el = $("lijst");
+  if (S.sessie !== sessie || !el?.isConnected || !$("n-zoek")) return;
+  const kan = alles.filter((h) => h.input?.properties), zonder = alles.filter((h) => !h.input?.properties);
+  const toon = () => {
+    const woorden = plat($("n-zoek").value).split(/\s+/).filter(Boolean);
+    const past = (h) => { const t = plat([h.titel, h.domein, h.uitleg].join(" ")); return woorden.every((w) => t.includes(w)); };
+    const lijst = kan.filter(past), rest = zonder.filter(past);
+    $("n-aantal").textContent = woorden.length ? `${lijst.length} van ${kan.length}` : "";
+    el.innerHTML = (lijst.length ? `<ul class="starten">${lijst.map((h) => `<li><a href="#nieuw/${encodeURIComponent(h.type)}"><strong>${esc(h.titel)}</strong><span class="muted">${esc(h.domein)}</span>${h.uitleg ? `<span class="uitleg">${esc(h.uitleg)}</span>` : ""}</a></li>`).join("")}</ul>`
+      : `<p>${kan.length ? "Niets gevonden. Probeer een ander woord." : "U kunt niets starten."}</p>`)
+      + (rest.length ? `<p class="muted">Alleen via de API, er is nog geen formulier: ${rest.map((h) => esc(h.titel)).join(", ")}.</p>` : "");
+  };
+  $("n-zoek").oninput = toon;
+  toon();
+  $("n-zoek").focus();
+}
+
+async function nieuwFormulier(type) {
+  const sessie = S.sessie;
+  $("view").innerHTML = `<p class="muted">Laden...</p>`;
+  const h = (await teStarten()).find((x) => x.type === type && x.input?.properties);
+  if (S.sessie !== sessie || decodeURIComponent(location.hash.slice(1)) !== "nieuw/" + type) return;
+  if (!h) { $("view").innerHTML = `<p><a href="#nieuw">Terug naar Nieuw</a></p><h1>Nieuw</h1><p>U kunt dit niet starten.</p>`; return; }
+  $("view").innerHTML = `<p><a href="#nieuw">Terug naar Nieuw</a></p><h1 tabindex="-1">${esc(h.titel)}</h1><p class="muted">${esc(h.domein)}</p>
+    ${h.uitleg ? `<p class="smal">${esc(h.uitleg)}</p>` : ""}
+    <form class="smal" data-i="0">${formulier(h.input, "n")}<button class="knop">Starten</button> <a class="annuleer" href="#nieuw">Annuleren</a> <span class="err" role="alert"></span></form>`;
+  $("view").querySelector("h1").focus();
   let nieuwSubject;
-  koppelFormulieren(alles, () => (nieuwSubject = "urn:uuid:" + crypto.randomUUID()), () => (location.hash = "zaak/" + encodeURIComponent(nieuwSubject)));
+  koppelFormulieren([h], () => (nieuwSubject = "urn:uuid:" + crypto.randomUUID()), () => (location.hash = "zaak/" + encodeURIComponent(nieuwSubject)));
 }
 
 // ---------- formulieren uit JSON Schema ----------
@@ -426,7 +674,7 @@ function veld(k, s, verplicht, id) {
   if (s.type === "object" && s.properties) return `<fieldset data-object="${k}"><legend>${titel}</legend>${formulier(s, id)}</fieldset>`;
   if (s.type === "object") return `<label for="${id}">${titel} <small>(JSON)</small></label><textarea id="${id}" name="${k}" data-soort="json" ${req}></textarea>`;
   const lang = !s.maxLength || s.maxLength > 120;
-  return `<label for="${id}">${titel}</label>${lang ? `<textarea id="${id}" name="${k}" ${req}></textarea>` : `<input type="text" id="${id}" name="${k}" ${req}>`}`;
+  return `<label for="${id}">${titel}</label>${lang ? `<textarea class="groeit" rows="1" id="${id}" name="${k}" ${req}></textarea>` : `<input type="text" id="${id}" name="${k}" ${req}>`}`;
 }
 
 // De waarden van een formulier (of een deel ervan) terug naar JSON volgens het schema.
@@ -464,7 +712,13 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
   for (const f of document.querySelectorAll("form[data-i]")) {
     const h = handelingen[f.dataset.i];
     for (const set of f.querySelectorAll("[data-lijst]")) {
-      const erbij = () => set.querySelector(".rijen").append(set.querySelector("template").content.cloneNode(true));
+      const erbij = () => {
+        const rijen = set.querySelector(".rijen"), rij = set.querySelector("template").content.cloneNode(true), n = rijen.children.length;
+        // Elk label hoort bij het veld in zijn eigen regel.
+        for (const x of rij.querySelectorAll("[id]")) x.id += "-" + n;
+        for (const x of rij.querySelectorAll("label[for]")) x.htmlFor += "-" + n;
+        rijen.append(rij);
+      };
       set.querySelector("[data-erbij]").onclick = erbij;
       erbij();
     }
@@ -475,7 +729,8 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
       try {
         const data = lees(f, h.input);
         await post("/events", { specversion: "1.0", id: crypto.randomUUID(), source: "urn:openevents:werkplek", type: h.type, subject: onderwerp(), data });
-        setTimeout(daarna, 300);
+        // Meteen: wat de module daarna nog doet, komt via de stroom.
+        daarna();
       } catch (err) { fout.textContent = err.message; }
     };
   }
@@ -494,19 +749,22 @@ function sjablonen() {
 
 // ---------- navigatie ----------
 
-async function render() {
-  window.Werkplek?.clear();
+async function render(vanzelf) {
   if (!S.token) return;
   const h = decodeURIComponent(location.hash.slice(1));
-  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
+  // Een zaak die vanzelf ververst, blijft staan tot de nieuwe stand er is.
+  const lijst = !h || h === "zaken";
+  vanzelf = vanzelf === true && (lijst || (h.startsWith("zaak/") && S.me.claims?.rol !== "kcc"));
+  if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
+  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
-    else if (h === "zaken") await zaken();
     else if (h === "nieuw") await nieuw();
-    else if (h.startsWith("zaak/")) await zaak(h.slice(5));
-    else await taken();
+    else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
+    else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);
+    else await zaken(vanzelf);
   } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 addEventListener("hashchange", render);
@@ -562,16 +820,23 @@ async function live() {
   es.onerror = () => { es.close(); setTimeout(() => S.stroom === es && live(), 3000); };
 }
 let ververs;
+// Iemand is iets aan het invullen of kiezen. Een formulier telt vanaf de eerste wijziging,
+// ook als dat een keuzelijst is. Ook een brief die wordt gemaakt of gelezen, een foutmelding
+// en een antwoord van de BRP blijven staan: opnieuw ophalen is weer een raadpleging.
+document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
+const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
+  // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).
+  if (e.type?.startsWith("openevents.raadpleging.") || e.data?.type === "openevents.raadpleging") return;
   const h = decodeURIComponent(location.hash.slice(1));
   const raakt = (s) => [e.subject, e.transactionsubject, e.data?.resourceData?.zaak, ...(e.data?.commits || []).flatMap((c) => [c.resourceId, c.resourceData?.zaak])].some((x) => x && (x === s || String(x).startsWith(s + "/")));
   if (h.startsWith("zaak/") && !raakt(h.slice(5))) return;
-  if (h === "nieuw" || h === "zaken" || h === "sjablonen") return;
+  if (/^nieuw(\/|$)/.test(h) || h === "sjablonen") return;
   clearTimeout(ververs);
   ververs = setTimeout(() => {
-    const bezig = [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen]");
-    if (!bezig) return render();
-    if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`);
+    if (!bezig()) return render(true);
+    meldWijziging();
   }, 400);
 }
 

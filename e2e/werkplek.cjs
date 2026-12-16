@@ -17,10 +17,10 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   ok(await handeling("dev:https://id.example.nl/priya|rol=inwoner", "nl.vng.openbareruimte.melding.gedaan", melding, { categorie: "losse-tegel", lon: 5.1201, lat: 52.1001, omschrijving: "Tegel los voor de bakker" }) === 201, "Priya meldt (API)");
   ok(await handeling("dev:https://id.example.nl/journalist|rol=journalist", "nl.vng.woo.verzoek.ingediend", woo, { onderwerp: "Alle stukken over het nieuwe zwembad" }) === 201, "journalist dient Woo-verzoek in (API)");
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => console.log("pagina-fout:", e.message));
-  const als = async (naam) => { await page.goto(OE + "/werkplek"); await page.selectOption("#wie", { label: naam }); await page.waitForSelector("h1:has-text('Werkvoorraad')"); await page.waitForSelector("#lijst table, #lijst p"); };
+  const als = async (naam) => { await page.goto(OE + "/werkplek"); await page.selectOption("#wie", { label: naam }); await page.waitForSelector("h1:has-text('Zaken')"); await page.waitForSelector("#lijst table, #lijst p"); };
 
   await als("Ahmed (buitenruimte noord)");
   ok(await page.locator("#lijst tr", { hasText: "losse tegel" }).count() === 1, "Ahmed ziet de taak in zijn werkvoorraad");
@@ -35,13 +35,13 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   await af.locator("button.knop").click();
   await page.waitForFunction(() => document.querySelector("#status")?.textContent === "afgehandeld");
   ok(true, "afgehandeld via het generieke formulier");
-  ok((await page.textContent("main")).includes("Uw melding is afgehandeld"), "het bericht van de module staat bij de zaak");
+  await page.waitForSelector("#tijdlijn strong:has-text('Uw melding is afgehandeld')");
+  ok(true, "het bericht van de module staat bij de zaak");
 
   await als("Kim (KCC)");
   await page.click("#nav-nieuw");
-  await page.waitForSelector("details.handeling");
-  const start = page.locator("details.handeling", { hasText: "Melding doen" });
-  await start.locator("summary").click();
+  await page.click("ul.starten a:has-text('Melding doen')");
+  const start = page.locator("form", { has: page.locator('select[name="categorie"]') });
   await start.locator('select[name="categorie"]').selectOption("straatverlichting");
   await start.locator('[name="lon"]').fill("5.1");
   await start.locator('[name="lat"]').fill("52.12");
@@ -81,23 +81,23 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
     await handeling("dev:https://id.example.nl/priya|rol=inwoner", "nl.vng.openbareruimte.melding.gedaan", s, { categorie: "graffiti", lon: 5.05 + i * 0.01, lat: 52.12, omschrijving: "Graffiti op de muur " + i });
   }
   await als("Ahmed (buitenruimte noord)");
-  await page.selectOption("#f-bak", "team");
+  await page.click("[data-bak=team]");
   await page.fill("#f-zoek", "graffiti");
-  await page.waitForFunction(() => document.querySelectorAll("tr[data-taak]").length === 3);
+  await page.waitForFunction(() => document.querySelectorAll("tr[data-zaak]").length === 3);
   ok(true, "zoeken: drie graffiti-taken");
-  await page.locator("tr[data-taak]").first().locator("[data-doe=opgepakt]").click();
-  await page.waitForFunction(() => [...document.querySelectorAll("tr[data-taak]")].some((r) => r.textContent.includes("ik")));
-  await page.selectOption("#f-bak", "mijn");
-  await page.waitForFunction(() => document.querySelectorAll("tr[data-taak]").length === 1);
-  ok(true, "oppakken: de taak staat bij Mijn taken");
+  await page.locator("tr[data-zaak]").first().locator("[data-doe=opgepakt]").click();
+  await page.waitForFunction(() => [...document.querySelectorAll("tr[data-zaak]")].some((r) => r.textContent.includes("ik")));
+  await page.click("[data-bak=mijn]");
+  await page.waitForFunction(() => document.querySelectorAll("tr[data-zaak]").length === 1);
+  ok(true, "oppakken: de zaak staat bij Mijn werk");
   await page.selectOption("#f-weergave", "+");
   await page.fill("#f-naam", "Mijn graffiti");
   await page.click("#f-bewaar");
   await page.waitForSelector("#f-weergave option:has-text('Mijn graffiti')", { state: "attached" });
   ok(true, "weergave bewaard");
 
-  await page.selectOption("#f-bak", "team");
-  await page.waitForFunction(() => document.querySelectorAll("tr[data-taak]").length === 3);
+  await page.click("[data-bak=team]");
+  await page.waitForFunction(() => document.querySelectorAll("tr[data-zaak]").length === 3);
   await page.check("#alles");
   await page.waitForSelector("#b-h");
   const opties = await page.locator("#b-h option").allTextContents();
@@ -123,9 +123,9 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   ok(true, "live: de zaak ververst zelf na de handeling van een collega");
   await page.screenshot({ path: (process.env.SHOT || "/tmp/werkplek.png").replace(".png", "-zaak.png"), fullPage: true });
   await page.goto(OE + "/werkplek#");
-  await page.selectOption("#f-bak", "team");
+  await page.click("[data-bak=team]");
   await page.fill("#f-zoek", "");
-  await page.waitForSelector("tr[data-taak]");
+  await page.waitForSelector("tr[data-zaak]");
   await page.screenshot({ path: (process.env.SHOT || "/tmp/werkplek.png").replace(".png", "-voorraad.png"), fullPage: true });
   await browser.close();
   console.log("klaar");

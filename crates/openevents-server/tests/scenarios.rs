@@ -60,6 +60,7 @@ async fn state() -> AppState {
         )))),
         notificaties: vec![],
         klantinteracties: None,
+        brp: None,
         modules: Some(Arc::new(host)),
     };
     modules::install(&state).await;
@@ -68,10 +69,12 @@ async fn state() -> AppState {
 }
 
 /// Wait until nothing has been written for a while: the modules' reactions are done.
+/// The pause must be longer than one reaction takes, also on a busy CI machine where all
+/// scenarios run at once; 120 ms was not, and made this test fail now and then.
 async fn settle(state: &AppState) {
     let mut last = state.register.head().unwrap();
     loop {
-        tokio::time::sleep(Duration::from_millis(120)).await;
+        tokio::time::sleep(Duration::from_millis(750)).await;
         let now = state.register.head().unwrap();
         if now == last {
             return;

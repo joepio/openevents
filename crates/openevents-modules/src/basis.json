@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -385,6 +385,11 @@
           },
           "gewijzigdOp": {
             "type": "string"
+          },
+          "brief": {
+            "type": "string",
+            "title": "Brief",
+            "description": "Voor welke brief in dit zaaktype, bijvoorbeeld uitnodiging of beslissing. Leeg is uitnodiging."
           }
         }
       },
@@ -392,6 +397,108 @@
         "read": "actor('rol') IN ('medewerker', 'systeem')",
         "create": "false",
         "write": "false"
+      }
+    },
+    "openevents.raadpleging": {
+      "title": "Raadpleging",
+      "description": "Wie wanneer waarvoor een basisregistratie raadpleegde bij een zaak, en welke velden. Nooit de inhoud, en nooit een BSN. Alleen de server schrijft dit.",
+      "queryable": [
+        "zaak",
+        "betrokkene",
+        "medewerker",
+        "doel",
+        "bron",
+        "gestart"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "bron",
+          "zaak",
+          "betrokkene",
+          "medewerker",
+          "werkstap",
+          "doel",
+          "doelversie",
+          "verwerking",
+          "velden",
+          "gestart",
+          "uitkomst"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bron": {
+            "type": "string"
+          },
+          "zaak": {
+            "type": "string"
+          },
+          "betrokkene": {
+            "type": "string"
+          },
+          "medewerker": {
+            "type": "string"
+          },
+          "werkstap": {
+            "type": "string"
+          },
+          "doel": {
+            "type": "string"
+          },
+          "doelversie": {
+            "type": "string"
+          },
+          "doeltitel": {
+            "type": "string"
+          },
+          "verwerking": {
+            "type": "string"
+          },
+          "velden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gestart": {
+            "type": "string"
+          },
+          "afgerond": {
+            "type": "string"
+          },
+          "uitkomst": {
+            "enum": [
+              "gestart",
+              "geleverd",
+              "niet-gevonden",
+              "mislukt"
+            ]
+          }
+        }
+      },
+      "rules": {
+        "read": "betrokkene = actor() OR medewerker = actor() OR actor('rol') = 'fg'",
+        "create": "false",
+        "write": "false",
+        "fields": [
+          {
+            "when": "betrokkene = actor()",
+            "show": [
+              "bron",
+              "zaak",
+              "betrokkene",
+              "doel",
+              "doelversie",
+              "doeltitel",
+              "velden",
+              "gestart",
+              "uitkomst"
+            ]
+          }
+        ]
       }
     }
   },
@@ -588,7 +695,8 @@
             "titel",
             "soort",
             "inhoud",
-            "team"
+            "team",
+            "brief"
           ],
           "set": {
             "gewijzigdDoor": "$actor",
@@ -616,6 +724,30 @@
           "rule": "actor('rol') = 'medewerker' AND team = actor('team')"
         }
       ]
+    },
+    "openevents.raadpleging.gestart": {
+      "title": "Basisregistratie raadplegen",
+      "description": "Alleen door de server, bij een raadpleging met een doelbinding.",
+      "commits": [
+        {
+          "type": "openevents.raadpleging",
+          "op": "create",
+          "rule": "false"
+        }
+      ],
+      "rule": "false"
+    },
+    "openevents.raadpleging.afgerond": {
+      "title": "Raadpleging afgerond",
+      "description": "Alleen door de server, bij een raadpleging met een doelbinding.",
+      "commits": [
+        {
+          "type": "openevents.raadpleging",
+          "op": "update",
+          "rule": "false"
+        }
+      ],
+      "rule": "false"
     }
   }
 }

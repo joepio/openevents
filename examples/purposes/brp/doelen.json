@@ -1,0 +1,50 @@
+{
+  "$comment": "Doelbindingen voor raadplegen van de BRP (ADR-0009, docs/brp.md). De server leest dit bestand: per soort zaak één doel, met precies de velden die dat doel nodig heeft. De grondslagen zijn een voorstel, geen juridische toets.",
+  "purposes": [
+    {
+      "id": "https://example.org/doelbindingen/brp/bezwaarmaker-aanschrijven",
+      "version": "0.1.0",
+      "title": "De indiener van een bezwaar aanschrijven",
+      "description": "De behandelaar schrijft de indiener over het bezwaar en heeft daarvoor de aanschrijfnaam, de aanhef en het postadres nodig. Geen geboortedatum, gezin of nationaliteit.",
+      "legalBasis": [
+        { "type": "avg-6-1-e", "title": "Behandelen van bezwaar (Awb hoofdstuk 7)", "source": "https://wetten.overheid.nl/BWBR0005537" }
+      ],
+      "actor": "actor('rol') = 'medewerker'",
+      "access": {
+        "nl.vng.bezwaar.bezwaar": {
+          "read": "team = actor('team')",
+          "brp": {
+            "person": "indiener",
+            "fields": [
+              "adressering.aanschrijfwijze",
+              "adressering.aanhef",
+              "adressering.adresregel1",
+              "adressering.adresregel2",
+              "adressering.adresregel3",
+              "adressering.land"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelbindingen/brp/wmo-onderzoek",
+      "version": "0.1.0",
+      "title": "Onderzoek naar een hulpvraag (Wmo)",
+      "description": "De consulent bezoekt de inwoner en beoordeelt de hulpvraag. Daarvoor zijn de naam, het adres en de leeftijd nodig, niet de geboortedatum.",
+      "legalBasis": [
+        { "type": "avg-6-1-e", "title": "Onderzoek na een melding (Wmo 2015, art. 2.3.2)", "source": "https://wetten.overheid.nl/BWBR0035362" }
+      ],
+      "actor": "actor('rol') = 'medewerker'",
+      "access": {
+        "nl.vng.wmo.melding": {
+          "read": "team = actor('team')",
+          "brp": {
+            "person": "inwoner",
+            "fields": ["adressering.aanschrijfwijze", "adressering.adresregel1", "adressering.adresregel2", "leeftijd"]
+          }
+        }
+      }
+    }
+  ]
+}

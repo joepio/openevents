@@ -1,0 +1,17 @@
+{
+  "$comment": "Lokale aansluiting van Demodam: werkstap, exacte versie van het doel en de verwerking in het eigen verwerkingsregister.",
+  "bindings": [
+    {
+      "workflow": "bezwaar-aanschrijven",
+      "purpose": "https://example.org/doelbindingen/brp/bezwaarmaker-aanschrijven",
+      "version": "0.1.0",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/bezwaar"
+    },
+    {
+      "workflow": "wmo-onderzoek",
+      "purpose": "https://example.org/doelbindingen/brp/wmo-onderzoek",
+      "version": "0.1.0",
+      "processingActivity": "https://demodam.nl/verwerkingsregister/wmo"
+    }
+  ]
+}

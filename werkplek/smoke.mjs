@@ -21,10 +21,10 @@ const digest=b=>createHash('sha256').update(b).digest('hex');
 try {
   await page.goto(base+'/werkplek');
   await select('bram');
-  await page.getByRole('table',{name:'Werkvoorraad'}).waitFor();
+  await page.getByRole('table',{name:'Zaken'}).waitFor();
   await shot('werkvoorraad');
   await page.locator('[data-zaak="urn:demo:bezwaar:1"] a').click();
-  await button('Uitnodiging bekijken').click();
+  await button('Uitnodiging hoorzitting bekijken').click();
   await page.locator('#brief-titel:focus').waitFor();
   await button('Concept maken').click();
   await button('DOCX downloaden').waitFor();
@@ -51,7 +51,7 @@ try {
     await button('Als nieuwe versie opslaan').click();
   };
   await upload(Buffer.from('ongeldig bestand'));
-  await page.getByRole('alert').waitFor();
+  await page.locator('#dossier').getByRole('alert').waitFor();
   assert.equal((await stand()).akkoord,first.sha256);
   await upload(edited);
   await page.getByText('Versie 2 · Concept',{exact:false}).waitFor();
@@ -69,7 +69,7 @@ try {
   await button('Deze PDF goedkeuren').click();
   await button('Definitieve PDF aan zaak koppelen').click();
   if (process.env.PROEF_WEIGER_OPSLAG==='1'){
-    await page.getByRole('alert').waitFor();
+    await page.locator('#dossier').getByRole('alert').waitFor();
     assert.equal((await stand()).bezig,true);
     await page.reload();
     await page.getByText(/Opslagkopie niet bevestigd/).waitFor();
@@ -91,7 +91,7 @@ try {
     await button('Bekijk gekoppelde PDF v2').waitFor();
     assert.deepEqual((await stand()).zaakdocumenten,[linked]);
     await button('Verzending simuleren').click();
-    await page.getByRole('alert').waitFor();
+    await page.locator('#dossier').getByRole('alert').waitFor();
     assert.equal((await stand()).verzending,null);
     assert.equal(await page.locator('details.bewijs').count(),0);
     await button('Verzending simuleren').click();
@@ -128,17 +128,19 @@ try {
   assert.equal(await button('Bekijk brief').count(),0);
   await shot('status');
   await page.locator('#nav-zaken').click();
-  await page.selectOption('#soort','nl.vng.bezwaar.bezwaar');
+  await page.selectOption('#f-soort','nl.vng.bezwaar.bezwaar');
   await page.locator('[data-zaak="urn:demo:bezwaar:1"]').waitFor();
   assert.doesNotMatch(await page.locator('#lijst').innerText(),/dakkapel|Raadzaal|VG-2026-1/);
   await select('ahmed');
   await page.waitForFunction(()=>S.me.id.endsWith('/ahmed'));
-  await page.locator('#nav-taken').click();
+  await page.locator('#nav-zaken').click();
+  // A filter stays until someone changes it.
+  await page.selectOption('#f-soort','');
   await page.locator('[data-zaak="urn:demo:mor:1"] a').click();
-  await page.getByRole('heading',{name:'Demoplein 1'}).waitFor();
+  await page.locator('dl.gegevens').getByText('Demoplein 1').waitFor();
   await shot('melding');
   await page.locator('#dossier button').first().click();
-  await page.locator('details.handeling.taak[open] > summary:focus').waitFor();
+  await page.locator('details.handeling.taak[open].aangewezen').waitFor();
   assert.deepEqual(errors,[]);
   if (process.env.PROEF_FIXTURE_DIR) {
     const path=process.env.PROEF_FIXTURE_DIR;

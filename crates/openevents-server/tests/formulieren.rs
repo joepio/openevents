@@ -41,6 +41,7 @@ async fn app() -> Router {
         schemas: Arc::new(openevents_server::schemas::Schemas::new(None)),
         notificaties: vec![],
         klantinteracties: None,
+        brp: None,
         modules: Some(Arc::new(host)),
     };
     openevents_server::modules::install(&state).await;

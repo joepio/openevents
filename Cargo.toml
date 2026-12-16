@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/openevents-core", "crates/openevents-server", "crates/openevents-sim", "crates/openevents-consumers", "crates/openevents-modules"]
+members = ["crates/openevents-core", "crates/openevents-server", "crates/openevents-sim", "crates/openevents-consumers", "crates/openevents-modules", "crates/openevents-brp-proef"]
 
 [workspace.package]
 version = "0.1.0"

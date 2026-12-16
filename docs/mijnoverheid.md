@@ -39,7 +39,7 @@ Met een token en een OpenEvents-endpoint volgt de demo de eventstroom (`POST /ev
 
 ## Mijn Demodam: een portaal dat alleen events kent
 
-`/mijnoverheid` is een tweede, kleine demo naast de lab-demo: een inwonersportaal dat geen REST-API per soort gebruikt, maar alleen de eventstroom. Het is één HTML-bestand (`crates/openevents-server/src/mijnoverheid.html`, ongeveer 340 regels JavaScript, geen build) en laat zien hoe weinig logica een portaal nodig heeft als het register de rechten afdwingt.
+`/mijnoverheid` is een tweede, kleine demo naast de lab-demo: een inwonersportaal dat geen REST-API per soort gebruikt, maar alleen de eventstroom. Het is één HTML-bestand (`crates/openevents-server/src/mijnoverheid.html`, ongeveer 430 regels JavaScript, geen build) en laat zien hoe weinig logica een portaal nodig heeft als het register de rechten afdwingt.
 
 Zo werkt het:
 
@@ -50,6 +50,8 @@ Zo werkt het:
 5. Iets doen is één `POST /events` met een handeling: een vraag stellen (`nl.vng.gesprekken.gesprek.gestart`, met de eerste bijdrage in dezelfde transactie), reageren, een gesprek sluiten, een taak afronden. De UI verandert pas als het event terugkomt op de stroom, dus wat je ziet is wat het register heeft.
 
 Wat van de inwoner is, wat hij mag lezen en wat hij mag doen staat alleen in de profielen en geldt in het register. De app filtert niets en kent geen velden als `melder` of `voor`.
+
+Bij een zaak toont het portaal ook de handelingen die de module nu toestaat (`GET /handelingen?subject=…`), met een formulier uit het profiel, en besluiten, berichten en verzonden brieven. "Bezwaar maken" werkt net zo. Daar is het portaal dus niet meer alleen een lezer van de stroom: het doet per geopende zaak één of twee extra verzoeken. Alleen eenvoudige velden worden getekend.
 
 De opmaak volgt de lab-demo in eenvoudige vorm: een menu met tellers, een kruimelpad en lijsten met datum, status en pijl. Er is geen eigen huisstijl of bibliotheek nodig.
 
@@ -65,6 +67,6 @@ Vergeleken met de lab-demo (gemeten lokaal, als Jan, met MijnZaken en MijnTaken 
 | Verzoeken bij laden | 21 in de dev-server (React doet ze daar dubbel), dus zo'n 11 naar 9 API's | 5: wie, profielen, één query, ticket, stroom |
 | Live bijwerken | lijsten opnieuw ophalen (4 verzoeken in een minuut met de simulator aan) | zit in de stroom: 0 extra verzoeken in die minuut |
 | Iets doen | per API een eigen endpoint | altijd `POST /events` |
-| Code | `App.tsx` 3.735 regels TypeScript, plus build | ongeveer 340 regels JavaScript, inloggen incluis |
+| Code | `App.tsx` 3.735 regels TypeScript, plus build | ongeveer 430 regels JavaScript, inloggen incluis |
 
 De lab-demo doet veel meer (producten, agenda, plannen, een assistent), dus de regels zijn geen eerlijke vergelijking van functies. Het punt is de vorm: één stroom en één schrijfroute in plaats van een client per API.

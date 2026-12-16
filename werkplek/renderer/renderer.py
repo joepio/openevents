@@ -9,6 +9,7 @@ import base64
 import datetime
 import io
 import json
+import os
 import re
 import sys
 import zipfile
@@ -34,7 +35,7 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 LIMIT = 1024 * 1024
 DIEPTE = 3
 TEMPLATE = Path(__file__).with_name("uitnodiging.txt").read_text(encoding="utf-8")
-FONTS = "/usr/share/fonts/truetype/dejavu/DejaVu"
+FONTS = os.environ.get("RENDERER_FONTS", "/usr/share/fonts/truetype/dejavu")+"/DejaVu"
 # House style font: the file for PDF, and a font most offices have for the DOCX.
 LETTERS = {"sans": ("Sans", "Oblique", "Verdana"), "serif": ("Serif", "Italic", "Georgia"),
            "smal": ("SansCondensed", "Oblique", "Arial Narrow")}
@@ -71,7 +72,7 @@ def waarde(veld):
     """Format a typed value the way a letter writes it."""
     ruw = veld["waarde"]
     require(isinstance(ruw, str) and 0 < len(ruw) <= 4000)
-    if veld["soort"] == "tekst":
+    if veld["soort"] in ("tekst", "regels"):
         return ruw
     if veld["soort"] == "datum":
         # A calendar date. Deadlines are stored as the last second of the day in UTC;
@@ -98,9 +99,13 @@ def runs(node, waarden, font):
             s = re.sub("[\u200b\u00ad\ufeff]", "", re.sub("[\t\r\n\u00a0\u202f]", " ", kind["text"]))
             require(s.isprintable())
         elif kind["type"] == "veld":
-            # A case value may hold line breaks; in a letter that is running text.
-            s = " ".join(waarde(waarden[kind["attrs"]["naam"]]).split())
-            require(s.isprintable())
+            # A case value may hold line breaks; in a letter that is running text,
+            # except for an address, which keeps its lines.
+            veld = waarden[kind["attrs"]["naam"]]
+            s = "\n".join(" ".join(r.split()) for r in waarde(veld).splitlines())
+            if veld["soort"] != "regels":
+                s = " ".join(s.split())
+            require(all(r.isprintable() for r in s.split("\n")))
         else:
             require(kind["type"] == "hardBreak")
             s = "\n"
@@ -426,7 +431,7 @@ def schrijf_pdf(inhoud, huisstijl=BASIS):
     def opmaak(blok):
         uit = []
         for s, marks in blok["runs"]:
-            stuk = "<br/>" if s == "\n" else escape(s)
+            stuk = escape(s).replace("\n", "<br/>")
             for m in marks:
                 stuk = f"<{MARKS[m]}>{stuk}</{MARKS[m]}>"
             uit.append(stuk)
@@ -529,4 +534,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer((sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1", 8211), Handler).serve_forever()
+    HTTPServer((sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1", int(os.environ.get("RENDERER_PORT", "8211"))), Handler).serve_forever()

@@ -1,6 +1,6 @@
 {
   "id": "nl.vng.bezwaar",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Bezwaar (Awb hoofdstuk 6 en 7)",
   "description": "Het contract van een bezwaarprocedure: wat er is, wie welke handeling mag doen en met welke gegevens. Wat er gebeurt (termijnen, horen, verdagen, berichten, taken) beslist de module in dezelfde map (docs/modules.md).",
   "personas": [
@@ -374,14 +374,32 @@
           },
           "oordelen": {
             "type": "array",
-            "title": "Oordeel per grond"
+            "title": "Oordeel per grond",
+            "items": {
+              "type": "object",
+              "properties": {
+                "grond": {
+                  "type": "string",
+                  "title": "Grond",
+                  "maxLength": 120
+                },
+                "oordeel": {
+                  "enum": [
+                    "gegrond",
+                    "ongegrond"
+                  ],
+                  "title": "Oordeel"
+                }
+              }
+            }
           },
           "nieuwBesluit": {
             "type": "string",
             "title": "Nieuw besluit (meteen)"
           },
           "geenNieuwBesluitNodig": {
-            "type": "boolean"
+            "type": "boolean",
+            "title": "Er is geen nieuw besluit nodig"
           }
         }
       }

@@ -1,14 +1,15 @@
 # Werkplek: van taak naar controleerbare brief
 
-Dit is een lokale proef voor één fictief bezwaar. Geen mail, geen verzending naar een
+Dit is een lokale proef met fictieve bezwaren: de uitnodiging voor de hoorzitting en de
+beslissing op bezwaar. Geen mail, geen verzending naar een
 inwoner en geen verbinding met een echte basisregistratie. De Werkplek werkt ook zonder
 de briefproef. De bestaande bezwaarmodule maakt al een **intern bericht** bij het plannen
 van de hoorzitting. Dat bericht is niet de hier gemaakte brief en vormt geen verzendbewijs.
 
 ## Eén Werkplek, verschillende taken
 
-Open `/werkplek`. De Rust-server serveert de Vite-bundel op dezelfde origin. De gedeelde
-werkvoorraad en de kop van een dossier zijn Svelte-componenten. Authenticatie, de live
+Open `/werkplek`. De Rust-server serveert de Vite-bundel op dezelfde origin. De kop van
+een dossier is een Svelte-component. Authenticatie, de live
 stroom, filters, bulkacties, generieke profielvelden en -formulieren blijven in de
 bestaande client. Zonder bundel werkt de generieke client nog steeds. De JavaScript-modules
 in Wasm en de profielen blijven beslissen over taken en handelingen. Er is geen tweede
@@ -50,9 +51,14 @@ gevulde proef op 127.0.0.1:18151, Python met python-docx, pdftotext en Chromium
 
 ## Wat de proef bewijst
 
-1. De server accepteert alleen de expliciet ingestelde proefzaak, de fictieve indiener,
-   team bezwaar en een medewerker van dat team met schrijftoegang. Nieuwe briefhandelingen
-   vereisen een geplande hoorzitting; lezen van de historie blijft mogelijk voor dit team. De renderer krijgt de brieftekst
+1. De server accepteert alleen bezwaren van team bezwaar en een medewerker van dat team met
+   schrijftoegang. `OE_BRIEF_SUBJECT` is één proefzaak van de fictieve indiener jan, of `*`
+   voor elk bezwaar; dat laatste werkt alleen met `OPENEVENTS_DEV_AUTH=true`. Een uitnodiging
+   vereist een geplande hoorzitting, een beslisbrief een geldige beslissing op bezwaar; lezen
+   van de historie blijft mogelijk voor dit team. Elke brief heeft eigen versies, akkoord en
+   verzending. Vernietigt de rechter een beslissing, dan krijgt de volgende beslissing een
+   eigen brief en blijft de eerste staan. De indiener kan alleen de PDF openen die verzonden
+   is, via `/mijnoverheid`; een concept of een andere versie geeft 404. De renderer krijgt de brieftekst
    en alleen de waarden van de invulvelden die daarin staan. Naam en adres in de
    voorbeeldbrieven zijn vaste fictieve tekst.
 2. De uitnodiging is een geredigeerde brief, geen samenvatting van een formulier.
@@ -102,7 +108,10 @@ komt dus geen brief met een gat. Een termijn houdt de datum die in de zaak staat
 
 Een sjabloon is een gewone resource: opslaan is een event (`openevents.sjabloon.aangemaakt`
 en `.gewijzigd`), dus rechten, geschiedenis en gelijktijdig wijzigen werken zoals overal.
-Medewerkers lezen sjablonen, alleen het eigen team wijzigt ze. Een brief onthoudt van welk
+Medewerkers lezen sjablonen, alleen het eigen team wijzigt ze. Het veld `brief` zegt voor
+welke brief een sjabloon is (`uitnodiging` als het leeg is, of `beslissing`). De velden over
+de beslissing (uitkomst, motivering, oordeel per grond, nieuw besluit) komen uit het besluit
+zelf en zijn er alleen in een beslisbrief. Een brief onthoudt van welk
 sjabloon en welke revisie hij komt, en verandert niet mee als het sjabloon verandert.
 
 De editor biedt precies de opmaak die de renderer kan schrijven en teruglezen. Niet
@@ -119,14 +128,14 @@ tekstblokken, gedeelde bouwstenen, scherm om huisstijlen te beheren, tabellen en
 import van bestaande SmartDocuments-sjablonen. Brieven zelf staan nog in het proefjournaal,
 sjablonen in het register.
 
-Test: `node smoke-editor.mjs` in `werkplek`, op een verse proef en in plaats van
+Hele zaken van begin tot eind staan in [e2e.md](e2e.md). Losse test: `node smoke-editor.mjs` in `werkplek`, op een verse proef en in plaats van
 `npm test`, want beide maken de eerste brief.
 
 ## Grenzen en vervolg
 
 De lokale opslag onder `OPENEVENTS_DATA/briefproef` is een afzonderlijk proefjournaal,
 niet de eventstore, geen DMS en niet opgenomen in registerback-ups of het bewaarbeleid.
-Gebruik één proces, één testzaak en uitsluitend synthetische gegevens. Geen garantie op
+Gebruik één proces en uitsluitend synthetische gegevens. Geen garantie op
 exactly-once of rechtsgeldige bekendmaking. De testdienst controleert niet het volledige
 Documenten API-contract. Voor inzet buiten deze proef zijn onder meer geteste scopes
 voor het optionele opslagdoel, versiebeheer van sjablonen, behandeltoewijzing,

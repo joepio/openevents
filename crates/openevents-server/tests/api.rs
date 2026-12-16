@@ -35,6 +35,7 @@ fn app_with(kv: Arc<dyn KvStore>) -> Router {
         ))),
         notificaties: vec![],
         klantinteracties: None,
+        brp: None,
         modules: None,
     })
 }
@@ -1657,6 +1658,7 @@ async fn read_only_personas_may_look_not_write() {
         ))),
         notificaties: vec![],
         klantinteracties: None,
+        brp: None,
         modules: None,
     });
     let jwt = |sub: &str| {

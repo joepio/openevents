@@ -1,4 +1,5 @@
-//! Isolated, opt-in DemoStack trial for ONE mapped objection and a fictional addressee.
+//! Opt-in trial of letters in an objection: the invitation and the decision, each with its
+//! own versions, approval and dispatch. Fictional addressees only.
 //! No grants, user-provided service URLs, mail or production delivery.
 use crate::{actor, error_response, problem, writer, AppState};
 use axum::{
@@ -25,12 +26,18 @@ type Result<T> = std::result::Result<T, Response>;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/werkplek/app.js", get(bundle))
+        .route("/werkplek/kaart.js", get(|| kaart("kaart.js")))
+        .route(
+            "/werkplek/kaart-worker.js",
+            get(|| kaart("kaart-worker.js")),
+        )
         .route("/werkplek/status/{subject}", get(status))
         .route(
             "/werkplek/brieven/{subject}",
             get(show).post(change).layer(DefaultBodyLimit::max(LIMIT)),
         )
         .route("/werkplek/brieven/{subject}/{version}/{format}", get(file))
+        .route("/werkplek/brievenlijst/{subject}", get(lijst))
         .route("/werkplek/velden", get(velden))
         .route(
             "/werkplek/sjablonen/voorbeeld",
@@ -40,7 +47,7 @@ pub fn routes() -> Router<AppState> {
 
 /// What a template can fill in: name, label, kind, path in the case and an example value.
 /// The server resolves the values; the renderer only receives the fields a letter uses.
-const VELDEN: [(&str, &str, &str, &str, &str); 7] = [
+const VELDEN: [(&str, &str, &str, &str, &str); 15] = [
     ("besluit", "Besluitnummer", "tekst", "/besluit", "VG-2026-1"),
     (
         "gronden",
@@ -70,8 +77,66 @@ const VELDEN: [(&str, &str, &str, &str, &str); 7] = [
         "/horen/locatie",
         "Raadzaal, Demoplein 1",
     ),
+    // Only in a letter about a decision: from the besluit itself, not from the case.
+    (
+        "beslissing.uitkomst",
+        "Uitkomst van het bezwaar",
+        "tekst",
+        "/beslissing/uitkomst",
+        "ongegrond",
+    ),
+    (
+        "beslissing.datum",
+        "Datum van de beslissing",
+        "vandaag",
+        "/beslissing/datum",
+        "2027-02-01T09:00:00Z",
+    ),
+    (
+        "beslissing.motivering",
+        "Motivering",
+        "regels",
+        "/beslissing/motivering",
+        "De dakkapel is hoger dan het bestemmingsplan toestaat.",
+    ),
+    (
+        "beslissing.oordelen",
+        "Oordeel per grond",
+        "regels",
+        "/beslissing/oordelen",
+        "Hoogte van de dakkapel: ongegrond\nKleur van de dakkapel: gegrond",
+    ),
+    (
+        "beslissing.nieuwBesluit",
+        "Nieuw besluit",
+        "regels",
+        "/beslissing/nieuwBesluit",
+        "U mag de dakkapel bouwen in antraciet.",
+    ),
     ("vandaag", "Datum van vandaag", "vandaag", "", ""),
     ("gemeente", "Naam van de gemeente", "tekst", "", ""),
+    // From the BRP, when it is connected (brp.rs). Looked up again for every version.
+    (
+        "ontvanger.naam",
+        "Naam ontvanger (BRP)",
+        "regels",
+        "/naam",
+        "J. Jansen",
+    ),
+    (
+        "ontvanger.adres",
+        "Adres ontvanger (BRP)",
+        "regels",
+        "/adres",
+        "Kerkstraat 1\n1234 AB DEMODAM",
+    ),
+    (
+        "ontvanger.aanhef",
+        "Aanhef (BRP)",
+        "tekst",
+        "/aanhef",
+        "Geachte heer Jansen",
+    ),
 ];
 /// House styles as data: the editor draws them in CSS, the renderer in PDF and DOCX.
 /// All municipalities are fictional. The first one is the plain letter.
@@ -94,6 +159,70 @@ pub fn renderer() -> bool {
     env::var("OE_BRIEF_RENDERER").is_ok()
 }
 
+/// A letter that belongs in this case now or did before. `open` is whether a new version
+/// may be made; `beslissing` holds the values of the besluit the letter is about.
+struct Soort {
+    id: String,
+    sjabloon: &'static str,
+    titel: &'static str,
+    open: bool,
+    beslissing: Value,
+}
+/// One invitation, and one letter for every beslissing op bezwaar: after a court annuls
+/// the first, the second gets its own letter and the first one stays as it was sent.
+fn soorten(s: &AppState, who: &openevents_core::Actor, zaak: &str, z: &Value) -> Vec<Soort> {
+    let mut uit = vec![];
+    if z["horen"]["datum"].is_string() {
+        uit.push(Soort {
+            id: "uitnodiging".into(),
+            sjabloon: "uitnodiging",
+            titel: "Uitnodiging hoorzitting",
+            open: z["horen"]["status"] == "gepland",
+            beslissing: Value::Null,
+        });
+    }
+    let aantal = z["aantalBesluiten"].as_u64().unwrap_or(0);
+    let besluiten: Vec<(u64, Value)> = (1..=aantal)
+        .filter_map(|n| {
+            let id = format!("{zaak}/besluit/{n}");
+            Some((n, s.register.get_subject(who, &id).ok()?))
+        })
+        .collect();
+    for (n, b) in &besluiten {
+        if b["soort"] != "beslissing-op-bezwaar" {
+            continue;
+        }
+        let nieuw = besluiten.iter().find(|(_, x)| {
+            x["soort"] == "nieuw-besluit" && x["opGrondVan"] == b["_meta"]["subject"]
+        });
+        let oordelen: Vec<String> = b["oordelen"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|o| {
+                Some(format!(
+                    "{}: {}",
+                    o["grond"].as_str()?,
+                    o["oordeel"].as_str()?
+                ))
+            })
+            .collect();
+        uit.push(Soort {
+            id: format!("beslissing-{n}"),
+            sjabloon: "beslissing",
+            titel: "Beslissing op bezwaar",
+            open: b["status"] == "geldig",
+            beslissing: json!({
+                "uitkomst": b["uitkomst"].as_str().unwrap_or_default().replace("deels-", "deels "),
+                "datum": b["datum"], "motivering": b["motivering"],
+                "oordelen": oordelen.join("\n"),
+                "nieuwBesluit": nieuw.map(|(_, x)| x["inhoud"].clone()),
+            }),
+        });
+    }
+    uit
+}
+
 fn gebruikte_velden(node: &Value, uit: &mut Vec<String>) {
     if node["type"] == "veld" {
         uit.push(node["attrs"]["naam"].as_str().unwrap_or_default().into());
@@ -104,7 +233,12 @@ fn gebruikte_velden(node: &Value, uit: &mut Vec<String>) {
 }
 /// Values for the fields in this text: from the case, or example values without one.
 /// A field without a value is an error that names it, never an empty spot in a letter.
-fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value> {
+fn waarden(
+    inhoud: &Value,
+    zaak: Option<&Value>,
+    stijl: &Value,
+    ontvanger: Option<&Value>,
+) -> Result<Value> {
     let mut namen = vec![];
     gebruikte_velden(inhoud, &mut namen);
     let mut uit = serde_json::Map::new();
@@ -118,6 +252,10 @@ fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value>
         let waarde = match zaak {
             _ if naam == "vandaag" => Some(Utc::now().to_rfc3339()),
             _ if naam == "gemeente" => stijl["gemeente"].as_str().map(String::from),
+            Some(_) if naam.starts_with("ontvanger.") => ontvanger
+                .and_then(|o| o.pointer(pad))
+                .and_then(Value::as_str)
+                .map(String::from),
             Some(z) => z.pointer(pad).and_then(Value::as_str).map(String::from),
             None => Some((*vb).into()),
         };
@@ -130,6 +268,36 @@ fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value>
         uit.insert(naam, json!({"soort":soort,"waarde":waarde}));
     }
     Ok(Value::Object(uit))
+}
+/// Who the letter goes to, only when the text uses it. Someone who died or does not live
+/// at the address gets no letter.
+async fn ontvanger(
+    s: &AppState,
+    h: &HeaderMap,
+    zaak: &str,
+    inhoud: &Value,
+) -> Result<Option<Value>> {
+    let mut namen = vec![];
+    gebruikte_velden(inhoud, &mut namen);
+    if !namen.iter().any(|n| n.starts_with("ontvanger.")) {
+        return Ok(None);
+    }
+    let v = crate::brp::raadpleeg(s, &writer(s, h).await?, zaak).await?;
+    aan_te_schrijven(v).map(Some)
+}
+fn aan_te_schrijven(mut v: Value) -> Result<Value> {
+    if let Some(stop) = v["signalen"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|x| x["blokkeert"] == true)
+    {
+        return Err(error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            stop["tekst"].as_str().unwrap_or_default(),
+        ));
+    }
+    Ok(v["ontvanger"].take())
 }
 fn lees_inhoud(body: &[u8]) -> Result<Value> {
     serde_json::from_slice::<Value>(body)
@@ -146,12 +314,16 @@ async fn velden(State(s): State<AppState>, h: HeaderMap) -> Result<Json<Value>> 
     medewerker(&s, &h).await?;
     let lijst: Vec<Value> = VELDEN
         .iter()
+        .filter(|v| s.brp.is_some() || !v.0.starts_with("ontvanger."))
         .map(|(naam, label, soort, pad, voorbeeld)| {
-            json!({"naam":naam,"label":label,"soort":soort,"pad":pad,"voorbeeld":voorbeeld})
+            let brief = naam.starts_with("beslissing.").then_some("beslissing");
+            json!({"naam":naam,"label":label,"soort":soort,"pad":pad,"voorbeeld":voorbeeld,"brief":brief})
         })
         .collect();
     Ok(Json(
-        json!({ "soort": "nl.vng.bezwaar.bezwaar", "team": "bezwaar", "velden": lijst, "huisstijlen": &*HUISSTIJLEN }),
+        json!({ "soort": "nl.vng.bezwaar.bezwaar", "team": "bezwaar", "velden": lijst,
+            "brieven": [{"id":"uitnodiging","titel":"Uitnodiging hoorzitting"},{"id":"beslissing","titel":"Beslissing op bezwaar"}],
+            "huisstijlen": &*HUISSTIJLEN }),
     ))
 }
 async fn medewerker(s: &AppState, h: &HeaderMap) -> Result<()> {
@@ -176,7 +348,7 @@ async fn voorbeeld(
     medewerker(&s, &h).await?;
     let inhoud = lees_inhoud(&body)?;
     let stijl = huisstijl(q.huisstijl.as_deref())?;
-    let waarden = waarden(&inhoud, None, stijl)?;
+    let waarden = waarden(&inhoud, None, stijl, None)?;
     let brief = render(json!({"inhoud":inhoud,"waarden":waarden,"huisstijl":stijl})).await?;
     match q.formaat.as_str() {
         "pdf" => Ok(bijlage("application/pdf", brief.pdf)),
@@ -195,11 +367,27 @@ fn bijlage(mime: &'static str, bytes: Vec<u8>) -> Response {
     )
         .into_response()
 }
+fn bundle_path() -> String {
+    env::var("OPENEVENTS_WERKPLEK_JS").unwrap_or_else(|_| "werkplek/dist/werkplek.js".into())
+}
+/// The map sits next to the bundle and is only fetched when a map is on screen.
+async fn kaart(bestand: &'static str) -> Response {
+    let path = std::path::Path::new(&bundle_path()).with_file_name(bestand);
+    match fs::read(path).await {
+        Ok(js) => (
+            [
+                (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+                (header::CACHE_CONTROL, "max-age=3600"),
+            ],
+            js,
+        )
+            .into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
 async fn bundle() -> Response {
     // Bare cargo builds retain the original generic client; Docker supplies the Vite bundle.
-    let path =
-        env::var("OPENEVENTS_WERKPLEK_JS").unwrap_or_else(|_| "werkplek/dist/werkplek.js".into());
-    let js = fs::read(path).await.unwrap_or_default();
+    let js = fs::read(bundle_path()).await.unwrap_or_default();
     (
         [
             (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
@@ -221,10 +409,13 @@ async fn status(
     ))
 }
 
-pub fn fixture() -> Option<String> {
-    env::var("OE_BRIEF_SUBJECT")
-        .ok()
-        .filter(|s| s.starts_with("urn:demo:bezwaar:") && env::var("OE_BRIEF_RENDERER").is_ok())
+/// The case the trial is for, or `*` for every objection. The last only counts with dev
+/// auth, so never where real people log in.
+pub fn proef(dev_auth: bool) -> Option<String> {
+    env::var("OE_BRIEF_SUBJECT").ok().filter(|s| {
+        ((s == "*" && dev_auth) || s.starts_with("urn:demo:bezwaar:"))
+            && env::var("OE_BRIEF_RENDERER").is_ok()
+    })
 }
 fn error(code: StatusCode, text: &str) -> Response {
     problem(code, "Briefproef", text, None)
@@ -266,6 +457,27 @@ fn dir(id: &str) -> PathBuf {
     PathBuf::from(env::var("OPENEVENTS_DATA").unwrap_or_else(|_| "data".into()))
         .join("briefproef")
         .join(hash(id.as_bytes()))
+}
+/// Where a letter lives: the invitation under the case, as before there were others.
+fn briefid(zaak: &str, brief: &str) -> String {
+    match brief {
+        "uitnodiging" => format!("{zaak}/brief"),
+        b => format!("{zaak}/brief/{b}"),
+    }
+}
+fn map(zaak: &str, brief: &str) -> String {
+    match brief {
+        "uitnodiging" => zaak.into(),
+        b => briefid(zaak, b),
+    }
+}
+#[derive(Deserialize)]
+struct Keuze {
+    #[serde(default = "uitnodiging")]
+    brief: String,
+}
+fn uitnodiging() -> String {
+    "uitnodiging".into()
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -329,6 +541,8 @@ struct Sjabloon {
 #[derive(Deserialize)]
 struct Stap {
     actie: String,
+    #[serde(default = "uitnodiging")]
+    brief: String,
     versie: usize,
     hash: String,
     sjabloon: Option<String>,
@@ -336,20 +550,54 @@ struct Stap {
 }
 
 async fn access(s: &AppState, h: &HeaderMap, id: &str) -> Result<(String, Value)> {
-    if fixture().as_deref() != Some(id) {
+    let proef = proef(s.auth.dev_auth).filter(|p| p == "*" || p == id);
+    let Some(proef) = proef else {
         return Err(StatusCode::NOT_FOUND.into_response());
-    }
+    };
     let who = writer(s, h).await?;
     let z = s.register.get_subject(&who, id).map_err(error_response)?;
     if who.claims["rol"] != "medewerker"
         || who.claims["team"] != "bezwaar"
         || z["team"] != "bezwaar"
         || z["_meta"]["type"] != "nl.vng.bezwaar.bezwaar"
-        || z["indiener"] != "https://id.example.nl/jan"
+        || (proef != "*" && z["indiener"] != "https://id.example.nl/jan")
     {
         return Err(StatusCode::FORBIDDEN.into_response());
     }
     Ok((who.id, z))
+}
+/// The letters in this case. The caseworker sees what can be made; the one who filed the
+/// objection sees only what was sent, and only the version that was sent.
+async fn lijst(
+    State(s): State<AppState>,
+    h: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>> {
+    let who = actor(&s, &h).await?;
+    let indiener = s
+        .register
+        .get_subject(&who, &id)
+        .is_ok_and(|z| z["indiener"] == *who.id);
+    if !indiener {
+        let (_, z) = access(&s, &h, &id).await?;
+        let mut uit = vec![];
+        for b in soorten(&s, &who, &id, &z) {
+            let stand = load(&map(&id, &b.id)).await?;
+            uit.push(
+                json!({"id":b.id,"sjabloon":b.sjabloon,"titel":b.titel,"open":b.open,
+                "verzonden":stand.verzending.is_some(),"log":stand.log,"beslissing":b.beslissing}),
+            );
+        }
+        return Ok(Json(json!({ "brieven": uit })));
+    }
+    let z = s.register.get_subject(&who, &id).map_err(error_response)?;
+    let mut uit = vec![];
+    for b in soorten(&s, &who, &id, &z) {
+        if let Some(v) = load(&map(&id, &b.id)).await?.verzending {
+            uit.push(json!({"id":b.id,"titel":b.titel,"versie":v.versie,"ontvangen":v.bevestigd}));
+        }
+    }
+    Ok(Json(json!({ "post": uit })))
 }
 async fn load(id: &str) -> Result<Stand> {
     match fs::read(dir(id).join("stand.json")).await {
@@ -375,17 +623,30 @@ async fn show(
     State(s): State<AppState>,
     h: HeaderMap,
     Path(id): Path<String>,
+    Query(k): Query<Keuze>,
 ) -> Result<Json<Stand>> {
     access(&s, &h, &id).await?;
-    Ok(Json(load(&id).await?))
+    Ok(Json(load(&map(&id, &k.brief)).await?))
 }
 async fn file(
     State(s): State<AppState>,
     h: HeaderMap,
     Path((id, n, ext)): Path<(String, usize, String)>,
+    Query(k): Query<Keuze>,
 ) -> Result<Response> {
-    access(&s, &h, &id).await?;
+    let who = actor(&s, &h).await?;
+    let indiener = s
+        .register
+        .get_subject(&who, &id)
+        .is_ok_and(|z| z["indiener"] == *who.id);
+    if !indiener {
+        access(&s, &h, &id).await?;
+    }
+    let id = map(&id, &k.brief);
     let stand = load(&id).await?;
+    if indiener && (ext != "pdf" || stand.verzending.as_ref().map(|v| v.versie) != Some(n)) {
+        return Err(StatusCode::NOT_FOUND.into_response());
+    }
     let v = stand
         .versies
         .iter()
@@ -470,7 +731,12 @@ async fn render(input: Value) -> Result<Brief> {
     })
 }
 
-async fn kopie_naar_documenten(endpoint: &str, who: &str, pdf: &[u8]) -> Result<String> {
+async fn kopie_naar_documenten(
+    endpoint: &str,
+    who: &str,
+    title: &str,
+    pdf: &[u8],
+) -> Result<String> {
     // Optional storage of the approved PDF. This endpoint cannot decide which
     // case owns the document. No case ID or relationship metadata is sent.
     let soort = setting("OE_BRIEF_IOT")?;
@@ -486,10 +752,9 @@ async fn kopie_naar_documenten(endpoint: &str, who: &str, pdf: &[u8]) -> Result<
     .map_err(remote)?;
     let http = client()?;
     let base = endpoint.trim_end_matches('/');
-    let title = "Uitnodiging hoorzitting";
     let info:Value=http.post(base).bearer_auth(&jwt).json(&json!({
         "bronorganisatie":org,"creatiedatum":Utc::now().date_naive(),"titel":title,"auteur":"Demogemeente",
-        "taal":"nld","formaat":"application/pdf","bestandsnaam":"uitnodiging.pdf","inhoud":B64.encode(pdf),
+        "taal":"nld","formaat":"application/pdf","bestandsnaam":format!("{}.pdf", title.to_lowercase().replace(' ', "-")),"inhoud":B64.encode(pdf),
         "status":"definitief","vertrouwelijkheidaanduiding":"vertrouwelijk","informatieobjecttype":soort
     })).send().await.map_err(remote)?.error_for_status().map_err(remote)?.json().await.map_err(remote)?;
     let url = info["url"]
@@ -506,11 +771,15 @@ async fn change(
     body: Bytes,
 ) -> Result<Json<Stand>> {
     let _guard = LOCK.try_lock().map_err(|_| conflict())?;
-    let (who, z) = access(&s, &headers, &id).await?;
-    if z["horen"]["status"] != "gepland" {
-        return Err(conflict());
-    }
-    let mut stand = load(&id).await?;
+    let (who, mut z) = access(&s, &headers, &id).await?;
+    let lezer = writer(&s, &headers).await?;
+    let brief = soorten(&s, &lezer, &id, &z)
+        .into_iter()
+        .find(|b| b.id == q.brief && b.open)
+        .ok_or_else(conflict)?;
+    z["beslissing"] = brief.beslissing;
+    let opslag = map(&id, &brief.id);
+    let mut stand = load(&opslag).await?;
     let head = z["_meta"]["head"]
         .as_str()
         .ok_or_else(conflict)?
@@ -545,11 +814,11 @@ async fn change(
                 ("upload", _) => json!({"docx":B64.encode(body)}),
                 ("bewerk", _) => {
                     let inhoud = lees_inhoud(&body)?;
-                    json!({"waarden":waarden(&inhoud, Some(&z), stijl)?,"inhoud":inhoud})
+                    let o = ontvanger(&s, &headers, &id, &inhoud).await?;
+                    json!({"waarden":waarden(&inhoud, Some(&z), stijl, o.as_ref())?,"inhoud":inhoud})
                 }
                 (_, Some(bron)) => {
                     // Read with the rights of this caseworker; the client only names it.
-                    let lezer = writer(&s, &headers).await?;
                     let t = s
                         .register
                         .get_subject(&lezer, bron)
@@ -557,6 +826,7 @@ async fn change(
                     if t["_meta"]["type"] != "openevents.sjabloon"
                         || t["soort"] != z["_meta"]["type"]
                         || t["team"] != z["team"]
+                        || t["brief"].as_str().unwrap_or("uitnodiging") != brief.sjabloon
                     {
                         return Err(conflict());
                     }
@@ -566,7 +836,15 @@ async fn change(
                         titel: tekst(&t["titel"]),
                         revisie: tekst(&t["_meta"]["head"]),
                     });
-                    json!({"waarden":waarden(&t["inhoud"], Some(&z), stijl)?,"inhoud":t["inhoud"]})
+                    let o = ontvanger(&s, &headers, &id, &t["inhoud"]).await?;
+                    json!({"waarden":waarden(&t["inhoud"], Some(&z), stijl, o.as_ref())?,"inhoud":t["inhoud"]})
+                }
+                // Only the invitation has a built-in text.
+                _ if brief.sjabloon != "uitnodiging" => {
+                    return Err(error(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        "Kies eerst een sjabloon voor deze brief.",
+                    ))
                 }
                 _ => {
                     json!({"besluit":z["besluit"],"datum":z["horen"]["datum"],"locatie":z["horen"]["locatie"]})
@@ -574,7 +852,7 @@ async fn change(
             };
             input["huisstijl"] = stijl.clone();
             let Brief { docx, pdf, inhoud } = render(input).await?;
-            let d = dir(&id);
+            let d = dir(&opslag);
             fs::create_dir_all(&d).await.map_err(storage)?;
             let nummer = n + 1;
             fs::write(d.join(format!("{nummer}.docx")), docx)
@@ -597,7 +875,7 @@ async fn change(
             stand.akkoord = None;
         }
         action if n > 0 && head == stand.versies[n - 1].zaakstand => {
-            let pdf = fs::read(dir(&id).join(format!("{n}.pdf")))
+            let pdf = fs::read(dir(&opslag).join(format!("{n}.pdf")))
                 .await
                 .map_err(storage)?;
             if hash(&pdf) != q.hash {
@@ -612,8 +890,8 @@ async fn change(
                         // Persist an uncertainty marker before the remote write. Never
                         // retry blindly if the copy exists but its result was lost.
                         stand.bezig = true;
-                        save(&id, &stand).await?;
-                        let url = kopie_naar_documenten(&endpoint, &who, &pdf).await?;
+                        save(&opslag, &stand).await?;
+                        let url = kopie_naar_documenten(&endpoint, &who, brief.titel, &pdf).await?;
                         let (_, current) = access(&s, &headers, &id).await?;
                         if current["_meta"]["head"] != head {
                             return Err(conflict());
@@ -624,7 +902,7 @@ async fn change(
                         None
                     };
                     stand.zaakdocumenten.push(Zaakdocument {
-                        id: format!("{id}/brief/{n}"),
+                        id: format!("{}/{n}", briefid(&id, &brief.id)),
                         zaak: id.clone(),
                         versie: n,
                         sha256: q.hash.clone(),
@@ -638,11 +916,15 @@ async fn change(
                         .is_some_and(|doc| doc.zaak == id && doc.sha256 == q.hash)
                         && stand.akkoord.as_ref() == Some(&q.hash) =>
                 {
-                    let destination = "urn:demo:postvak:jan";
+                    let naam = z["indiener"].as_str().unwrap_or_default();
+                    let destination = format!(
+                        "urn:demo:postvak:{}",
+                        naam.rsplit('/').next().unwrap_or_default()
+                    );
                     let ack: Value = client()?
                         .post(setting("OE_BRIEF_SIMULATOR")?)
                         .json(
-                            &json!({"zaak":id,"versie":n,"sha256":q.hash,"bestemming":destination}),
+                            &json!({"zaak":id,"brief":brief.id,"versie":n,"sha256":q.hash,"bestemming":destination}),
                         )
                         .send()
                         .await
@@ -665,7 +947,7 @@ async fn change(
                         document: stand.gekoppeld(n).ok_or_else(conflict)?.id.clone(),
                         initiator: who.clone(),
                         dienst: "urn:demo:verzenddienst".into(),
-                        bestemming: destination.into(),
+                        bestemming: destination,
                         bevestigd: Utc::now(),
                         bewijs: ack["bewijs"]
                             .as_str()
@@ -691,7 +973,7 @@ async fn change(
         "type":event, "op":Utc::now(), "door":who, "versie":stand.versies.len(),
         "sha256":stand.versies.last().map(|v|&v.sha256)
     }));
-    save(&id, &stand).await?;
+    save(&opslag, &stand).await?;
     Ok(Json(stand))
 }
 
@@ -705,11 +987,11 @@ mod tests {
     #[test]
     fn velden_komen_uit_de_zaak_en_nooit_leeg() {
         let zaak = json!({"besluit":"VG-1","gronden":"geheim","horen":{"locatie":" "}});
-        let w = waarden(&tekst("besluit"), Some(&zaak), &HUISSTIJLEN[0]).unwrap();
+        let w = waarden(&tekst("besluit"), Some(&zaak), &HUISSTIJLEN[0], None).unwrap();
         // Only what the letter uses goes to the renderer.
         assert_eq!(w, json!({"besluit":{"soort":"tekst","waarde":"VG-1"}}));
         for naam in ["hoorzitting.datum", "hoorzitting.locatie", "bsn"] {
-            let fout = waarden(&tekst(naam), Some(&zaak), &HUISSTIJLEN[0]).unwrap_err();
+            let fout = waarden(&tekst(naam), Some(&zaak), &HUISSTIJLEN[0], None).unwrap_err();
             assert_eq!(fout.status(), StatusCode::UNPROCESSABLE_ENTITY);
         }
     }
@@ -717,7 +999,7 @@ mod tests {
     fn elk_veld_heeft_een_voorbeeld() {
         for (naam, ..) in VELDEN {
             assert!(
-                waarden(&tekst(naam), None, &HUISSTIJLEN[0]).is_ok(),
+                waarden(&tekst(naam), None, &HUISSTIJLEN[0], None).is_ok(),
                 "{naam}"
             );
         }
@@ -726,9 +1008,24 @@ mod tests {
             &tekst("gemeente"),
             None,
             huisstijl(Some("waterdam")).unwrap(),
+            None,
         )
         .unwrap();
         assert_eq!(w["gemeente"]["waarde"], "Gemeente Waterdam");
+        // The receiver comes from the BRP, never from a field of the case with that name.
+        let o = json!({ "naam": "J. Jansen", "adres": "Kerkstraat 1\n1234 AB DEMODAM", "aanhef": null });
+        let z = json!({ "naam": "Iemand anders" });
+        let w = |naam: &str, o| waarden(&tekst(naam), Some(&z), &HUISSTIJLEN[0], o);
+        let adres = w("ontvanger.adres", Some(&o)).unwrap();
+        assert_eq!(
+            adres["ontvanger.adres"],
+            json!({ "soort": "regels", "waarde": "Kerkstraat 1\n1234 AB DEMODAM" })
+        );
+        assert!(w("ontvanger.naam", None).is_err());
+        assert!(w("ontvanger.aanhef", Some(&o)).is_err());
+        let antwoord = |blokkeert: bool| json!({ "ontvanger": o, "signalen": [{ "tekst": "x", "blokkeert": blokkeert }] });
+        assert_eq!(aan_te_schrijven(antwoord(false)).unwrap(), o);
+        assert!(aan_te_schrijven(antwoord(true)).is_err());
         assert!(lees_inhoud(b"{\"type\":\"doc\"}").is_err());
     }
 }

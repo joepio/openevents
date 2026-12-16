@@ -1,0 +1,101 @@
+// A complete OpenEvents for one test: an empty register on free ports, with a fictional
+// BRP, the real renderer, and a stand-in for the document store and the dispatch service.
+import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {createServer as socket} from 'node:net';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+
+export const wortel=fileURLToPath(new URL('../..',import.meta.url)).replace(/\/$/,'');
+export const python=process.env.E2E_PYTHON || wortel+'/werkplek/renderer/.venv/bin/python';
+
+const vrijePoort=()=>new Promise((ok,fout)=>{
+  const s=socket(); s.on('error',fout); s.listen(0,'127.0.0.1',()=>{ const {port}=s.address(); s.close(()=>ok(port)); });
+});
+
+function proces(naam,cmd,args,env){
+  const p=spawn(cmd,args,{cwd:wortel,env:{...process.env,...env},stdio:['ignore','pipe','pipe']});
+  let log='', fout;
+  for(const s of [p.stdout,p.stderr]) s.on('data',d=>{ log=(log+d).slice(-20_000); });
+  p.on('error',e=>{ fout=e; });
+  return {
+    naam, log:()=>log,
+    leeft:()=>{ if(fout||p.exitCode!==null) throw new Error(`${naam} is gestopt: ${fout||log}`); },
+    stop:()=>new Promise(ok=>{ if(fout||p.exitCode!==null||p.signalCode) return ok(); p.on('exit',ok); p.kill('SIGKILL'); }),
+  };
+}
+
+async function wachtOp(p,url){
+  for(const tot=Date.now()+20_000; Date.now()<tot; await new Promise(r=>setTimeout(r,50))){
+    p.leeft();
+    // Any answer means it listens; the renderer only knows POST.
+    if(await fetch(url).then(()=>true,()=>false)) return;
+  }
+  throw new Error(`${p.naam} antwoordt niet: ${p.log()}`);
+}
+
+/** Stores a PDF, and only dispatches what it stored: the same bytes, to a mailbox. */
+export async function diensten(poort=0){
+  const opslag=new Map(), verzonden=[];
+  const self={verzonden, storing:false, opslag};
+  const server=createServer(async(req,res)=>{
+    const stukken=[]; for await(const s of req) stukken.push(s);
+    const antwoord=(code,body)=>{ res.writeHead(code,{'content-type':'application/json'}); res.end(JSON.stringify(body)); };
+    let d; try{ d=JSON.parse(Buffer.concat(stukken)); }catch{ return antwoord(400,{}); }
+    if(req.url==='/documenten'){
+      if(!/^Bearer .+/.test(req.headers.authorization||'')) return antwoord(401,{});
+      const pdf=Buffer.from(d.inhoud||'','base64');
+      if(pdf.subarray(0,5).toString()!=='%PDF-' || d.status!=='definitief') return antwoord(400,{});
+      const sha=createHash('sha256').update(pdf).digest('hex');
+      opslag.set(sha,{pdf,titel:d.titel,bestandsnaam:d.bestandsnaam});
+      const nr=String(opslag.size).padStart(12,'0');
+      return antwoord(201,{url:`http://127.0.0.1:${server.address().port}/documenten/00000000-0000-4000-8000-${nr}`});
+    }
+    if(req.url==='/simuleer'){
+      if(self.storing) return antwoord(503,{});
+      if(!opslag.has(d.sha256) || !/^urn:demo:postvak:[a-z]+$/.test(d.bestemming||'')) return antwoord(409,{});
+      verzonden.push(d);
+      return antwoord(200,{...d,bewijs:'SIM-'+d.sha256.slice(0,12)});
+    }
+    antwoord(404,{});
+  });
+  await new Promise(ok=>server.listen(poort,'127.0.0.1',ok));
+  self.url='http://127.0.0.1:'+server.address().port;
+  self.stop=()=>new Promise(ok=>{ server.close(ok); server.closeAllConnections(); });
+  return self;
+}
+
+export async function start(){
+  const map=mkdtempSync(tmpdir()+'/openevents-e2e-');
+  const [oe,brp,tekst]=[await vrijePoort(),await vrijePoort(),await vrijePoort()];
+  const dienst=await diensten(), base='http://127.0.0.1:'+oe;
+  const bin=wortel+'/target/release/';
+  const lopend=[];
+  const stop=async()=>{
+    await Promise.all(lopend.map(p=>p.stop())); await dienst.stop();
+    rmSync(map,{recursive:true,force:true});
+  };
+  try{
+    const r=proces('renderer',python,['-B','werkplek/renderer/renderer.py'],
+      {RENDERER_PORT:String(tekst),RENDERER_FONTS:wortel+'/werkplek/node_modules/dejavu-fonts-ttf/ttf'});
+    const b=proces('fictieve BRP',bin+'openevents-brp-proef',[],{BRP_PROEF_ADDR:'127.0.0.1:'+brp});
+    lopend.push(r,b);
+    await Promise.all([wachtOp(r,`http://127.0.0.1:${tekst}/`),wachtOp(b,`http://127.0.0.1:${brp}/`)]);
+    const s=proces('OpenEvents',bin+'openevents',[],{
+      OPENEVENTS_ADDR:'127.0.0.1:'+oe, OPENEVENTS_DATA:map, OPENEVENTS_DEV_AUTH:'true', OPENEVENTS_ADMINS:'urn:admin',
+      OPENEVENTS_PROFILES:'examples/profiles', OPENEVENTS_MODULES:'examples/modules', OPENEVENTS_JS_RUNNER:'modules/js-runner.wasm',
+      OPENEVENTS_WERKPLEK_JS:'werkplek/dist/werkplek.js',
+      OPENEVENTS_BRP_URL:`http://127.0.0.1:${brp}/haalcentraal/api/brp`, OPENEVENTS_BRP_API_KEY:'fictieve-sleutel-demodam',
+      OPENEVENTS_BRP_DOELEN:'examples/purposes/brp', OPENEVENTS_BRP_IDENTITEITEN:'examples/purposes/brp/identiteiten.json',
+      OE_BRIEF_SUBJECT:'*', OE_BRIEF_RENDERER:`http://127.0.0.1:${tekst}/render`,
+      OE_BRIEF_SIMULATOR:dienst.url+'/simuleer', OE_BRIEF_DOCUMENTEN:dienst.url+'/documenten',
+      OE_BRIEF_IOT:dienst.url+'/informatieobjecttypen/00000000-0000-4000-8000-000000000003',
+      OE_BRIEF_CLIENT:'e2e', OE_BRIEF_SECRET:'alleen-voor-de-contractsimulator', OE_BRIEF_RSIN:'000000000',
+    });
+    lopend.push(s);
+    await wachtOp(s,base+'/ui/config');
+    return {base,dienst,stop,log:()=>lopend.map(p=>`--- ${p.naam}\n${p.log()}`).join('\n')};
+  }catch(e){ await stop(); throw e; }
+}

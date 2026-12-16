@@ -4,18 +4,20 @@
   import Briefeditor from '../briefeditor/Briefeditor.svelte';
   import Huisstijlkiezer from '../briefeditor/Huisstijlkiezer.svelte';
   import {bewaardeStijl,onbewaard,type Huisstijl,type VeldInfo} from '../briefeditor/velden';
-  import {starter} from './starter';
+  import {beslissing,starter} from './starter';
   import type {SjabloonProps} from '../types';
   let {me, request, naam}: SjabloonProps = $props();
-  type Sjabloon={_meta:{subject:string;head:string};titel:string;soort:string;team:string;inhoud:JSONContent;gewijzigdOp?:string;gewijzigdDoor?:string};
-  type Open={subject:string;head?:string;titel:string;inhoud:JSONContent;sleutel:string};
+  type Sjabloon={_meta:{subject:string;head:string};titel:string;soort:string;brief?:string;team:string;inhoud:JSONContent;gewijzigdOp?:string;gewijzigdDoor?:string};
+  type Open={subject:string;head?:string;brief:string;titel:string;inhoud:JSONContent;sleutel:string};
   type Revisie={op:string;door:string;titel?:string;inhoud?:JSONContent};
   let lijst=$state.raw<Sjabloon[]>([]), velden=$state.raw<VeldInfo[]>([]), soort=$state(''), team=$state('');
   let huisstijlen=$state.raw<Huisstijl[]>([]), stijl=$state(bewaardeStijl());
   const huisstijl=$derived(huisstijlen.find(h=>h.id===stijl)||huisstijlen[0]);
-  const invulbaar=$derived(velden.map(v=>v.naam==='gemeente'?{...v,waarde:huisstijl?.gemeente}:v));
+  const invulbaar=$derived(velden.filter(v=>!v.brief||v.brief===open?.brief).map(v=>v.naam==='gemeente'?{...v,waarde:huisstijl?.gemeente}:v));
   function kies(id:string){ stijl=id; bewaardeStijl(id); if(pdf) void exporteer('pdf'); }
   let open=$state.raw<Open>(), concept=$state.raw<JSONContent>(), titel=$state('');
+  let brieven=$state.raw<{id:string;titel:string}[]>([]);
+  const briefnaam=(id?:string)=>brieven.find(b=>b.id===(id||'uitnodiging'))?.titel||id;
   let revisies=$state.raw<Revisie[]>([]);
   let klaar=$state(false), bezig=$state(false), fout=$state(''), melding=$state(''), pdf=$state('');
   const mag=$derived(!!team && me.claims?.team===team);
@@ -44,7 +46,7 @@
   async function toonSjabloon(s:Sjabloon){
     wisPdf();
     const id=s._meta.subject, bewaard=onbewaard.get(sleutel(id));
-    open={subject:id,head:s._meta.head,titel:s.titel,inhoud:s.inhoud,sleutel:id+s._meta.head};
+    open={subject:id,head:s._meta.head,brief:s.brief||'uitnodiging',titel:s.titel,inhoud:s.inhoud,sleutel:id+s._meta.head};
     titel=s.titel; concept=bewaard||s.inhoud;
     const {events=[]}=await (await haal('/subjects/'+encodeURIComponent(id)+'/audit')).json();
     type Commit={resourceData?:Partial<Sjabloon>;patch?:Partial<Sjabloon>};
@@ -53,11 +55,12 @@
       return {op:e.time,door:naam(e.actor||e.source),titel:c.titel,inhoud:c.inhoud};
     }).sort((a,b)=>b.op.localeCompare(a.op));
   }
-  function nieuw(){
+  function nieuw(brief:string){
     wisPdf(); fout=melding=''; revisies=[];
     const subject='urn:uuid:'+crypto.randomUUID();
-    open={subject,titel:'',inhoud:starter,sleutel:subject};
-    titel='Nieuw sjabloon'; concept=starter;
+    const inhoud=(brief==='beslissing'?beslissing:starter)(velden.some(v=>v.naam==='ontvanger.naam'));
+    open={subject,brief,titel:'',inhoud,sleutel:subject};
+    titel='Nieuw sjabloon'; concept=inhoud;
   }
   function terug(){
     if(open) onbewaard.delete(sleutel(open.subject));
@@ -67,7 +70,7 @@
     if(!open||!concept) return;
     if(!titel.trim()) throw new Error('Geef het sjabloon een titel.');
     const velden={titel:titel.trim(),inhoud:concept};
-    const data=open.head?{patch:velden,previousCommit:open.head}:{type:'openevents.sjabloon',resourceData:{...velden,soort,team}};
+    const data=open.head?{patch:velden,previousCommit:open.head}:{type:'openevents.sjabloon',resourceData:{...velden,soort,team,brief:open.brief}};
     await haal('/events',{method:'POST',headers:json,body:JSON.stringify({specversion:'1.0',id:crypto.randomUUID(),source:'urn:openevents:werkplek',
       type:'openevents.sjabloon.'+(open.head?'gewijzigd':'aangemaakt'),subject:open.subject,data})});
     onbewaard.delete(sleutel(open.subject));
@@ -94,7 +97,7 @@
   onMount(()=>{
     void probeer(async()=>{
       const v=await (await haal('/werkplek/velden')).json();
-      velden=v.velden; huisstijlen=v.huisstijlen; soort=v.soort; team=v.team;
+      velden=v.velden; huisstijlen=v.huisstijlen; soort=v.soort; team=v.team; brieven=v.brieven;
       await laad(); klaar=true;
     });
     return ()=>URL.revokeObjectURL(pdf);
@@ -107,11 +110,11 @@
   <p class="uitleg">Vaste brieven met invulvelden. In een zaak vult OpenEvents de velden in en kunt u de tekst nog aanpassen.</p>
   {#if fout}<p role="alert">{fout}</p>{/if}
   {#if klaar}
-    {#if mag}<button class="knop" onclick={nieuw}>Nieuw sjabloon</button>{/if}
+    {#if mag}{#each brieven as b, i (b.id)}<button class={i?'rand':'knop'} onclick={()=>nieuw(b.id)}>{i?'Nieuw sjabloon: '+b.titel.toLowerCase():'Nieuw sjabloon'}</button> {/each}{/if}
     {#if lijst.length}
-      <table aria-label="Briefsjablonen"><thead><tr><th>Titel</th><th>Team</th><th>Laatst gewijzigd</th></tr></thead><tbody>
+      <table aria-label="Briefsjablonen"><thead><tr><th>Titel</th><th>Brief</th><th>Team</th><th>Laatst gewijzigd</th></tr></thead><tbody>
         {#each lijst as s (s._meta.subject)}
-          <tr><td><button class="link" onclick={()=>probeer(()=>toonSjabloon(s))}>{s.titel}</button></td><td>{s.team}</td>
+          <tr><td><button class="link" onclick={()=>probeer(()=>toonSjabloon(s))}>{s.titel}</button></td><td>{briefnaam(s.brief)}</td><td>{s.team}</td>
             <td>{wanneer(s.gewijzigdOp)}{s.gewijzigdDoor?' · '+naam(s.gewijzigdDoor):''}</td></tr>
         {/each}
       </tbody></table>
@@ -120,6 +123,7 @@
 {:else}
   <p><button class="link" onclick={()=>{if(!gewijzigd||confirm('Uw wijzigingen zijn niet opgeslagen. Toch terug?')) terug()}}>← Alle sjablonen</button></p>
   <div data-onopgeslagen={gewijzigd||undefined}>
+    <p>Voor: {briefnaam(open.brief)}</p>
     <label for="sjabloon-titel">Titel van het sjabloon</label>
     <input id="sjabloon-titel" type="text" maxlength="200" bind:value={titel} readonly={!mag}/>
     {#if !mag}<p>Alleen team {team} kan dit sjabloon opslaan.</p>{/if}
