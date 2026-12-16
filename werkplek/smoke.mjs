@@ -24,8 +24,7 @@ try {
   await page.getByRole('table',{name:'Zaken'}).waitFor();
   await shot('werkvoorraad');
   await page.locator('[data-zaak="urn:demo:bezwaar:1"] a').click();
-  await button('Uitnodiging hoorzitting bekijken').click();
-  await page.locator('#brief-titel:focus').waitFor();
+  await page.locator('#brief-titel').waitFor();
   await button('Concept maken').click();
   await button('DOCX downloaden').waitFor();
   await shot('bezwaar');
@@ -139,8 +138,7 @@ try {
   await page.locator('[data-zaak="urn:demo:mor:1"] a').click();
   await page.locator('dl.gegevens').getByText('Demoplein 1').waitFor();
   await shot('melding');
-  await page.locator('#dossier button').first().click();
-  await page.locator('details.handeling.taak[open].aangewezen').waitFor();
+  await page.getByRole('region',{name:'Te doen'}).getByRole('button',{name:'Afhandelen'}).waitFor();
   assert.deepEqual(errors,[]);
   if (process.env.PROEF_FIXTURE_DIR) {
     const path=process.env.PROEF_FIXTURE_DIR;

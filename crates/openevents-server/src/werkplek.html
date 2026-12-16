@@ -30,17 +30,17 @@ tr.klik { cursor: pointer; } tr.klik:hover { background: var(--soft); }
 .badge { font-size: 12px; font-weight: 700; border-radius: 3px; padding: 1px 7px; white-space: nowrap; background: var(--open-bg); color: var(--open-ink); }
 .badge.laat { background: var(--late-bg); color: var(--late-ink); } .badge.ok { background: var(--done-bg); color: var(--done-ink); }
 .filters { display: flex; gap: 12px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
-.zaak { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; }
+.zaak { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0 32px; }
 @media (max-width: 900px) { .zaak { grid-template-columns: 1fr; } }
 dl.stand { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
 dl.stand dt { color: var(--muted); } dl.stand dd { margin: 0; overflow-wrap: anywhere; }
 dl.stand pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
 .zaak { grid-template-areas: "over doen" "verloop doen"; grid-template-rows: auto 1fr; } .zaak .over { grid-area: over; } .zaak .verloop { grid-area: verloop; min-width: 0; } .zaak aside { grid-area: doen; min-width: 0; }
-@media (max-width: 900px) { .zaak { grid-template-areas: "over" "doen" "verloop"; grid-template-rows: none; gap: 0; } }
-dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 12px 24px; margin: 0; }
+@media (max-width: 900px) { .zaak { grid-template-areas: "doen" "over" "verloop"; grid-template-rows: none; gap: 20px; } }
+dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 8px 20px; margin: 0; }
 dl.gegevens .lang { grid-column: 1 / -1; max-width: 75ch; } dl.gegevens dt { color: var(--muted); font-size: 13px; } dl.gegevens dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { padding-left: 16px; } .foto { max-width: 112px; max-height: 112px; object-fit: cover; border-radius: 4px; }
-.kaartje { height: 260px; } .kaartgroot { height: max(380px, calc(100vh - 260px)); } dl.gegevens .kaartblok { max-width: none; white-space: normal; }
+.kaartje { height: 180px; } .kaartgroot { height: max(380px, calc(100vh - 260px)); } dl.gegevens .kaartblok { max-width: none; white-space: normal; }
 .kopregel { display: flex; align-items: center; gap: 12px; } .kopregel .weergave { margin-top: 8px; } .kopregel .knop { margin-top: 8px; }
 .bakken { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--line); margin-top: 8px; } .bakken[hidden] { display: none; }
 .bakken button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; cursor: pointer; } .bakken button:hover { background: var(--soft); } .bakken [aria-pressed=true] { border-color: var(--link); font-weight: 700; } .tel { color: var(--muted); font-weight: 400; font-size: 14px; }
@@ -51,11 +51,13 @@ table.zaken td > a { font-weight: 650; } table.zaken .soort { font-size: 14px; }
 .weergave { display: inline-flex; } .weergave button { border: 1px solid var(--line); background: var(--bg); color: var(--link); padding: 6px 14px; cursor: pointer; } .weergave button:first-child { border-radius: 4px 0 0 4px; } .weergave button:last-child { border-radius: 0 4px 4px 0; border-left: 0; } .weergave [aria-pressed=true] { background: var(--brand); color: #fff; }
 .kaart { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; background: var(--bg); }
 .kaart.taak { border-left: 4px solid var(--brand); }
-details.handeling { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; }
-details.handeling > summary { padding: 8px 12px; cursor: pointer; font-weight: 600; }
-details.handeling[open] > summary { border-bottom: 1px solid var(--line); }
-details.handeling form { padding: 8px 12px 12px; }
-details.handeling.taak > summary::after { content: " (taak)"; color: var(--brand); font-weight: 400; }
+.handelingen { border-top: 1px solid var(--line); margin-top: 8px; } details.handeling { border-bottom: 1px solid var(--line); } details.handeling[hidden] { display: none; }
+details.handeling > summary { padding: 8px 10px; cursor: pointer; font-weight: 600; color: var(--link); list-style: none; } details.handeling > summary::-webkit-details-marker { display: none; } details.handeling > summary:hover, details.handeling[open] { background: var(--soft); }
+details.handeling form { padding: 0 10px 12px; } .handeling.taak { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+.kaart.taak .wie { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .kaart.taak .wie .knop { margin: 0; } .telaat { color: var(--late-ink); font-weight: 600; }
+.zaakkop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 16px; } .zaakkop h1 { margin: 0; font-size: 22px; } .zaakkop > a { margin-right: 4px; }
+.zaak h2 { margin: 0 0 8px; } .zaak section.verloop, .zaak aside section + section { margin-top: 24px; }
+#notitie { display: flex; flex-wrap: wrap; gap: 8px; align-items: start; } #notitie textarea { flex: 1; min-width: 180px; } #notitie .knop { margin: 0; } #notitie .err:empty { display: none; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
 label small { font-weight: 400; color: var(--muted); }
 input[type=text], input[type=search], input[type=number], input[type=date], input[type=datetime-local], textarea, select.veld { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
@@ -70,8 +72,6 @@ ul.starten { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(
 ul.starten a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 0 24px; padding: 12px 10px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 ul.starten a:hover { background: var(--soft); } ul.starten strong { color: var(--link); } ul.starten .uitleg { grid-column: 1; font-size: 14px; max-width: 70ch; }
 @media (max-width: 700px) { ul.starten a { grid-template-columns: 1fr; } }
-/* Waar een knop naartoe wijst; ook zichtbaar als het al in beeld stond. */
-.aangewezen { scroll-margin-top: 16px; animation: wijs 2.5s ease-out; } @keyframes wijs { from, 60% { outline: 3px solid #e17000; outline-offset: 2px; } to { outline: 3px solid transparent; outline-offset: 2px; } }
 .dag { font-size: 14px; color: var(--muted); margin: 20px 0 4px; } .dag::first-letter { text-transform: uppercase; }
 ol.momenten { list-style: none; margin: 0; padding: 0; }
 ol.momenten > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 28px; position: relative; padding: 8px 0 12px; }
@@ -81,7 +81,9 @@ ol.momenten > li.systeem::after, ol.momenten > li.raadpleging::after { backgroun
 ol.momenten > li.notitie > div { background: var(--soft); border-radius: 6px; padding: 6px 12px; margin-top: -6px; }
 ol.momenten time, ol.momenten .wie { color: var(--muted); font-size: 13px; } ol.momenten time { padding-top: 2px; }
 ol.momenten p { margin: 2px 0; } ol.momenten .tekst { white-space: pre-line; } ol.momenten .kort { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-ol.momenten h4 { margin: 10px 0 4px; font-size: 14px; } ol.momenten summary { cursor: pointer; color: var(--link); font-size: 14px; } #notitie { margin-bottom: 8px; }
+ol.momenten h4 { margin: 10px 0 4px; font-size: 14px; } ol.momenten summary { cursor: pointer; color: var(--link); font-size: 14px; }
+.uitklap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; } .uitklap > details { min-width: 0; } .uitklap > details[open] { flex: 1 0 100%; max-width: 100%; }
+ol.momenten .data > summary { color: var(--muted); font-size: 13px; } pre.ruw { margin: 4px 0; padding: 10px 12px; background: var(--soft); border-radius: 4px; font-size: 12px; max-height: 400px; overflow: auto; }
 ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
@@ -120,6 +122,12 @@ const actieTitel = (t) => S.acties[t]?.title || t.split(".").pop().replace(/-/g,
 const veldTitel = (type, k) => S.typen[type]?.schema?.properties?.[k]?.title || leesbaar(k);
 // Zonder titel in het profiel: aanvraagOp wordt Aanvraag op.
 const leesbaar = (k) => { const t = k.replace(/([a-z])([A-Z])/g, (_, a, b) => a + " " + b.toLowerCase()); return t[0].toUpperCase() + t.slice(1); };
+// Hoe lang nog, in hele dagen.
+function termijn(s) {
+  const n = Math.round((Date.parse(new Date(kalender(s)).toLocaleDateString("sv-SE")) - Date.parse(new Date().toLocaleDateString("sv-SE"))) / 864e5);
+  const dagen = (x) => `${x} ${x === 1 ? "dag" : "dagen"}`;
+  return `Uiterlijk <strong>${dag(s)}</strong> <span class="${n < 0 ? "telaat" : "muted"}">${n < 0 ? dagen(-n) + " te laat" : n === 0 ? "vandaag" : "nog " + dagen(n)}</span>`;
+}
 const persoon = (id) => id === S.me.id ? "ik" : (S.cfg.personas || []).find((p) => p.id === id)?.label?.split(" (")[0] || kort(id);
 
 async function api(path, opts = {}) {
@@ -378,12 +386,15 @@ const leeg = (v) => v === undefined || v === null || v === "" || (typeof v === "
 const afspraak = (v) => /T\d\d:\d\d:00(\.0+)?Z$/.test(v) && !/T00:00:00/.test(v);
 
 // Wat er over de zaak bekend is. Voorop wat het profiel doorzoekbaar of verplicht noemt, lange
-// teksten en lijsten achteraan. Status, team en termijnen van de module staan al in de kop.
-function gegevens(z, type, erbij) {
+// teksten en lijsten achteraan. Wat al in de kop of in een taak staat, komt hier niet nog eens.
+function gegevens(z, type, erbij, open = []) {
   const plaats = locatie(z), t = S.typen[type] || {}, eerst = [...(t.queryable || []), ...(t.schema?.required || [])];
   const plek = (k) => eerst.includes(k) ? eerst.indexOf(k) : eerst.length;
   const lang = (v) => typeof v === "object" ? !Array.isArray(v) || v.some((x) => typeof x === "object") || v.join().length > 60 : String(v).length > 60 && !/^(https?|urn):/.test(v);
-  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers", ...(plaats?.velden || [])].includes(k) && !leeg(v));
+  const gestart = Date.parse(z._meta.created);
+  const dubbel = (k, v) => open.some((t) => t.deadline === v) || (k === "prioriteit" && (v === "normaal" || open.some((t) => t.prioriteit === v)))
+    || (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Math.abs(Date.parse(v) - gestart) < 60000);
+  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers", "zaaknummer", "nummer", ...(plaats?.velden || [])].includes(k) && !leeg(v) && !dubbel(k, v));
   velden.sort(([a, x], [b, y]) => lang(x) - lang(y) || plek(a) - plek(b));
   return velden.map(([k, v]) => {
     const deel = erbij.find((r) => r._meta.subject === v);
@@ -452,40 +463,56 @@ async function zaak(subject, vanzelf) {
   if (vanzelf && bezig()) return meldWijziging();
   const type = z._meta.type;
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
-  const taakHandelingen = new Set(open.map((t) => t.handeling));
   const naam = persoon;
-  const mijn = (t) => t.voor === S.me.id || (!!t.team && t.team === S.me.claims?.team) || (!!t.team && !!(S.cfg.personas || []).find((p) => p.id === S.me.id)?.admin);
-  const formulierVan = (h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" data-type="${esc(h.type)}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
-        <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`;
-  const knoppen = handelingen.map((h, i) => [taakHandelingen.has(h.type), formulierVan(h, i)]);
-  const kies = (taak) => knoppen.filter(([t]) => t === taak).map(([, f]) => f).join("");
+  const doeTitel = (h) => h.title || actieTitel(h.type);
+  const invoer = (h) => `<form data-i="${handelingen.indexOf(h)}">${formulier(h.input, "h" + handelingen.indexOf(h))}<button class="knop">${esc(doeTitel(h))}</button> <span class="err" role="alert"></span></form>`;
+  // Het formulier van een taak staat in de taak zelf. Oppakken en teruggeven zijn daar een knop.
+  const getoond = new Set();
+  const taakKaart = (t) => {
+    const h = handelingen.find((h) => h.type === t.handeling && !getoond.has(h.type)), eigen = t.team && t.team === S.me.claims?.team;
+    if (h) getoond.add(h.type);
+    const wie = t.behandelaar ? `Behandelaar: <strong class="behandelaar">${esc(naam(t.behandelaar))}</strong>` : t.team ? `Nog niet opgepakt, team ${esc(t.team)}` : `Wacht op ${esc(naam(t.voor))}`;
+    const knop = !eigen ? "" : !t.behandelaar ? `<button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "";
+    return `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong>${t.prioriteit && t.prioriteit !== "normaal" ? ` <span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}
+      ${t.toelichting && !Object.values(z).includes(t.toelichting) ? `<div>${esc(t.toelichting)}</div>` : ""}${t.deadline ? `<div class="termijn">${termijn(t.deadline)}</div>` : ""}
+      <div class="wie"><span>${wie}</span>${knop}</div>${h ? `<div class="handeling taak" role="group" aria-label="${esc(doeTitel(h))}" data-type="${esc(h.type)}">${invoer(h)}</div>` : ""}</div>`;
+  };
+  const taken = open.sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9")).map(taakKaart).join("");
+  const andere = handelingen.filter((h) => !getoond.has(h.type) && h.type !== "openevents.notitie.geplaatst").sort((a, b) => doeTitel(a).localeCompare(doeTitel(b), "nl"));
+  // Ververst de pagina zichzelf, dan blijft staan wat iemand zocht of opende.
+  const was = vanzelf ? { zoek: $("h-zoek")?.value || "", open: document.querySelector("details.handeling[open]")?.dataset.type } : { zoek: "" };
   $("view").innerHTML = `
-    <p><a href="javascript:history.back()">Terug</a></p>
-    <h1>${esc(typeTitel(type))} ${esc(z.zaaknummer || kort(subject))}</h1>
-    <p>${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""} <span class="muted" title="${esc(subject)}">gestart ${dag(z._meta.created)}</span></p>
-    <div id="dossier"></div><div class="zaak"><section class="over">
-      <h2>Gegevens</h2><dl class="gegevens">${gegevens(z, type, erbij)}</dl></section>
+    <div class="zaakkop"><a href="javascript:history.back()">Terug</a><h1>${esc(typeTitel(type))} ${esc(naamVan(z))}</h1>
+      ${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""}<span class="muted" title="${esc(subject)}">gestart ${dag(z._meta.created)}</span></div>
+    <div class="zaak"><section class="over"><div id="dossier"></div>
+      <dl class="gegevens" aria-label="Gegevens">${gegevens(z, type, erbij, open)}</dl></section>
     <section class="verloop">
       <h2>Tijdlijn</h2>
-      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><label for="notitie-tekst">Interne notitie toevoegen</label><textarea class="groeit" rows="1" id="notitie-tekst" required></textarea><button class="knop">Plaatsen</button> <span class="err" role="alert"></span></form>` : ""}
+      ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><textarea class="groeit" rows="1" id="notitie-tekst" aria-label="Interne notitie toevoegen" placeholder="Interne notitie toevoegen" required></textarea><button class="knop">Plaatsen</button><span class="err" role="alert"></span></form>` : ""}
       <div id="tijdlijn"></div>
     </section><aside>
-      <h2>Te doen</h2>
-      ${open.map((t) => `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong>${t.toelichting ? `<div>${esc(t.toelichting)}</div>` : ""}<div class="muted">${esc(t.team || kort(t.voor))}${t.deadline ? ` · voor ${dag(t.deadline)}` : ""}${t.prioriteit && t.prioriteit !== "normaal" ? ` · prioriteit ${esc(t.prioriteit)}` : ""}</div>
-        <div>${t.behandelaar ? `Behandelaar: <strong class="behandelaar">${esc(naam(t.behandelaar))}</strong>` : `<span class="muted">Nog niet opgepakt</span>`}
-        ${t.team && t.team === S.me.claims?.team ? (!t.behandelaar ? ` <button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? ` <button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "") : ""}</div></div>`).join("") || `<p class="muted">Geen open taken.</p>`}
-      ${kies(true)}
-      ${knoppen.some(([t]) => !t) ? `<h2>${knoppen.some(([t]) => t) ? "Andere handelingen" : "Handelingen"}</h2>${kies(false)}` : ""}
-      ${knoppen.length ? "" : `<p class="muted">U kunt hier nu niets doen.</p>`}
+      <section aria-label="Te doen"><h2>Te doen</h2>${taken || `<p class="muted">Geen open taken.</p>`}</section>
+      ${andere.length ? `<section aria-label="Handelingen"><h2>${taken ? "Andere handelingen" : "Handelingen"}</h2>
+        ${andere.length > 2 ? `<input id="h-zoek" type="search" autocomplete="off" aria-label="Zoeken in handelingen" placeholder="Zoeken in ${andere.length} handelingen" value="${esc(was.zoek)}">` : ""}
+        <div class="handelingen">${andere.map((h) => `<details class="handeling" name="handeling" aria-label="${esc(doeTitel(h))}" data-type="${esc(h.type)}" ${h.type === was.open ? "open" : ""}><summary>${esc(doeTitel(h))}</summary>${invoer(h)}</details>`).join("")}</div><p class="muted" id="h-niets" hidden>Niets gevonden.</p></section>` : ""}
     </aside></div>`;
+  if ($("h-zoek")) ($("h-zoek").oninput = () => {
+    const woorden = plat($("h-zoek").value).split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const d of document.querySelectorAll("details.handeling")) {
+      // Wat open staat, blijft: daar kan iemand iets aan het invullen zijn.
+      d.hidden = !d.open && !woorden.every((w) => plat(d.querySelector("summary").textContent + " " + (S.acties[d.dataset.type]?.formulier?.toelichting?.nl || "")).includes(w));
+      n += !d.hidden;
+    }
+    $("h-niets").hidden = n > 0;
+  })();
   const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
   toonTijdlijn([]);
   const plaats = locatie(z);
   if (plaats) kaart($("zaakkaart"), (k) => k.zaakkaart($("zaakkaart"), plaats));
   window.Werkplek?.clear();
   window.Werkplek?.zaak($("dossier"), {
-    z, subject, me: S.me, handelingen: handelingen.map((h) => ({ type: h.type, title: h.title || actieTitel(h.type) })),
-    taken: open.map((t) => ({ titel: t.titel || t.naam, toelichting: t.toelichting, handeling: t.handeling, deadline: t.deadline, mijn: mijn(t), wie: t.team ? "team " + t.team : naam(t.voor), behandelaar: t.behandelaar && naam(t.behandelaar) })),
+    z, subject, me: S.me,
     brieven: !!S.cfg.briefproef && (S.cfg.briefproef === "*" || subject === S.cfg.briefproef),
     // Brieven staan nog niet in het register; hun verloop komt erbij als het er is.
     opBrieven: (lijst) => { if (nogHier()) toonTijdlijn(lijst); },
@@ -523,7 +550,8 @@ function momenten(subject, events, erbij, brieven) {
   // Een handeling met meerdere commits is opgeslagen als een event per resource: een moment.
   const per = new Map();
   for (const e of events) {
-    const k = e.transactionid || e.id, m = per.get(k) || { sleutel: k, tijd: e.time, volg: +e.sequence, type: e.type, door: e.actor || e.source, delen: [] };
+    const k = e.transactionid || e.id, m = per.get(k) || { sleutel: k, tijd: e.time, volg: +e.sequence, type: e.type, door: e.actor || e.source, delen: [], events: [] };
+    m.events.push(e);
     m.delen.push(...commitsVan(e).map((c) => ({ id: c.resourceId || e.subject, type: c.type || nu.get(c.resourceId || e.subject)?._meta.type || "", data: c.resourceData || c.patch || {} })));
     per.set(k, m);
   }
@@ -536,7 +564,8 @@ function momenten(subject, events, erbij, brieven) {
       // Vraag en antwoord zijn twee events, maar voor de lezer een raadpleging.
       if (m.type !== "openevents.raadpleging.gestart") continue;
       const s = nu.get(r.id) || r.data;
-      uit.push({ ...m, soort: "raadpleging", titel: `${s.bron || "Bron"} geraadpleegd`, door: s.medewerker || m.door, tekst: s.doeltitel, badge: s.uitkomst });
+      const gevolg = [...per.values()].filter((x) => x !== m && x.delen.some((d) => d.id === r.id)).flatMap((x) => x.events);
+      uit.push({ ...m, events: [...m.events, ...gevolg], soort: "raadpleging", titel: `${s.bron || "Bron"} geraadpleegd`, door: s.medewerker || m.door, tekst: s.doeltitel, badge: s.uitkomst });
       continue;
     }
     const n = soort("openevents.notitie"), b = soort("openevents.bericht");
@@ -571,12 +600,21 @@ function kern(delen) {
   return [uitkomst, waar, uitleg].filter(Boolean).join(" · ");
 }
 
-// Wat iemand openklapte, blijft open als de pagina zichzelf ververst.
+// Wat iemand openklapte, blijft open als de pagina zichzelf ververst. De events zelf komen
+// er pas in als iemand ze opent: een foto in een event is al gauw een megabyte tekst.
 const uitgeklapt = new Set();
 document.addEventListener("toggle", (e) => {
-  const k = e.target.dataset?.moment;
+  const k = e.target.dataset?.moment, ruw = e.target.querySelector?.(":scope > pre.ruw");
+  if (ruw && e.target.open && !ruw.textContent) ruw.textContent = JSON.stringify(S.events.get(k.slice(5)), null, 2);
   if (k) e.target.open ? uitgeklapt.add(k) : e.target.isConnected && uitgeklapt.delete(k);
 }, true);
+
+document.addEventListener("click", async (e) => {
+  const k = e.target.dataset?.kopieer;
+  if (!k) return;
+  try { await navigator.clipboard.writeText(JSON.stringify(S.events.get(k), null, 2)); e.target.textContent = "Gekopieerd"; }
+  catch { e.target.textContent = "Kopiëren lukt niet"; }
+});
 
 function tijdlijn(lijst, naam) {
   if (!lijst.length) return `<p class="muted">Niets te zien.</p>`;
@@ -586,6 +624,7 @@ function tijdlijn(lijst, naam) {
     const rij = Object.entries(d.data).filter(([k, v]) => !INTERN.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length));
     return rij.length ? `<h4>${esc(typeTitel(d.type))}</h4><dl class="stand">${rij.map(([k, v]) => `<dt>${esc(veldTitel(d.type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>` : "";
   }).join("");
+  S.events = new Map(lijst.filter((m) => m.events?.length).map((m) => [m.sleutel, m.events.length > 1 ? m.events : m.events[0]]));
   let dagNu = "", uit = "";
   for (const m of lijst) {
     const d = dagVan(m.tijd);
@@ -594,7 +633,7 @@ function tijdlijn(lijst, naam) {
     uit += `<li class="${m.soort}"><time datetime="${esc(m.tijd)}">${new Date(m.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</time><div>
       <strong>${esc(m.titel)}</strong>${m.badge ? ` <span class="badge">${esc(m.badge)}</span>` : ""} <span class="wie">${esc([m.door && wie(m.door), m.aan && "aan " + wie(m.aan)].filter(Boolean).join(" "))}</span>
       ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
-      ${meer ? `<details data-moment="${esc(m.sleutel)}" ${uitgeklapt.has(m.sleutel) ? "open" : ""}><summary>${m.meer ? "Bericht lezen" : "Alle gegevens"}</summary>${meer}</details>` : ""}</div></li>`;
+      <div class="uitklap">${meer ? `<details data-moment="${esc(m.sleutel)}" ${uitgeklapt.has(m.sleutel) ? "open" : ""}><summary>${m.meer ? "Bericht lezen" : "Alle gegevens"}</summary>${meer}</details>` : ""}${S.events.has(m.sleutel) ? `<details class="data" data-moment="data ${esc(m.sleutel)}" ${uitgeklapt.has("data " + m.sleutel) ? "open" : ""}><summary>Data</summary><p class="muted">${m.events.length === 1 ? "Het event, zoals u het mag lezen." : `De ${m.events.length} events, zoals u ze mag lezen.`} <button type="button" class="knop klein" data-kopieer="${esc(m.sleutel)}">Kopiëren</button></p><pre class="ruw" tabindex="0"></pre></details>` : ""}</div></div></li>`;
   }
   return uit + "</ol>";
 }
@@ -824,7 +863,7 @@ let ververs;
 // ook als dat een keuzelijst is. Ook een brief die wordt gemaakt of gelezen, een foutmelding
 // en een antwoord van de BRP blijven staan: opnieuw ophalen is weer een raadpleging.
 document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
-const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
 const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
   // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).

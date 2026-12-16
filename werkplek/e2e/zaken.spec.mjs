@@ -79,3 +79,30 @@ test('het KCC ziet van een melding alleen de stand',async({wie,api})=>{
   await expect(rijen).toContainText('gemeld');
   await expect(rijen).not.toContainText(/Demoplein|deur|Oppakken|Geen open taak/);
 });
+
+test('op de zaakpagina staat alles een keer, en de handelingen zijn te doorzoeken',async({wie,api})=>{
+  await meld(api,'a','losse-tegel','Demoplein 1');
+  const ahmed=await wie('Ahmed','/werkplek'), p=ahmed.page;
+  await p.locator('tr[data-zaak]').click();
+  const doen=p.getByRole('region',{name:'Te doen'}), rest=p.getByRole('region',{name:'Handelingen'});
+  await test.step('De taak heeft zijn eigen formulier, en staat niet nog eens in de gegevens',async()=>{
+    await expect(ahmed.knop('Afhandelen',doen)).toBeVisible();
+    await expect(doen).toContainText(/Uiterlijk .* nog \d+ dagen/);
+    await expect(p.locator('dl.gegevens')).not.toContainText(/Streefdatum|Nummer|Prioriteit/);
+    await expect(rest.getByText('Afhandelen',{exact:true})).toHaveCount(0);
+  });
+  await test.step('Zoeken, openen, en de pagina ververst zonder dat dit dichtklapt',async()=>{
+    await p.getByLabel('Zoeken in handelingen').fill('PLAN');
+    await expect(rest.locator('summary:visible')).toHaveText(['Inplannen']);
+    await rest.locator('summary:visible').click();
+    await p.locator('#tijdlijn details.data summary').last().click();
+    await expect(p.locator('#tijdlijn pre.ruw').last()).toContainText('"nl.vng.openbareruimte.melding.gedaan"');
+    const r=await api('joost|rol=medewerker|team=buitenruimte-noord','/events',{specversion:'1.0',id:'n1',source:'urn:e2e',type:'openevents.notitie.geplaatst',
+      subject:'urn:e2e:a/notitie/1',data:{zaak:'urn:e2e:a',tekst:'Morgen kijken.'}});
+    expect(r.status()).toBe(201);
+    await expect(p.locator('#tijdlijn')).toContainText('Morgen kijken.');
+    await expect(p.getByLabel('Zoeken in handelingen')).toHaveValue('PLAN');
+    await expect(rest.locator('details[open]')).toHaveAttribute('aria-label','Inplannen');
+    await expect(p.locator('#tijdlijn pre.ruw').last()).toContainText('"nl.vng.openbareruimte.melding.gedaan"');
+  });
+});

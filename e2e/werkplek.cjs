@@ -26,10 +26,10 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   ok(await page.locator("#lijst tr", { hasText: "losse tegel" }).count() === 1, "Ahmed ziet de taak in zijn werkvoorraad");
   await page.click("#lijst tr:has-text('losse tegel')");
   await page.waitForSelector("#status");
-  const knoppen = await page.locator("details.handeling > summary").allTextContents();
-  ok(["Oppakken", "Inplannen", "Afhandelen"].every((k) => knoppen.some((x) => x.startsWith(k))), "handelingen uit profiel en module: " + knoppen.join(", "));
-  ok(await page.locator("details.handeling.taak[open] summary", { hasText: "Afhandelen" }).count() === 1, "de handeling van de open taak staat open");
-  const af = page.locator("details.handeling.taak form");
+  const knoppen = await page.locator("details.handeling > summary, .handeling.taak > form > button").allTextContents();
+  ok(["Inplannen", "Afhandelen"].every((k) => knoppen.some((x) => x.startsWith(k))), "handelingen uit profiel en module: " + knoppen.join(", "));
+  ok(await page.locator(".kaart.taak .handeling.taak button", { hasText: "Afhandelen" }).count() === 1, "de handeling van de open taak staat open");
+  const af = page.locator(".handeling.taak form");
   await af.locator('select[name="resultaat"]').selectOption("opgelost");
   await af.locator('[name="toelichting"]').fill("Tegel teruggelegd");
   await af.locator("button.knop").click();
@@ -53,9 +53,9 @@ const handeling = (token, type, subject, data) => fetch(OE + "/events", { method
   await als("Lisa (Woo-coordinator)");
   ok(await page.locator("#lijst tr", { hasText: "zwembad" }).count() + await page.locator("#lijst tr").count() > 0, "Lisa heeft werk");
   await page.goto(OE + "/werkplek#zaak/" + encodeURIComponent(woo));
-  await page.waitForSelector("details.handeling");
-  const beoordeel = page.locator("details.handeling", { hasText: "documenten" }).first();
-  await beoordeel.locator("summary").click();
+  await page.waitForSelector(".handeling");
+  const beoordeel = page.locator(".handeling", { hasText: "documenten" }).first();
+  if (await beoordeel.locator("summary").count()) await beoordeel.locator("summary").click();
   const rij = (n) => beoordeel.locator(".rij").nth(n);
   await rij(0).locator('[name="id"]').fill("d1");
   await rij(0).locator('[name="titel"]').fill("Raadsvoorstel");

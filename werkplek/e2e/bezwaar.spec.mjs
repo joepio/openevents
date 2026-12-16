@@ -26,16 +26,15 @@ async function pakOp(bram,zaak){
   await bram.knop('Oppakken').click();
   await expect(bram.page.locator('.behandelaar')).toHaveText('ik');
 }
-const status=p=>p.page.locator('h1 + p .badge');
+const status=p=>p.page.locator('h1 + p .badge, #status');
 const brief=(p,titel)=>p.page.getByRole('region',{name:titel,exact:true});
 
-/** The button at the top names the next step and brings Bram to its form. */
+/** What is next, with its form, is the first thing in "Te doen". */
 async function volgende(bram,handeling){
-  await bram.knop(handeling,bram.page.getByRole('region',{name:'Zaak in het kort'})).click();
-  const form=bram.page.locator('details.handeling').filter({has:bram.page.locator('summary').getByText(handeling,{exact:true})});
-  await expect(form).toHaveClass(/aangewezen/);
-  await expect(form).toBeInViewport();
-  await expect(form.locator('input, select, textarea, button').first()).toBeFocused();
+  const taak=bram.page.getByRole('region',{name:'Te doen'});
+  await expect(bram.knop(handeling,taak)).toBeVisible();
+  // Not a second time among the other actions.
+  await expect(bram.page.locator('details.handeling summary').getByText(handeling,{exact:true})).toHaveCount(0);
 }
 async function maakSjabloon(bram,soort,titel,bewerk){
   const zaak=bram.page.url();
@@ -104,7 +103,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
   });
   await test.step('Bram kan zonder gronden nog niet inhoudelijk beslissen',async()=>{
     await pakOp(bram,zaak);
-    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('Wacht op de gronden van de indiener');
+    await expect(bram.page.getByRole('region',{name:'Te doen'})).toContainText('Wacht op de gronden van de indiener');
     const blok=await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'Wij blijven bij het besluit.'});
     await expect(blok).toContainText('Zonder gronden kan het bezwaar alleen niet-ontvankelijk');
   });
@@ -211,7 +210,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     await bram.page.getByLabel('Interne notitie toevoegen').fill('Tweede notitie.');
     await bram.knop('Plaatsen').click();
     await expect(momenten.first()).toContainText('Tweede notitie.');
-    await expect(bericht.locator('details')).toHaveAttribute('open','');
+    await expect(bericht.locator('details:not(.data)')).toHaveAttribute('open','');
     // A note is for colleagues only.
     await naarZaak(jan,zaak);
     await ziet(jan,'Beslissing op uw bezwaar');
@@ -235,7 +234,7 @@ test('ongegrond: Jan ziet af van de hoorzitting',async({wie})=>{
     // Filed within the term: six weeks to object, six to decide, six more after the delay.
     const uiterlijk=dag(-10+18*7);
     await expect(jan.page.locator('dl')).toContainText(voluit(uiterlijk));
-    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText(voluit(uiterlijk,'short'));
+    await expect(bram.page.getByRole('region',{name:'Te doen'})).toContainText(voluit(uiterlijk,'short'));
   });
   await test.step('Bram beslist zonder hoorzitting en zonder uitnodiging',async()=>{
     await expect(brief(bram,'Uitnodiging hoorzitting')).toHaveCount(0);

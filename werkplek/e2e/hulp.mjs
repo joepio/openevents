@@ -14,8 +14,8 @@ class Persoon {
   kop(naam){ return this.page.getByRole('heading',{name:naam}); }
   /** Opens a form in the list of actions, fills it in by label, and sends it. */
   async doe(handeling,velden={},{knop=handeling,regels}={}){
-    const blok=this.page.locator('details.handeling').filter({has:this.page.locator('summary').getByText(handeling,{exact:true})});
-    if(!(await blok.evaluate(d=>d.open))) await blok.locator('summary').click();
+    const blok=this.page.getByRole('group',{name:handeling,exact:true});
+    if(await blok.evaluate(d=>d.tagName==='DETAILS'&&!d.open)) await blok.locator('summary').click();
     await vul(blok,velden);
     for(const [i,regel] of (regels||[]).entries()){
       if(i) await this.knop('Regel toevoegen',blok).click();
