@@ -44,6 +44,10 @@
   const doelgroepen=$derived(d?.juridisch?.doelgroepen ?? {});
   const kort=(t:string)=>t.split('.').slice(-2).join(' ');
   const stap=$derived(stappen.find(s=>s.id===gekozen));
+  // Extra lagen onder de blueprint: alleen tonen als een stap ze heeft.
+  const LAGEN:[keyof Stap,string][]=[['kpis',"KPI's"],['systemen','Systemen'],['gegevens','Gegevens']];
+  const lagen=$derived(LAGEN.filter(([k])=>stappen.some(s=>(s[k] as string[]|undefined)?.length)));
+  const lijst=(s:Stap,k:keyof Stap)=>(s[k] as string[]|undefined) ?? [];
   const zichtbaar=(s:Stap)=>!werkstap || s.werkstap===werkstap;
   const velden=(f?:string|string[])=>f===undefined ? 'alle velden' : f==='*' ? 'alle velden' : Array.isArray(f) ? f.join(', ') : f;
   const datum=(g?:string)=>!!g && /^\d{4}-\d{2}-\d{2}$/.test(g);
@@ -129,6 +133,15 @@
           {#each regelsVan(s) as r}<span class="regel" class:twijfel={teVerifieren(r)} title={r.tekst}>{r.id}</span>{/each}
         </div>
       {/each}
+
+      {#each lagen as [k,naam]}
+        <div class="label laag" title={bp.lagen?.[k as string]}>{naam}</div>
+        {#each stappen as s (s.id)}
+          <div class="cel laag" class:gekozen={s.id===gekozen} class:dim={!zichtbaar(s)}>
+            {#if lijst(s,k).length}<ul class="kaal">{#each lijst(s,k) as x}<li>{x}</li>{/each}</ul>{/if}
+          </div>
+        {/each}
+      {/each}
     </div>
   </div>
   <p class="muted klein">Klik op een stap voor de details. Pijltjestoetsen gaan naar de vorige of volgende stap.</p>
@@ -145,6 +158,9 @@
           {#if blok?.omschrijving}<p>{blok.omschrijving}</p>{/if}
           {#if blok?.openevents}<p class="muted"><strong>In OpenEvents:</strong> {blok.openevents}</p>{/if}
           {#if stap.kanalen?.length}<p class="muted">Kanalen: {stap.kanalen.join(', ')}</p>{/if}
+          {#each lagen as [k,naam]}
+            {#if lijst(stap,k).length}<p class="muted"><strong>{naam}:</strong> {lijst(stap,k).join(' · ')}</p>{/if}
+          {/each}
 
           <h3>Handelingen</h3>
           {#if !stap.handelingen.length && !stap.vragen?.length}<p class="muted">Geen handeling in OpenEvents bij deze stap.</p>{/if}
@@ -243,6 +259,8 @@
   .l0{background:color-mix(in srgb,var(--open-bg) 35%,var(--bg))}
   .oe{background:color-mix(in srgb,var(--soft) 70%,var(--bg))}
   .label.oe{color:var(--brand)}
+  .laag{font-size:12px;color:var(--muted)} .label.laag{font-size:13px}
+  .laag li{margin:0 0 2px}
   .lijn{padding:0;height:0;border-bottom:2px dashed var(--line)}
   .lijn.label{height:auto;padding:0 8px;font-size:11px;font-weight:400;text-transform:none;border-bottom:2px dashed var(--line)}
   .lijn.label span{position:relative;top:-1px}

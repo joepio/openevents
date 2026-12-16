@@ -4,10 +4,11 @@ export type Stap = {
   klant?:string; frontstage?:string; backstage?:string; ondersteunend?:string;
   handelingen:string[]; vragen?:string[]; werkstap:string|null; kanalen?:string[];
   pijnpunt?:string; ontbreekt?:string;
+  kpis?:string[]; systemen?:string[]; gegevens?:string[];
 };
 export type Blueprint = {
   dienst:string; titel:string; versie:string; status:string; module?:string; profiel?:string;
-  lanes:Record<string,string>; fasen:string[]; stappen:Stap[];
+  lanes:Record<string,string>; lagen?:Record<string,string>; fasen:string[]; stappen:Stap[];
 };
 export type Toegang = {read?:string; fields?:string|string[]};
 export type Doel = {

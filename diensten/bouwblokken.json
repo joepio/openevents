@@ -1,5 +1,5 @@
 {
-  "versie": "0.2.0",
+  "versie": "0.3.0",
   "status": "Voorlopige lijst van Ontola/OpenEvents. Te vervangen of te mappen zodra we de serviceblokken van VNG (Joeri Diederen) en de procesbouwblokken van Rotterdam hebben.",
   "bouwblokken": [
     {
@@ -25,6 +25,12 @@
       "titel": "Gegevens ophalen",
       "omschrijving": "De gemeente haalt gegevens op bij een basisregistratie of een derde, zodat de inwoner ze niet hoeft aan te leveren.",
       "openevents": "stand()/query() op basisregistraties, of een handeling van een externe partij met een eigen rol (zoals het Inlichtingenbureau)."
+    },
+    {
+      "id": "afspraak",
+      "titel": "Afspraak maken",
+      "omschrijving": "De inwoner plant een afspraak (moment, locatie, herinnering), verzet die, of verschijnt niet.",
+      "openevents": "Een veld in de handeling en een eigen handeling om te verzetten; een wekker voor de herinnering. Een agendakoppeling ontbreekt nog."
     },
     {
       "id": "aanvullen",

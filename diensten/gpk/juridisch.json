@@ -1,6 +1,6 @@
 {
   "dienst": "gpk",
-  "versie": "0.1.0",
+  "versie": "0.2.0",
   "status": "Bronnen opgezocht op 16 december 2026. Niet juridisch beoordeeld. Lokaal beleid verschilt per gemeente; de module gebruikt demowaarden.",
   "doelgroepen": {
     "mijn-zaken": "inwoner",
@@ -88,8 +88,8 @@
       ],
       "stappen": [
         "info",
-        "keuring",
-        "voorstel"
+        "check",
+        "keuring"
       ],
       "handelingen": [
         "nl.vng.gpk.aanvraag.ingediend",
@@ -110,7 +110,8 @@
       ],
       "stappen": [
         "keuring",
-        "hergebruik"
+        "inloggen",
+        "afspraak"
       ],
       "handelingen": [
         "nl.vng.gpk.aanvraag.gekeurd"
@@ -153,7 +154,7 @@
       ],
       "stappen": [
         "keuring",
-        "kaart",
+        "afgifte",
         "verlengen"
       ],
       "handelingen": [
@@ -171,22 +172,24 @@
     },
     {
       "id": "GPK-TERMIJN",
-      "tekst": "Beslissen binnen acht weken na de aanvraag.",
+      "tekst": "Beslissen binnen acht weken na de aanvraag. De aanvraag is ingediend als de leges zijn betaald.",
       "soort": "wet",
       "bronnen": [
         "awb-4-13",
         "beleid-voorbeeld"
       ],
       "stappen": [
-        "aanvragen",
+        "betalen",
         "besluit"
       ],
       "handelingen": [
+        "nl.vng.gpk.aanvraag.betaald",
+        "nl.vng.gpk.aanvraag.gekeurd",
         "nl.vng.gpk.aanvraag.besloten"
       ],
       "uitleg": {
-        "inwoner": "U hoort binnen acht weken of u de kaart krijgt.",
-        "kcc": "Beslistermijn acht weken na de aanvraag; de datum staat bij de aanvraag (beslisTot).",
+        "inwoner": "U hoort binnen acht weken na betaling of u de kaart krijgt; meestal al bij de keuring.",
+        "kcc": "Beslistermijn acht weken na betaling; de datum staat bij de aanvraag (beslisTot).",
         "behandelaar": "Na acht weken krijgt het team een signaal."
       },
       "parameters": {
@@ -195,11 +198,10 @@
     },
     {
       "id": "GPK-VIEROGEN",
-      "tekst": "Wie het besluit voorstelt, neemt het niet: een tweede medewerker besluit.",
+      "tekst": "Bij een instellingskaart weegt de gemeente zelf af: wie het besluit voorstelt, neemt het niet. Bij een kaart na keuring volgt het besluit de uitslag van de arts (mandaat).",
       "soort": "organisatie-eis",
       "bronnen": [],
       "stappen": [
-        "voorstel",
         "besluit"
       ],
       "handelingen": [
@@ -209,7 +211,7 @@
       "uitleg": {
         "behandelaar": "Stel het besluit voor; een collega uit het team neemt het. U kunt uw eigen voorstel niet besluiten."
       },
-      "status": "Eigen keuze in dit voorbeeld (functiescheiding), geen wettelijke eis."
+      "status": "Eigen keuze in dit voorbeeld (functiescheiding waar afgewogen wordt), geen wettelijke eis."
     },
     {
       "id": "GPK-BEZWAAR",
@@ -220,7 +222,7 @@
       ],
       "stappen": [
         "bezwaar",
-        "besluit-bericht"
+        "besluit"
       ],
       "handelingen": [],
       "uitleg": {
@@ -231,25 +233,56 @@
     },
     {
       "id": "GPK-LEGES",
-      "tekst": "Voor de kaart betaalt de inwoner leges volgens de gemeentelijke legesverordening. Sommige gemeenten stellen lage inkomens vrij.",
+      "tekst": "De inwoner betaalt vooraf leges volgens de legesverordening: voor keuring en kaart, of alleen de kaart als een eerdere keuring nog geldt. De leges blijven verschuldigd bij een afwijzing.",
       "soort": "lokaal-beleid",
       "bronnen": [
         "beleid-voorbeeld"
       ],
       "stappen": [
-        "leges"
+        "betalen"
       ],
       "handelingen": [
-        "nl.vng.betalingen.betaling.gevraagd"
+        "nl.vng.betalingen.betaling.gevraagd",
+        "nl.vng.gpk.aanvraag.betaald",
+        "nl.vng.gpk.aanvraag.vervallen"
       ],
       "uitleg": {
-        "inwoner": "Na het besluit betaalt u de leges. Daarna maken we de kaart.",
-        "kcc": "Leges volgens de legesverordening; in deze demo € 42,50.",
-        "behandelaar": "Leges worden automatisch gevraagd na toekennen."
+        "inwoner": "U betaalt vooraf € 122 voor de keuring en de kaart. Dat bedrag krijgt u niet terug als u de kaart niet krijgt. Moeite met betalen? Vraag naar bijzondere bijstand.",
+        "kcc": "Vooraf betalen, demo € 122 (keuring en kaart) of € 42,50 (alleen kaart bij een geldige keuring). Niet betaald binnen 7 dagen: de aanvraag vervalt. Geen terugbetaling bij afwijzing.",
+        "behandelaar": "De aanvraag komt pas binnen na betaling."
       },
       "parameters": {
-        "legesCent": 4250
+        "legesCent": 12200,
+        "legesKaartCent": 4250,
+        "betaaltermijnDagen": 7
       }
+    },
+    {
+      "id": "GPK-AFSPRAAK",
+      "tekst": "De inwoner plant de keuring zelf bij de aanvraag en kan die verzetten. Wie niet verschijnt, maakt een nieuwe afspraak.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "beleid-voorbeeld"
+      ],
+      "stappen": [
+        "afspraak",
+        "herinnering",
+        "verzetten"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.ingediend",
+        "nl.vng.gpk.aanvraag.afspraak-verzet",
+        "nl.vng.gpk.aanvraag.niet-verschenen"
+      ],
+      "uitleg": {
+        "inwoner": "U kiest zelf wanneer en waar u naar de keuringsarts gaat. Lukt het niet? Verzet de afspraak in uw zaak.",
+        "kcc": "U kunt de afspraak verzetten voor de inwoner. Na niet verschijnen staat de aanvraag op 'afspraak maken'.",
+        "keuringsarts": "Meld 'niet verschenen' als de inwoner niet komt."
+      },
+      "parameters": {
+        "herinneringDagen": 2
+      },
+      "status": "Afspraak- en no-showbeleid verschilt per gemeente; demowaarden."
     },
     {
       "id": "GPK-VERVANGEN",
@@ -259,7 +292,9 @@
         "beleid-voorbeeld",
         "babw-53-54"
       ],
-      "stappen": [],
+      "stappen": [
+        "verlengen"
+      ],
       "handelingen": [],
       "uitleg": {
         "inwoner": "Kwijt of gestolen? U kunt een vervangende kaart aanvragen.",

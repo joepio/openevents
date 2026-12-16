@@ -1,0 +1,398 @@
+{
+  "naam": "GPK: afwijzing na keuring (leges blijven), hergebruik van een geldige keuring, instellingskaart met vier ogen, onbetaald vervalt, intrekken",
+  "personen": {
+    "bob": {
+      "rol": "inwoner"
+    },
+    "carla": {
+      "rol": "inwoner"
+    },
+    "dirk": {
+      "rol": "inwoner"
+    },
+    "zorgvervoer": {
+      "rol": "instelling"
+    },
+    "sanne": {
+      "rol": "medewerker",
+      "team": "gpk"
+    },
+    "tom": {
+      "rol": "medewerker",
+      "team": "gpk"
+    },
+    "arts": {
+      "rol": "keuringsarts",
+      "organisatie": "keuringsbureau-oost",
+      "team": "keuringsbureau-oost"
+    },
+    "psp": {
+      "rol": "psp",
+      "id": "urn:psp:demo"
+    },
+    "eva": {
+      "rol": "inwoner"
+    }
+  },
+  "stappen": [
+    {
+      "nu": "2027-05-03T09:00:00Z"
+    },
+    {
+      "door": "bob",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:b",
+      "data": {
+        "soort": "passagier",
+        "beperking": "ernstig-overig",
+        "afspraak": {
+          "moment": "2027-05-11T10:00:00Z",
+          "locatie": "stadhuis"
+        }
+      }
+    },
+    {
+      "door": "psp",
+      "doe": "nl.vng.betalingen.betaling.voldaan",
+      "subject": "urn:gpk:b/betaling/leges",
+      "data": {
+        "transactie": "tr_b"
+      }
+    },
+    {
+      "door": "bob",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:b2",
+      "data": {
+        "soort": "passagier",
+        "beperking": "ernstig-overig",
+        "afspraak": {
+          "moment": "2027-05-18T10:00:00Z",
+          "locatie": "stadhuis"
+        }
+      },
+      "verwacht": "geweigerd",
+      "reden": "lopen"
+    },
+    {
+      "nu": "2027-05-11T10:30:00Z"
+    },
+    {
+      "door": "arts",
+      "doe": "nl.vng.gpk.aanvraag.gekeurd",
+      "subject": "urn:gpk:b",
+      "data": {
+        "uitslag": "voldoet-niet",
+        "geldigJaren": 1,
+        "herkeuring": true
+      }
+    },
+    {
+      "stand": "urn:gpk:b",
+      "door": "bob",
+      "bevat": {
+        "status": "afgewezen",
+        "uitkomst": "afgewezen"
+      }
+    },
+    {
+      "stand": "urn:gpk:b/betaling/leges",
+      "door": "bob",
+      "bevat": {
+        "status": "betaald"
+      }
+    },
+    {
+      "query": {
+        "type": "openevents.bericht",
+        "mine": true
+      },
+      "door": "bob",
+      "bevat": [
+        {
+          "tekst": "~bezwaar"
+        }
+      ]
+    },
+    {
+      "handelingen": "urn:gpk:b",
+      "door": "bob",
+      "wel": [
+        "feedback-gegeven"
+      ],
+      "niet": [
+        "ingetrokken"
+      ]
+    },
+    {
+      "door": "carla",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:c1",
+      "data": {
+        "soort": "bestuurder",
+        "beperking": "rolstoel",
+        "herinnering": "geen",
+        "afspraak": {
+          "moment": "2027-05-12T10:00:00Z",
+          "locatie": "wijkpunt-zuid"
+        }
+      }
+    },
+    {
+      "door": "psp",
+      "doe": "nl.vng.betalingen.betaling.voldaan",
+      "subject": "urn:gpk:c1/betaling/leges",
+      "data": {
+        "transactie": "tr_c1"
+      }
+    },
+    {
+      "nu": "2027-05-12T10:30:00Z"
+    },
+    {
+      "door": "arts",
+      "doe": "nl.vng.gpk.aanvraag.gekeurd",
+      "subject": "urn:gpk:c1",
+      "data": {
+        "uitslag": "voldoet",
+        "geldigJaren": 5,
+        "herkeuring": false
+      }
+    },
+    {
+      "door": "sanne",
+      "doe": "nl.vng.gpk.aanvraag.kaart-verstrekt",
+      "subject": "urn:gpk:c1",
+      "data": {
+        "pasfoto": true
+      }
+    },
+    {
+      "nu": "2028-02-01T09:00:00Z"
+    },
+    {
+      "door": "carla",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:c2",
+      "data": {
+        "soort": "bestuurder"
+      }
+    },
+    {
+      "stand": "urn:gpk:c2",
+      "door": "carla",
+      "bevat": {
+        "status": "betalen",
+        "leges": 4250,
+        "hergebruikteKeuring": true
+      }
+    },
+    {
+      "door": "psp",
+      "doe": "nl.vng.betalingen.betaling.voldaan",
+      "subject": "urn:gpk:c2/betaling/leges",
+      "data": {
+        "transactie": "tr_c2"
+      }
+    },
+    {
+      "stand": "urn:gpk:c2",
+      "door": "carla",
+      "bevat": {
+        "status": "afgifte",
+        "uitkomst": "toegekend",
+        "keuring": "urn:gpk:c1/keuring"
+      }
+    },
+    {
+      "query": {
+        "type": "openevents.bericht",
+        "mine": true
+      },
+      "door": "carla",
+      "bevat": [
+        {
+          "tekst": "~niet opnieuw naar de keuringsarts"
+        }
+      ]
+    },
+    {
+      "door": "bob",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:i",
+      "data": {
+        "soort": "instelling",
+        "kenteken": "VX-12-AB"
+      },
+      "verwacht": "geweigerd",
+      "reden": "instelling"
+    },
+    {
+      "door": "zorgvervoer",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:i",
+      "data": {
+        "soort": "instelling"
+      },
+      "verwacht": "geweigerd",
+      "reden": "kenteken"
+    },
+    {
+      "door": "zorgvervoer",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:i",
+      "data": {
+        "soort": "instelling",
+        "kenteken": "VX-12-AB"
+      }
+    },
+    {
+      "stand": "urn:gpk:i",
+      "door": "zorgvervoer",
+      "bevat": {
+        "leges": 4250
+      },
+      "zonder": [
+        "keuringsarts",
+        "afspraak"
+      ]
+    },
+    {
+      "door": "psp",
+      "doe": "nl.vng.betalingen.betaling.voldaan",
+      "subject": "urn:gpk:i/betaling/leges",
+      "data": {
+        "transactie": "tr_i"
+      }
+    },
+    {
+      "stand": "urn:gpk:i",
+      "door": "sanne",
+      "bevat": {
+        "status": "beoordelen"
+      }
+    },
+    {
+      "door": "sanne",
+      "doe": "nl.vng.gpk.aanvraag.voorgesteld",
+      "subject": "urn:gpk:i",
+      "data": {
+        "voorstel": "toekennen",
+        "motivering": "Vervoert dagelijks rolstoelgebruikers."
+      }
+    },
+    {
+      "handelingen": "urn:gpk:i",
+      "door": "sanne",
+      "niet": [
+        "besloten"
+      ]
+    },
+    {
+      "door": "sanne",
+      "doe": "nl.vng.gpk.aanvraag.besloten",
+      "subject": "urn:gpk:i",
+      "verwacht": "verboden"
+    },
+    {
+      "door": "tom",
+      "doe": "nl.vng.gpk.aanvraag.besloten",
+      "subject": "urn:gpk:i"
+    },
+    {
+      "stand": "urn:gpk:i",
+      "door": "zorgvervoer",
+      "bevat": {
+        "status": "afgifte",
+        "beslotenDoor": "https://id.example.nl/tom"
+      }
+    },
+    {
+      "door": "tom",
+      "doe": "nl.vng.gpk.aanvraag.kaart-verstrekt",
+      "subject": "urn:gpk:i",
+      "data": {
+        "pasfoto": true
+      }
+    },
+    {
+      "stand": "urn:gpk:i/kaart",
+      "door": "zorgvervoer",
+      "bevat": {
+        "soort": "instelling",
+        "kenteken": "VX-12-AB",
+        "geldigTot": "2033-02-01"
+      }
+    },
+    {
+      "door": "dirk",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:d",
+      "data": {
+        "soort": "bestuurder",
+        "beperking": "loopbeperking",
+        "afspraak": {
+          "moment": "2028-02-20T10:00:00Z",
+          "locatie": "stadhuis"
+        }
+      }
+    },
+    {
+      "door": "dirk",
+      "doe": "nl.vng.gpk.aanvraag.afspraak-verzet",
+      "subject": "urn:gpk:d",
+      "data": {
+        "moment": "2028-02-21T10:00:00Z",
+        "locatie": "stadhuis"
+      },
+      "verwacht": "verboden"
+    },
+    {
+      "wekkers": "2028-02-12T00:00:00Z"
+    },
+    {
+      "stand": "urn:gpk:d",
+      "door": "dirk",
+      "bevat": {
+        "status": "vervallen"
+      }
+    },
+    {
+      "query": {
+        "type": "openevents.bericht",
+        "mine": true
+      },
+      "door": "dirk",
+      "bevat": [
+        {
+          "onderwerp": "Uw aanvraag is niet verstuurd"
+        }
+      ]
+    },
+    {
+      "door": "eva",
+      "doe": "nl.vng.gpk.aanvraag.ingediend",
+      "subject": "urn:gpk:e",
+      "data": {
+        "soort": "bestuurder",
+        "beperking": "rolstoel",
+        "afspraak": {
+          "moment": "2028-02-25T10:00:00Z",
+          "locatie": "stadhuis"
+        }
+      }
+    },
+    {
+      "door": "eva",
+      "doe": "nl.vng.gpk.aanvraag.ingetrokken",
+      "subject": "urn:gpk:e"
+    },
+    {
+      "stand": "urn:gpk:e",
+      "door": "eva",
+      "bevat": {
+        "status": "ingetrokken"
+      }
+    }
+  ]
+}

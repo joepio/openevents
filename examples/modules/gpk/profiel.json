@@ -1,8 +1,8 @@
 {
   "id": "nl.vng.gpk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Gehandicaptenparkeerkaart",
-  "description": "Aanvraag, medische keuring door een externe keuringsarts (alleen de uitslag komt in het register), besluit met functiescheiding, leges, kaart en verlengen. Wie wat ziet volgt diensten/gpk/doelbindingen.json; velden met x-persoonsgegeven zijn geclassificeerd volgens diensten/gegevenscategorieen.json.",
+  "description": "Check vooraf, aanvraag met afspraak bij de keuringsarts, eerst betalen, keuring met uitslag (alleen de uitslag komt in het register), afgifte aan de balie, instellingskaart met vier ogen, feedback. Wie wat ziet volgt diensten/gpk/doelbindingen.json; velden met x-persoonsgegeven zijn geclassificeerd volgens diensten/gegevenscategorieen.json.",
   "types": {
     "nl.vng.gpk.aanvraag": {
       "title": "Aanvraag gehandicaptenparkeerkaart",
@@ -11,7 +11,8 @@
         "status",
         "keuringsarts",
         "team",
-        "beslisTot"
+        "beslisTot",
+        "soort"
       ],
       "schema": {
         "type": "object",
@@ -29,7 +30,8 @@
           "soort": {
             "enum": [
               "bestuurder",
-              "passagier"
+              "passagier",
+              "instelling"
             ],
             "title": "Soort kaart"
           },
@@ -39,18 +41,22 @@
           },
           "toelichting": {
             "type": "string",
-            "maxLength": 500,
-            "description": "Vrij veld voor prioritering (spoed). Kan gezondheidsinformatie bevatten.",
+            "maxLength": 300,
+            "description": "Optionele toelichting op de situatie, zonder medische details. Kan toch gezondheidsinformatie bevatten.",
             "x-persoonsgegeven": "gezondheid",
             "x-vrijeTekst": true
           },
           "status": {
             "enum": [
+              "betalen",
               "keuring",
+              "afspraak-maken",
+              "afgifte",
               "beoordelen",
               "voorgesteld",
-              "besloten",
               "kaart-verstrekt",
+              "afgewezen",
+              "vervallen",
               "ingetrokken"
             ]
           },
@@ -70,12 +76,6 @@
           },
           "hergebruikteKeuring": {
             "type": "boolean"
-          },
-          "voorstel": {
-            "enum": [
-              "toekennen",
-              "afwijzen"
-            ]
           },
           "voorgesteldDoor": {
             "type": "string"
@@ -100,6 +100,74 @@
           },
           "team": {
             "type": "string"
+          },
+          "beperking": {
+            "enum": [
+              "loopbeperking",
+              "rolstoel",
+              "ernstig-overig"
+            ],
+            "title": "Wat past het best bij uw beperking?",
+            "description": "Een categorie in plaats van medische details (dataminimalisatie).",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "afspraak": {
+            "type": "object",
+            "title": "Afspraak met de keuringsarts",
+            "properties": {
+              "moment": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "locatie": {
+                "type": "string"
+              }
+            }
+          },
+          "herinnering": {
+            "enum": [
+              "sms",
+              "e-mail",
+              "geen"
+            ],
+            "title": "Herinnering voor de afspraak"
+          },
+          "leges": {
+            "type": "integer",
+            "description": "in centen"
+          },
+          "betaald": {
+            "type": "string"
+          },
+          "nietVerschenen": {
+            "type": "integer"
+          },
+          "besloten": {
+            "type": "string"
+          },
+          "verstrektDoor": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "integer"
+              },
+              "opmerking": {
+                "type": "string",
+                "x-vrijeTekst": true
+              },
+              "op": {
+                "type": "string"
+              }
+            }
+          },
+          "voorstel": {
+            "enum": [
+              "toekennen",
+              "afwijzen"
+            ]
           }
         }
       },
@@ -120,7 +188,10 @@
               "soort",
               "status",
               "ingediend",
-              "beslisTot"
+              "beslisTot",
+              "afspraak",
+              "herinnering",
+              "leges"
             ]
           },
           {
@@ -128,8 +199,10 @@
             "show": [
               "inwoner",
               "soort",
+              "beperking",
               "toelichting",
-              "status"
+              "status",
+              "afspraak"
             ]
           }
         ]
@@ -233,7 +306,8 @@
           "soort": {
             "enum": [
               "bestuurder",
-              "passagier"
+              "passagier",
+              "instelling"
             ]
           },
           "nummer": {
@@ -283,7 +357,7 @@
     "nl.vng.gpk.aanvraag.ingediend": {
       "title": "Gehandicaptenparkeerkaart aanvragen",
       "module": "gpk",
-      "rule": "actor('rol') = 'inwoner'",
+      "rule": "actor('rol') IN ('inwoner','instelling')",
       "input": {
         "type": "object",
         "required": [
@@ -294,24 +368,124 @@
           "soort": {
             "enum": [
               "bestuurder",
-              "passagier"
+              "passagier",
+              "instelling"
             ],
-            "title": "Bent u zelf de bestuurder of rijdt u mee?"
+            "title": "Welke kaart?",
+            "description": "Bestuurder: u rijdt zelf. Passagier: u rijdt mee en heeft van deur tot deur hulp nodig. Instelling: voor een organisatie die mensen met een beperking vervoert."
+          },
+          "beperking": {
+            "enum": [
+              "loopbeperking",
+              "rolstoel",
+              "ernstig-overig"
+            ],
+            "title": "Wat past het best bij uw beperking?",
+            "description": "Een categorie in plaats van medische details (dataminimalisatie).",
+            "x-persoonsgegeven": "gezondheid"
           },
           "kenteken": {
             "type": "string",
-            "title": "Kenteken (alleen bij een kaart op kenteken)"
+            "title": "Kenteken (alleen passagiers- of instellingskaart op kenteken)"
+          },
+          "afspraak": {
+            "type": "object",
+            "title": "Afspraak met de keuringsarts",
+            "required": [
+              "moment",
+              "locatie"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "moment": {
+                "type": "string",
+                "format": "date-time",
+                "title": "Moment"
+              },
+              "locatie": {
+                "enum": [
+                  "stadhuis",
+                  "wijkpunt-noord",
+                  "wijkpunt-zuid"
+                ],
+                "title": "Locatie"
+              }
+            }
+          },
+          "herinnering": {
+            "enum": [
+              "sms",
+              "e-mail",
+              "geen"
+            ],
+            "title": "Wilt u een herinnering?"
           },
           "toelichting": {
             "type": "string",
-            "maxLength": 500,
-            "title": "Is er haast? Licht kort toe (geen medische details nodig)"
+            "maxLength": 300,
+            "title": "Wilt u nog iets toelichten? (geen medische details)"
           }
         }
       }
     },
+    "nl.vng.gpk.aanvraag.betaald": {
+      "title": "Leges betaald, aanvraag verstuurd",
+      "module": "gpk",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.gpk.aanvraag.vervallen": {
+      "title": "Aanvraag vervalt (niet betaald)",
+      "module": "gpk",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.gpk.aanvraag.afspraak-verzet": {
+      "title": "Afspraak keuringsarts verzetten",
+      "module": "gpk",
+      "rule": "(inwoner = actor() OR actor('rol') = 'kcc') AND status IN ('keuring','afspraak-maken')",
+      "input": {
+        "type": "object",
+        "required": [
+          "moment",
+          "locatie"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "moment": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Moment"
+          },
+          "locatie": {
+            "enum": [
+              "stadhuis",
+              "wijkpunt-noord",
+              "wijkpunt-zuid"
+            ],
+            "title": "Locatie"
+          }
+        }
+      }
+    },
+    "nl.vng.gpk.aanvraag.niet-verschenen": {
+      "title": "Niet verschenen bij de keuring",
+      "module": "gpk",
+      "rule": "actor('rol') = 'keuringsarts' AND keuringsarts = actor('organisatie') AND status = 'keuring'",
+      "input": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
     "nl.vng.gpk.aanvraag.gekeurd": {
-      "title": "Keuringsuitslag doorgeven",
+      "title": "Uitslag van de keuring doorgeven",
       "module": "gpk",
       "rule": "actor('rol') = 'keuringsarts' AND keuringsarts = actor('organisatie') AND status = 'keuring'",
       "input": {
@@ -344,7 +518,7 @@
       }
     },
     "nl.vng.gpk.aanvraag.voorgesteld": {
-      "title": "Besluit voorstellen",
+      "title": "Besluit instellingskaart voorstellen",
       "module": "gpk",
       "rule": "actor('rol') = 'medewerker' AND actor('team') = 'gpk' AND status = 'beoordelen'",
       "input": {
@@ -381,18 +555,52 @@
       }
     },
     "nl.vng.gpk.aanvraag.kaart-verstrekt": {
-      "title": "Kaart verstrekken",
+      "title": "Kaart afgeven aan de balie",
       "module": "gpk",
-      "rule": "actor('rol') = 'systeem'",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'gpk' AND status = 'afgifte'",
       "input": {
         "type": "object",
-        "properties": {}
+        "required": [
+          "pasfoto"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "pasfoto": {
+            "const": true,
+            "title": "Pasfoto ontvangen en gecontroleerd"
+          }
+        }
+      }
+    },
+    "nl.vng.gpk.aanvraag.feedback-gegeven": {
+      "title": "Laat weten hoe het ging",
+      "module": "gpk",
+      "rule": "inwoner = actor() AND status IN ('kaart-verstrekt','afgewezen')",
+      "input": {
+        "type": "object",
+        "required": [
+          "score"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "score": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "title": "Hoe tevreden bent u? (1 tot 5)"
+          },
+          "opmerking": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Wat kan beter?"
+          }
+        }
       }
     },
     "nl.vng.gpk.aanvraag.ingetrokken": {
       "title": "Aanvraag intrekken",
       "module": "gpk",
-      "rule": "inwoner = actor() AND status IN ('keuring','beoordelen','voorgesteld')",
+      "rule": "inwoner = actor() AND status IN ('betalen','keuring','afspraak-maken','beoordelen','voorgesteld')",
       "input": {
         "type": "object",
         "properties": {}

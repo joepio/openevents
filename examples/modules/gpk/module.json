@@ -1,15 +1,56 @@
 {
   "id": "gpk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Gehandicaptenparkeerkaart",
-  "description": "Aanvraag, keuring door een externe keuringsarts (alleen de uitslag, nooit het medisch rapport), hergebruik van een geldige keuring, besluit met vier ogen, leges via de module betaling, kaart, en een bericht voor het verloopt. Termijnen en bedragen zijn demowaarden. De dienst staat in diensten/gpk.",
+  "description": "Check vooraf (vraag check), aanvraag met afspraak bij de keuringsarts, eerst betalen, keuring met alleen de uitslag in het register, afgifte aan de balie, hergebruik van een geldige keuring, instellingskaart met vier ogen, feedback en een bericht voor het verlopen. Termijnen, bedragen en locaties zijn demowaarden. De dienst staat in diensten/gpk.",
   "profile": "nl.vng.gpk",
   "reageert": [
     "nl.vng.gpk.",
-    "nl.vng.betalingen.betaling.voldaan"
+    "nl.vng.betalingen.betaling.voldaan",
+    "nl.vng.betalingen.betaling.verlopen"
   ],
   "actor": "urn:openevents:module:gpk",
   "claims": {
     "rol": "systeem"
+  },
+  "vragen": {
+    "check": {
+      "title": "Maak ik kans op een gehandicaptenparkeerkaart?",
+      "description": "Dezelfde vragen als de keuringsarts stelt, zonder iets op te slaan. Een inschatting: de keuringsarts beslist.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "zelfRijden": {
+            "type": "boolean",
+            "title": "Rijdt u zelf auto?"
+          },
+          "loopt100m": {
+            "enum": [
+              "ja",
+              "nee",
+              "soms"
+            ],
+            "title": "Kunt u met uw gebruikelijke hulpmiddelen meer dan 100 meter lopen?"
+          },
+          "zesMaanden": {
+            "type": "boolean",
+            "title": "Duurt de beperking naar verwachting minstens zes maanden?"
+          },
+          "rolstoel": {
+            "type": "boolean",
+            "title": "Bent u blijvend aangewezen op een rolstoel?"
+          },
+          "deurTotDeur": {
+            "type": "boolean",
+            "title": "Heeft u van deur tot deur hulp nodig van de bestuurder?"
+          },
+          "instelling": {
+            "type": "boolean",
+            "title": "Vraagt u aan voor een instelling die mensen met een beperking vervoert?"
+          }
+        }
+      }
+    }
   }
 }
