@@ -1,0 +1,36 @@
+{
+  "naam": "Termijnen: te laat verzocht, hersteltermijn verstreken, beslistermijn bewaakt, intrekken",
+  "personen": {
+    "kees": { "rol": "inwoner" },
+    "lot": { "rol": "inwoner" },
+    "sanne": { "rol": "medewerker", "team": "belastingen" },
+    "kcc": { "rol": "kcc" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "door": "kees", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:oud",
+      "data": { "aanslag": "A-2026-0900", "dagtekening": "2026-10-01", "bedrag": 20000, "toestemmingToets": true }, "verwacht": "geweigerd", "reden": "3 maanden" },
+    { "door": "kcc", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:3",
+      "data": { "aanslag": "A-2027-0300", "dagtekening": "2027-02-15", "bedrag": 20000, "namens": "https://id.example.nl/kees",
+        "huishouden": { "samenstelling": "alleenstaand", "nettoInkomen": 100000, "woonlasten": 20000, "vermogen": 0 } } },
+    { "stand": "urn:kw:3", "door": "kees", "bevat": { "status": "in-behandeling", "inwoner": "https://id.example.nl/kees" } },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.aanvulling-gevraagd", "subject": "urn:kw:3", "data": { "wat": "Bankafschriften van de laatste drie maanden" } },
+    { "stand": "urn:kw:3", "door": "kcc", "bevat": { "status": "onvolledig", "aanvulling": "~Bankafschriften" } },
+    { "handelingen": "urn:kw:3", "door": "kees", "wel": ["aangevuld", "ingetrokken"] },
+    { "wekkers": "2027-03-16T00:00:00Z" },
+    { "stand": "urn:kw:3", "door": "kees", "bevat": { "status": "buiten-behandeling", "invorderingOpgeschort": false } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "kees", "bevat": [ { "onderwerp": "We behandelen uw verzoek niet" } ] },
+    { "door": "kees", "doe": "nl.vng.kwijtschelding.verzoek.aangevuld", "subject": "urn:kw:3",
+      "data": { "huishouden": { "samenstelling": "alleenstaand", "nettoInkomen": 100000, "woonlasten": 20000, "vermogen": 0 } }, "verwacht": "geweigerd" },
+
+    { "door": "lot", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:4",
+      "data": { "aanslag": "A-2027-0400", "dagtekening": "2027-02-20", "bedrag": 15000,
+        "huishouden": { "samenstelling": "alleenstaande-ouder", "nettoInkomen": 130000, "woonlasten": 30000, "vermogen": 0 } } },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.buiten-behandeling", "subject": "urn:kw:4", "data": { "reden": "x" }, "verwacht": "geweigerd", "reden": "aanvulling" },
+    { "wekkers": "2027-05-27T00:00:00Z" },
+    { "query": { "type": "openevents.bericht", "filter": "zaak = 'urn:kw:4'" }, "door": "sanne", "bevat": [ { "onderwerp": "Beslistermijn kwijtschelding verstreken" } ] },
+    { "door": "lot", "doe": "nl.vng.kwijtschelding.verzoek.ingetrokken", "subject": "urn:kw:4" },
+    { "stand": "urn:kw:4", "door": "lot", "bevat": { "status": "ingetrokken", "invorderingOpgeschort": false } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:kw:4' AND status = 'open'" }, "door": "sanne", "aantal": 0 }
+  ]
+}

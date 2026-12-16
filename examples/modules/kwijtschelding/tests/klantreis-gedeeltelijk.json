@@ -1,0 +1,48 @@
+{
+  "naam": "Klantreis kwijtschelding: oriënteren, aanvragen, invordering staat stil, gedeeltelijke kwijtschelding, rest betalen",
+  "personen": {
+    "jan": { "rol": "inwoner" },
+    "karel": { "rol": "inwoner" },
+    "sanne": { "rol": "medewerker", "team": "belastingen" },
+    "ivo": { "rol": "medewerker", "team": "invordering" },
+    "kcc": { "rol": "kcc" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "vraag": "kwijtschelding/berekening", "door": "jan",
+      "data": { "bedrag": 60000, "huishouden": { "samenstelling": "alleenstaand", "nettoInkomen": 110000, "woonlasten": 10000, "vermogen": 50000 } },
+      "bevat": { "uitkomst": "gedeeltelijk", "kwijtgescholden": 12000, "teBetalen": 48000 } },
+    { "start": "nl.vng.kwijtschelding", "door": "jan", "wel": ["verzoek.ingediend"] },
+
+    { "door": "jan", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:1",
+      "data": { "aanslag": "A-2027-0001", "dagtekening": "2027-02-28", "bedrag": 60000 }, "verwacht": "geweigerd", "reden": "toestemming" },
+    { "door": "jan", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:1",
+      "data": { "aanslag": "A-2027-0001", "dagtekening": "2027-02-28", "bedrag": 60000,
+        "huishouden": { "samenstelling": "alleenstaand", "nettoInkomen": 110000, "woonlasten": 10000, "vermogen": 50000 } } },
+    { "door": "jan", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:2",
+      "data": { "aanslag": "A-2027-0001", "dagtekening": "2027-02-28", "bedrag": 60000, "toestemmingToets": true }, "verwacht": "geweigerd", "reden": "loopt al" },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "jan", "bevat": [ { "onderwerp": "~kwijtschelding ontvangen", "tekst": "~geen aanmaning" } ] },
+
+    { "stand": "urn:kw:1", "door": "kcc", "bevat": { "status": "in-behandeling", "aanslag": "A-2027-0001" }, "zonder": ["huishouden", "inwoner", "bedrag"] },
+    { "stand": "urn:kw:1", "door": "ivo", "bevat": { "invorderingOpgeschort": true, "bedrag": 60000 }, "zonder": ["huishouden"] },
+    { "stand": "urn:kw:1", "door": "karel", "verwacht": "onzichtbaar" },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:kw:1'" }, "door": "sanne", "aantal": 1, "bevat": [ { "team": "belastingen", "status": "open" } ] },
+
+    { "handelingen": "urn:kw:1", "door": "jan", "wel": ["ingetrokken"], "niet": ["besloten", "aanvulling-gevraagd"] },
+    { "handelingen": "urn:kw:1", "door": "sanne", "wel": ["besloten", "aanvulling-gevraagd"] },
+    { "door": "jan", "doe": "nl.vng.kwijtschelding.verzoek.besloten", "subject": "urn:kw:1", "data": { "motivering": "zelf" }, "verwacht": "verboden" },
+    { "door": "ivo", "doe": "nl.vng.kwijtschelding.verzoek.besloten", "subject": "urn:kw:1", "data": { "motivering": "x" }, "verwacht": "verboden" },
+
+    { "nu": "2027-03-10T10:00:00Z" },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.besloten", "subject": "urn:kw:1", "data": { "motivering": "Berekend volgens de regeling." } },
+    { "stand": "urn:kw:1/besluit", "door": "jan", "bevat": { "uitkomst": "gedeeltelijk", "kwijtgescholden": 12000, "teBetalen": 48000, "rechtsmiddel": "administratief beroep" } },
+    { "stand": "urn:kw:1/besluit", "door": "kcc", "bevat": { "uitkomst": "gedeeltelijk" }, "zonder": ["berekening", "kwijtgescholden"] },
+    { "stand": "urn:kw:1", "door": "ivo", "bevat": { "status": "besloten", "invorderingOpgeschort": false } },
+    { "stand": "urn:kw:1/betaling/rest", "door": "jan", "bevat": { "status": "open", "bedrag": 48000 } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "jan", "aantal": 1, "bevat": [ { "titel": "~€ 480,00" } ] },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "jan", "bevat": [ { "onderwerp": "Besluit op uw verzoek om kwijtschelding", "tekst": "~administratief beroep" } ] },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:kw:1' AND status = 'open'" }, "door": "sanne", "aantal": 0 },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.besloten", "subject": "urn:kw:1", "data": { "motivering": "nog eens" }, "verwacht": "geweigerd", "reden": "besloten" },
+    { "handelingen": "urn:kw:1", "door": "jan", "niet": ["ingetrokken"] }
+  ]
+}

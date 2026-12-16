@@ -1,0 +1,68 @@
+{
+  "id": "kwijtschelding",
+  "version": "0.1.0",
+  "title": "Kwijtschelding gemeentelijke belastingen",
+  "description": "Verzoek om kwijtschelding van een aanslag: eerst de geautomatiseerde toets (Inlichtingenbureau), anders beoordelen op betalingscapaciteit en vermogen, aanvullen met hersteltermijn, besluit met administratief beroep. Tijdens de behandeling staat de invordering stil; bij gedeeltelijke kwijtschelding vraagt de module een betaling voor de rest. Normbedragen en termijnen zijn demowaarden. De dienst (blueprint, doelbindingen) staat in diensten/kwijtschelding.",
+  "profile": "nl.vng.kwijtschelding",
+  "reageert": [
+    "nl.vng.kwijtschelding."
+  ],
+  "actor": "urn:openevents:module:kwijtschelding",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "berekening": {
+      "title": "Kom ik in aanmerking?",
+      "description": "Rekent met dezelfde regels als het besluit, zonder iets op te slaan: betalingscapaciteit, kwijtschelding en uitkomst.",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag",
+          "huishouden"
+        ],
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "huishouden": {
+            "type": "object",
+            "title": "Uw huishouden",
+            "required": [
+              "samenstelling",
+              "nettoInkomen",
+              "woonlasten",
+              "vermogen"
+            ],
+            "properties": {
+              "samenstelling": {
+                "enum": [
+                  "alleenstaand",
+                  "alleenstaande-ouder",
+                  "samenwonend"
+                ],
+                "title": "Hoe woont u?"
+              },
+              "nettoInkomen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Netto inkomen per maand (centen), huishouden samen"
+              },
+              "woonlasten": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Huur of hypotheek per maand, na huurtoeslag (centen)"
+              },
+              "vermogen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Spaargeld en bezit dat u kunt missen (centen)"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

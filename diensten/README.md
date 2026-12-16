@@ -1,0 +1,53 @@
+# Diensten: blueprint, handelingen, doelbindingen en code bij elkaar
+
+Een dienst is wat een inwoner van de gemeente afneemt: kwijtschelding aanvragen,
+een geboorte aangeven, een melding doen. Per dienst staat hier in één map hoe de
+klantreis loopt (de service blueprint) en hoe die in OpenEvents is gebouwd. Zo
+blijven vier dingen die nu in verschillende documenten en systemen zitten aan
+elkaar vast:
+
+| Wat | Waar | Vraag die het beantwoordt |
+|---|---|---|
+| **Blueprint** | `diensten/<dienst>/blueprint.json` | Wat doet en ziet de inwoner, wat gebeurt er achter de schermen, per stap? |
+| **Bouwblokken** | [`bouwblokken.json`](bouwblokken.json) | Welk herbruikbaar blok is deze stap (aanvragen, aanvullen, besluiten, betalen)? |
+| **Handelingen en gedrag** | `examples/modules/<module>/` (profiel, `module.js`) | Wie mag welke stap zetten, en wat gebeurt er dan? |
+| **Doelbindingen** | `diensten/<dienst>/doelbindingen.json` | Wie ziet wat, in welke werkstap, en waarom? Formaat uit [ADR-0009](../docs/adr/0009-doelbindingen.md). |
+| **Klantreis als test** | `examples/modules/<module>/tests/*.json` | Werkt de reis van begin tot eind, met termijnen? |
+
+De module staat voorlopig nog bij de andere modules in `examples/modules`, zodat de
+modulehost en de scenariotests haar zonder aanpassing laden. Een stap in de blueprint
+noemt de handelingen en de werkstap; de werkstap wijst naar precies één doelbinding
+(het strikte model uit ADR-0009).
+
+## Controleren
+
+```sh
+node diensten/controle.mjs                      # alle diensten
+node diensten/controle.mjs --tabel kwijtschelding   # blueprint als tabel
+SCENARIO=kwijtschelding cargo test -p openevents-server --test scenarios
+```
+
+De controle geeft een **fout** bij een onbekend bouwblok, een handeling of vraag die
+niet bestaat, een werkstap zonder (of met twee) doelbindingen, of een doelbinding die
+meer velden geeft dan het profiel. Ze geeft een **let op** bij wat het profiel ruimer
+toestaat dan de doelbinding, handelingen zonder stap of zonder test, en stappen die
+nog niet gebouwd zijn.
+
+## Status
+
+- De **bouwblokken** zijn een voorlopige lijst van ons. Zodra we de serviceblokken van
+  VNG (Joeri Diederen) en de procesbouwblokken van Rotterdam hebben, mappen we die
+  hierop of vervangen we de lijst.
+- De **blueprints** zijn eigen aannames, nog niet vergeleken met de service blueprints
+  uit de VNG-trajecten (die zijn niet openbaar).
+- De **doelbindingen** worden nog niet door de engine afgedwongen: het profiel bepaalt
+  nu wat iemand ziet. De controle laat zien waar het profiel ruimer is. Zie
+  [doelbindingenregister](../docs/doelbindingenregister.md).
+- Bijzonder in de doelbindingen hier: ze dekken twee typen (verzoek en besluit) en
+  verwijzen voor het schema naar het profiel (`schemaFrom`) in plaats van het te kopiëren.
+
+## Diensten
+
+| Dienst | Module | Stappen |
+|---|---|---|
+| [Kwijtschelding gemeentelijke belastingen](kwijtschelding/) | `kwijtschelding` | 15, waarvan 1 nog niet gebouwd (administratief beroep) |

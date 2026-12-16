@@ -4,7 +4,7 @@ Een module is een klein, open pakket met de logica van één domein: bezwaar, me
 
 ## Wat er nu werkt (december 2026)
 
-Tien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
+Elf modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
 
 | Module | Profiel | Wat erin zit |
 |---|---|---|
@@ -18,6 +18,7 @@ Tien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van
 | `omgevingsvergunning` | `nl.vng.omgevingsvergunning` | regulier en uitgebreid, aanvulling met opschorting, adviezen, zienswijzen, besluit, buiten behandeling |
 | `wmo` | `nl.vng.wmo` | melding, onderzoek binnen 6 weken, verslag, aanvraag, beschikking binnen 2 weken, zorg in natura of pgb, aanbieder start en stopt, herindicatie |
 | `woo` | `nl.vng.woo` | verzoek, beoordeling per document, zienswijze van derden met opschorting, verdagen, besluit en openbare publicatie |
+| `kwijtschelding` | `nl.vng.kwijtschelding` | verzoek per aanslag, geautomatiseerde toets (Inlichtingenbureau), betalingscapaciteit en vermogen, aanvullen met hersteltermijn, invordering stil tijdens behandeling, restant via betaling; de dienst (blueprint en doelbindingen) staat in [diensten/kwijtschelding](../diensten/kwijtschelding/) |
 
 Een module is een map:
 

@@ -1,0 +1,458 @@
+{
+  "id": "nl.vng.kwijtschelding",
+  "version": "0.1.0",
+  "title": "Kwijtschelding gemeentelijke belastingen",
+  "description": "Verzoek en besluit. Wie wat ziet volgt de doelbindingen in diensten/kwijtschelding/doelbindingen.json: de inwoner het eigen verzoek, het KCC alleen de voortgang, invordering alleen dat de invordering stilstaat, het Inlichtingenbureau alleen wie en welke aanslag.",
+  "types": {
+    "nl.vng.kwijtschelding.verzoek": {
+      "title": "Verzoek om kwijtschelding",
+      "queryable": [
+        "inwoner",
+        "aanslag",
+        "status",
+        "beslisTot",
+        "invorderingOpgeschort",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "aanslag",
+          "bedrag",
+          "status",
+          "ingediend"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string"
+          },
+          "aanslag": {
+            "type": "string",
+            "description": "aanslagnummer"
+          },
+          "dagtekening": {
+            "type": "string",
+            "format": "date"
+          },
+          "bedrag": {
+            "type": "integer",
+            "description": "openstaand bedrag in centen"
+          },
+          "status": {
+            "enum": [
+              "toets",
+              "in-behandeling",
+              "onvolledig",
+              "besloten",
+              "ingetrokken",
+              "buiten-behandeling"
+            ]
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "toestemmingToets": {
+            "type": "boolean"
+          },
+          "toets": {
+            "enum": [
+              "kwijtschelding",
+              "geen-kwijtschelding",
+              "onbekend"
+            ]
+          },
+          "huishouden": {
+            "type": "object",
+            "title": "Uw huishouden",
+            "required": [
+              "samenstelling",
+              "nettoInkomen",
+              "woonlasten",
+              "vermogen"
+            ],
+            "properties": {
+              "samenstelling": {
+                "enum": [
+                  "alleenstaand",
+                  "alleenstaande-ouder",
+                  "samenwonend"
+                ],
+                "title": "Hoe woont u?"
+              },
+              "nettoInkomen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Netto inkomen per maand (centen), huishouden samen"
+              },
+              "woonlasten": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Huur of hypotheek per maand, na huurtoeslag (centen)"
+              },
+              "vermogen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Spaargeld en bezit dat u kunt missen (centen)"
+              }
+            }
+          },
+          "aanvulling": {
+            "type": "string",
+            "description": "wat er nog nodig is"
+          },
+          "herstelTot": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "invorderingOpgeschort": {
+            "type": "boolean"
+          },
+          "besluit": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR actor('team') IN ('belastingen', 'invordering') OR actor('rol') IN ('systeem', 'kcc', 'inlichtingenbureau')",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()",
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "aanslag",
+              "status",
+              "ingediend",
+              "beslisTot",
+              "aanvulling",
+              "herstelTot"
+            ]
+          },
+          {
+            "when": "actor('team') = 'invordering'",
+            "show": [
+              "inwoner",
+              "aanslag",
+              "bedrag",
+              "status",
+              "invorderingOpgeschort"
+            ]
+          },
+          {
+            "when": "actor('rol') = 'inlichtingenbureau'",
+            "show": [
+              "inwoner",
+              "aanslag",
+              "status"
+            ]
+          }
+        ]
+      }
+    },
+    "nl.vng.kwijtschelding.besluit": {
+      "title": "Besluit op kwijtschelding",
+      "queryable": [
+        "zaak",
+        "voor",
+        "uitkomst"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "voor",
+          "uitkomst",
+          "datum"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "uitkomst": {
+            "enum": [
+              "geheel",
+              "gedeeltelijk",
+              "afgewezen"
+            ]
+          },
+          "kwijtgescholden": {
+            "type": "integer"
+          },
+          "teBetalen": {
+            "type": "integer"
+          },
+          "berekening": {
+            "type": "object"
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "grondslag": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "voor = actor() OR actor('team') IN ('belastingen', 'invordering') OR actor('rol') IN ('systeem', 'kcc')",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "zaak",
+              "uitkomst",
+              "datum",
+              "rechtsmiddel"
+            ]
+          },
+          {
+            "when": "actor('team') = 'invordering'",
+            "show": [
+              "zaak",
+              "voor",
+              "uitkomst",
+              "kwijtgescholden",
+              "teBetalen",
+              "datum"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.kwijtschelding.verzoek.ingediend": {
+      "title": "Kwijtschelding aanvragen",
+      "module": "kwijtschelding",
+      "rule": "actor('rol') IN ('inwoner', 'kcc')",
+      "input": {
+        "type": "object",
+        "required": [
+          "aanslag",
+          "bedrag",
+          "dagtekening"
+        ],
+        "properties": {
+          "aanslag": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Aanslagnummer"
+          },
+          "dagtekening": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum op de aanslag"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Openstaand bedrag (centen)"
+          },
+          "toestemmingToets": {
+            "type": "boolean",
+            "title": "Mag de gemeente uw inkomen en vermogen automatisch laten toetsen?"
+          },
+          "huishouden": {
+            "type": "object",
+            "title": "Uw huishouden",
+            "required": [
+              "samenstelling",
+              "nettoInkomen",
+              "woonlasten",
+              "vermogen"
+            ],
+            "properties": {
+              "samenstelling": {
+                "enum": [
+                  "alleenstaand",
+                  "alleenstaande-ouder",
+                  "samenwonend"
+                ],
+                "title": "Hoe woont u?"
+              },
+              "nettoInkomen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Netto inkomen per maand (centen), huishouden samen"
+              },
+              "woonlasten": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Huur of hypotheek per maand, na huurtoeslag (centen)"
+              },
+              "vermogen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Spaargeld en bezit dat u kunt missen (centen)"
+              }
+            }
+          },
+          "namens": {
+            "type": "string",
+            "description": "KCC: voor wie"
+          }
+        }
+      }
+    },
+    "nl.vng.kwijtschelding.verzoek.toets-uitgevoerd": {
+      "title": "Uitkomst geautomatiseerde toets",
+      "module": "kwijtschelding",
+      "rule": "actor('rol') = 'inlichtingenbureau' AND status = 'toets'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst"
+        ],
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "kwijtschelding",
+              "geen-kwijtschelding",
+              "onbekend"
+            ],
+            "title": "Uitkomst"
+          }
+        }
+      }
+    },
+    "nl.vng.kwijtschelding.verzoek.aanvulling-gevraagd": {
+      "title": "Om aanvulling vragen",
+      "module": "kwijtschelding",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Wat is er nog nodig?"
+          }
+        }
+      }
+    },
+    "nl.vng.kwijtschelding.verzoek.aangevuld": {
+      "title": "Gegevens aanvullen",
+      "module": "kwijtschelding",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "huishouden"
+        ],
+        "properties": {
+          "huishouden": {
+            "type": "object",
+            "title": "Uw huishouden",
+            "required": [
+              "samenstelling",
+              "nettoInkomen",
+              "woonlasten",
+              "vermogen"
+            ],
+            "properties": {
+              "samenstelling": {
+                "enum": [
+                  "alleenstaand",
+                  "alleenstaande-ouder",
+                  "samenwonend"
+                ],
+                "title": "Hoe woont u?"
+              },
+              "nettoInkomen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Netto inkomen per maand (centen), huishouden samen"
+              },
+              "woonlasten": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Huur of hypotheek per maand, na huurtoeslag (centen)"
+              },
+              "vermogen": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Spaargeld en bezit dat u kunt missen (centen)"
+              }
+            }
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
+        }
+      }
+    },
+    "nl.vng.kwijtschelding.verzoek.besloten": {
+      "title": "Besluiten",
+      "module": "kwijtschelding",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "properties": {
+          "afwijzen": {
+            "type": "boolean",
+            "title": "Afwijzen ondanks de berekening (bijvoorbeeld bij gevonden vermogen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Motivering"
+          }
+        }
+      }
+    },
+    "nl.vng.kwijtschelding.verzoek.ingetrokken": {
+      "title": "Verzoek intrekken",
+      "module": "kwijtschelding",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.kwijtschelding.verzoek.buiten-behandeling": {
+      "title": "Buiten behandeling stellen",
+      "module": "kwijtschelding",
+      "rule": "actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND actor('team') = 'belastingen')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "reden": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

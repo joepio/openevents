@@ -1,0 +1,39 @@
+{
+  "naam": "Geautomatiseerde toets: positief meteen kwijtschelding; geen antwoord gaat naar het team; vermogen te hoog",
+  "personen": {
+    "petra": { "rol": "inwoner" },
+    "karel": { "rol": "inwoner" },
+    "sanne": { "rol": "medewerker", "team": "belastingen" },
+    "ib": { "rol": "inlichtingenbureau", "id": "urn:inlichtingenbureau" }
+  },
+  "stappen": [
+    { "nu": "2027-03-01T09:00:00Z" },
+    { "door": "petra", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:p",
+      "data": { "aanslag": "A-2027-0100", "dagtekening": "2027-02-28", "bedrag": 45000, "toestemmingToets": true } },
+    { "stand": "urn:kw:p", "door": "petra", "bevat": { "status": "toets" } },
+    { "stand": "urn:kw:p", "door": "ib", "bevat": { "aanslag": "A-2027-0100" }, "zonder": ["bedrag", "beslisTot"] },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.toets-uitgevoerd", "subject": "urn:kw:p", "data": { "uitkomst": "kwijtschelding" }, "verwacht": "verboden" },
+    { "door": "ib", "doe": "nl.vng.kwijtschelding.verzoek.toets-uitgevoerd", "subject": "urn:kw:p", "data": { "uitkomst": "kwijtschelding" } },
+    { "stand": "urn:kw:p/besluit", "door": "petra", "bevat": { "uitkomst": "geheel", "kwijtgescholden": 45000, "teBetalen": 0, "grondslag": "Geautomatiseerde kwijtscheldingstoets" } },
+    { "stand": "urn:kw:p", "door": "petra", "bevat": { "status": "besloten", "toets": "kwijtschelding", "invorderingOpgeschort": false } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:kw:p'" }, "door": "sanne", "aantal": 0 },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "petra", "bevat": [ { "tekst": "~hele bedrag" } ] },
+
+    { "door": "karel", "doe": "nl.vng.kwijtschelding.verzoek.ingediend", "subject": "urn:kw:k",
+      "data": { "aanslag": "A-2027-0200", "dagtekening": "2027-02-28", "bedrag": 30000, "toestemmingToets": true } },
+    { "wekkers": "2027-03-02T12:00:00Z" },
+    { "stand": "urn:kw:k", "door": "karel", "bevat": { "status": "toets" } },
+    { "wekkers": "2027-03-03T09:00:01Z" },
+    { "stand": "urn:kw:k", "door": "karel", "bevat": { "status": "in-behandeling", "toets": "onbekend" } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:kw:k' AND status = 'open'" }, "door": "sanne", "aantal": 1 },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.besloten", "subject": "urn:kw:k", "data": { "motivering": "x" }, "verwacht": "geweigerd", "reden": "aanvulling" },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.aanvulling-gevraagd", "subject": "urn:kw:k", "data": { "wat": "Uw inkomen, woonlasten en vermogen" } },
+    { "query": { "type": "openevents.taak", "mine": true, "filter": "status = 'open'" }, "door": "karel", "aantal": 1, "bevat": [ { "titel": "~aan" } ] },
+    { "door": "karel", "doe": "nl.vng.kwijtschelding.verzoek.aangevuld", "subject": "urn:kw:k",
+      "data": { "huishouden": { "samenstelling": "samenwonend", "nettoInkomen": 140000, "woonlasten": 80000, "vermogen": 900000 } } },
+    { "stand": "urn:kw:k", "door": "karel", "bevat": { "status": "in-behandeling" } },
+    { "door": "sanne", "doe": "nl.vng.kwijtschelding.verzoek.besloten", "subject": "urn:kw:k", "data": { "motivering": "Volgens de berekening." } },
+    { "stand": "urn:kw:k/besluit", "door": "karel", "bevat": { "uitkomst": "afgewezen", "teBetalen": 30000, "motivering": "Volgens de berekening." } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "karel", "bevat": [ { "onderwerp": "Besluit op uw verzoek om kwijtschelding", "tekst": "~geen kwijtschelding" } ] }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "versie": "0.1.0",
+  "status": "Voorlopige lijst van Ontola/OpenEvents. Te vervangen of te mappen zodra we de serviceblokken van VNG (Joeri Diederen) en de procesbouwblokken van Rotterdam hebben.",
+  "bouwblokken": [
+    { "id": "orienteren", "titel": "Oriënteren", "omschrijving": "De inwoner zoekt uit of de dienst past en wat er te verwachten is.", "openevents": "Een vraag van de module (POST /modules/{id}/vragen/{naam}): dezelfde regels als het besluit, zonder iets op te slaan." },
+    { "id": "aanvragen", "titel": "Aanvragen", "omschrijving": "De inwoner (of het KCC namens de inwoner) dient een aanvraag, verzoek of melding in.", "openevents": "Een handeling van de module met een invoerschema; het formulier en de knop komen uit GET /handelingen." },
+    { "id": "ontvangst-bevestigen", "titel": "Ontvangst bevestigen", "omschrijving": "De inwoner hoort dat de aanvraag binnen is, wat er gaat gebeuren en wanneer.", "openevents": "openevents.bericht vanuit reageer()." },
+    { "id": "gegevens-ophalen", "titel": "Gegevens ophalen", "omschrijving": "De gemeente haalt gegevens op bij een basisregistratie of een derde, zodat de inwoner ze niet hoeft aan te leveren.", "openevents": "stand()/query() op basisregistraties, of een handeling van een externe partij met een eigen rol (zoals het Inlichtingenbureau)." },
+    { "id": "aanvullen", "titel": "Aanvullen", "omschrijving": "De gemeente vraagt om ontbrekende gegevens, met een hersteltermijn (Awb 4:5).", "openevents": "Handeling aanvulling-gevraagd, taak voor de inwoner, wekker op de hersteltermijn." },
+    { "id": "status-volgen", "titel": "Status volgen", "omschrijving": "De inwoner ziet hoe de zaak ervoor staat, zelf of via het KCC.", "openevents": "Lezen via OpenEvents (MijnOverheid, KCC) met de doelbinding van die werkstap." },
+    { "id": "termijn-bewaken", "titel": "Termijn bewaken", "omschrijving": "Een wettelijke of afgesproken termijn loopt; bij overschrijding gebeurt er iets.", "openevents": "openevents.wekker en wekker()." },
+    { "id": "overdragen", "titel": "Overdragen aan ander team", "omschrijving": "Een ander team of een andere organisatie moet iets doen of laten (invordering stilzetten, zorgaanbieder laten starten).", "openevents": "Bericht of taak voor een team, of een handeling waarop een andere module reageert." },
+    { "id": "beoordelen", "titel": "Beoordelen", "omschrijving": "Een medewerker beoordeelt de aanvraag aan de hand van regels.", "openevents": "Taak in de werkvoorraad die naar de besluit-handeling wijst; de module rekent." },
+    { "id": "besluiten", "titel": "Besluiten", "omschrijving": "De gemeente neemt een besluit met motivering en rechtsmiddel.", "openevents": "Handeling die een besluit-resource maakt; één module beslist." },
+    { "id": "informeren", "titel": "Informeren", "omschrijving": "De inwoner krijgt de uitkomst, in begrijpelijke taal, met wat er nu kan.", "openevents": "openevents.bericht vanuit reageer()." },
+    { "id": "betalen", "titel": "Betalen", "omschrijving": "De inwoner betaalt leges, een restant of een ander bedrag.", "openevents": "Module betaling: nl.vng.betalingen.betaling.gevraagd en voldaan." },
+    { "id": "intrekken", "titel": "Intrekken of stoppen", "omschrijving": "De inwoner trekt in, of de gemeente stelt buiten behandeling.", "openevents": "Handeling die termijnen en taken opruimt." },
+    { "id": "rechtsmiddel", "titel": "Bezwaar of beroep", "omschrijving": "De inwoner is het niet eens met het besluit.", "openevents": "Module bezwaar (Awb); administratief beroep heeft nog geen module." }
+  ]
+}

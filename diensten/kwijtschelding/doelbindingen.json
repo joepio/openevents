@@ -1,0 +1,75 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.kwijtschelding.verzoek",
+  "schemaFrom": "../../examples/modules/kwijtschelding/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/kwijtschelding/eigen-verzoek",
+      "version": "0.1.0",
+      "title": "Eigen verzoek om kwijtschelding volgen",
+      "description": "De inwoner ziet het eigen verzoek, de opgegeven gegevens en het besluit.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Invorderingswet 1990 art. 26, nog te toetsen" }],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.kwijtschelding.verzoek": { "read": "inwoner = actor()", "fields": "*" },
+        "nl.vng.kwijtschelding.besluit": { "read": "voor = actor()", "fields": "*" }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/kwijtschelding/statusvraag",
+      "version": "0.1.0",
+      "title": "Een statusvraag over kwijtschelding beantwoorden",
+      "description": "Het KCC ziet de voortgang en wat er nog nodig is, niet het inkomen, het vermogen of de berekening.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Fictief, nog te toetsen" }],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.kwijtschelding.verzoek": { "read": "inwoner = actor('contactPersoon')", "fields": ["aanslag", "status", "ingediend", "beslisTot", "aanvulling", "herstelTot"] },
+        "nl.vng.kwijtschelding.besluit": { "read": "voor = actor('contactPersoon')", "fields": ["zaak", "uitkomst", "datum", "rechtsmiddel"] }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/kwijtschelding/beoordelen",
+      "version": "0.1.0",
+      "title": "Verzoek om kwijtschelding beoordelen en besluiten",
+      "description": "Het team belastingen ziet het hele verzoek om te kunnen rekenen en besluiten.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Invorderingswet 1990 art. 26 en Uitvoeringsregeling, nog te toetsen" }],
+      "actor": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "access": {
+        "nl.vng.kwijtschelding.verzoek": { "read": "team = actor('team')", "fields": "*" },
+        "nl.vng.kwijtschelding.besluit": { "read": "true", "fields": "*" }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/kwijtschelding/invordering",
+      "version": "0.1.0",
+      "title": "Invordering stilzetten en hervatten",
+      "description": "Het team invordering weet dat er een verzoek loopt en wat er na het besluit nog te betalen is, zonder de financiële gegevens van het huishouden.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Fictief, nog te toetsen" }],
+      "actor": "actor('team') = 'invordering'",
+      "access": {
+        "nl.vng.kwijtschelding.verzoek": { "read": "true", "fields": ["inwoner", "aanslag", "bedrag", "status", "invorderingOpgeschort"] },
+        "nl.vng.kwijtschelding.besluit": { "read": "true", "fields": ["zaak", "voor", "uitkomst", "kwijtgescholden", "teBetalen", "datum"] }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/kwijtschelding/geautomatiseerde-toets",
+      "version": "0.1.0",
+      "title": "Geautomatiseerde kwijtscheldingstoets uitvoeren",
+      "description": "Het Inlichtingenbureau krijgt alleen wie het is en om welke aanslag het gaat, en alleen zolang de toets openstaat.",
+      "legalBasis": [{ "type": "voorbeeld", "title": "Toestemming van de inwoner in het verzoek, nog te toetsen" }],
+      "actor": "actor('rol') = 'inlichtingenbureau'",
+      "access": {
+        "nl.vng.kwijtschelding.verzoek": { "read": "status = 'toets'", "fields": ["inwoner", "aanslag", "status"] }
+      }
+    }
+  ],
+  "bindings": [
+    { "workflow": "mijn-zaken", "purpose": "https://example.org/doelen/kwijtschelding/eigen-verzoek", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken" },
+    { "workflow": "statuscontact", "purpose": "https://example.org/doelen/kwijtschelding/statusvraag", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact" },
+    { "workflow": "kwijtschelding-beoordelen", "purpose": "https://example.org/doelen/kwijtschelding/beoordelen", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/kwijtschelding" },
+    { "workflow": "invordering", "purpose": "https://example.org/doelen/kwijtschelding/invordering", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/invordering" },
+    { "workflow": "toets", "purpose": "https://example.org/doelen/kwijtschelding/geautomatiseerde-toets", "version": "0.1.0", "processingActivity": "https://example.org/demodam/verwerkingen/kwijtscheldingstoets" }
+  ]
+}
