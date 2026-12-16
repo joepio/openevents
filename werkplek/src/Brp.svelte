@@ -23,7 +23,7 @@
   }
 </script>
 
-<section aria-labelledby="brp-titel" aria-busy={bezig}>
+<section aria-labelledby="brp-titel" aria-busy={bezig} data-vasthouden={antwoord?true:undefined}>
   <h2 id="brp-titel">Gegevens uit de BRP</h2>
   {#if antwoord}
     {#each antwoord.signalen as s (s.code)}<p class="signaal" class:stop={s.blokkeert} role="alert">{s.tekst}</p>{/each}

@@ -515,7 +515,7 @@ async function render(vanzelf) {
   const h = decodeURIComponent(location.hash.slice(1));
   // Een zaak die vanzelf ververst, blijft staan tot de nieuwe stand er is.
   vanzelf = vanzelf === true && h.startsWith("zaak/") && S.me.claims?.rol !== "kcc";
-  if (!vanzelf) window.Werkplek?.clear();
+  if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
   for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
@@ -581,9 +581,10 @@ async function live() {
 }
 let ververs;
 // Iemand is iets aan het invullen of kiezen. Een formulier telt vanaf de eerste wijziging,
-// ook als dat een keuzelijst is; een brief die wordt gemaakt of gelezen ook.
+// ook als dat een keuzelijst is. Ook een brief die wordt gemaakt of gelezen, een foutmelding
+// en een antwoord van de BRP blijven staan: opnieuw ophalen is weer een raadpleging.
 document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
-const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe");
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
 const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
   // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).

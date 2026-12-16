@@ -2,7 +2,7 @@
 // What cannot wait for a clock (a missed deadline, the dwangsom) is in tests/modules.rs.
 import {dag,expect,pdfTekst,test,voluit} from './hulp.mjs';
 
-const AANHEF='Geachte heer Jansen,';
+const AANHEF='Geachte heer Jansen,', GROET='Met vriendelijke groet,';
 
 // ---------- what Jan and Bram do, in their words ----------
 
@@ -39,11 +39,10 @@ async function maakSjabloon(bram,soort,titel,bewerk){
   await expect(bram.page.getByText('Opgeslagen.',{exact:false})).toBeVisible();
   await bram.page.goto(zaak);
 }
-/** Adds a paragraph at the end of the text in the editor. */
-async function typEronder(bram,tekstvak,tekst){
-  await tekstvak.locator('p').last().click();
-  await bram.page.keyboard.press('ControlOrMeta+End');
-  await bram.page.keyboard.press('Enter');
+/** Adds a paragraph above the line with this text, where a letter would have it. */
+async function typBoven(bram,tekstvak,regel,tekst){
+  await tekstvak.getByText(regel).click();
+  for(const toets of ['Home','Enter','ArrowUp']) await bram.page.keyboard.press(toets);
   await bram.page.keyboard.type(tekst);
 }
 /** Concept, read the PDF, approve, add to the case. */
@@ -53,7 +52,7 @@ async function maakDefinitief(bram,titel,{sjabloon,aanpassing}={}){
   await bram.knop('Concept maken',b).click();
   await expect(b.getByRole('status')).toContainText('Versie 1 · Concept');
   if(aanpassing){
-    await typEronder(bram,b.locator('.ProseMirror'),aanpassing);
+    await typBoven(bram,b.locator('.ProseMirror'),GROET,aanpassing);
     await bram.knop('Opslaan en PDF bekijken',b).click();
     await expect(b.getByRole('status')).toContainText('Versie 2 · Concept');
   } else await bram.knop('PDF bekijken',b).click();
@@ -114,7 +113,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     await expect(brief(bram,'Beslissing op bezwaar')).toHaveCount(0);
   });
   await test.step('Bram maakt een sjabloon voor de uitnodiging',async()=>{
-    await maakSjabloon(bram,'uitnodiging','Uitnodiging bezwaar',t=>typEronder(bram,t,'Neem een geldig identiteitsbewijs mee.'));
+    await maakSjabloon(bram,'uitnodiging','Uitnodiging bezwaar',t=>typBoven(bram,t,GROET,'Neem een geldig identiteitsbewijs mee.'));
   });
   await test.step('Bram haalt de ontvanger uit de BRP en verstuurt de uitnodiging',async()=>{
     await bram.knop('Ophalen uit de BRP').click();
@@ -157,7 +156,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
   await test.step('Bram maakt de beslisbrief met een eigen sjabloon',async()=>{
     await expect(brief(bram,'Beslissing op bezwaar')).toContainText('nog geen sjabloon voor deze brief');
     await maakSjabloon(bram,'beslissing','Beslissing deels gegrond',async t=>{
-      await typEronder(bram,t,'Oordeel per grond: ');
+      await typBoven(bram,t,'Bent u het niet eens met deze beslissing?','Oordeel per grond: ');
       await bram.page.getByLabel('Veld invoegen').selectOption({label:'Oordeel per grond'});
       await bram.page.keyboard.press('Enter');
       await bram.page.keyboard.type('Nieuw besluit: ');
@@ -175,6 +174,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     for(const stuk of ['J. Jansen',AANHEF,'Uw bezwaar is deels gegrond.',voluit(dag(0)),'De kleur past in het straatbeeld.',
       'Hoogte van de dakkapel: ongegrond','Kleur van de dakkapel: gegrond','U mag de dakkapel bouwen in antraciet','binnen zes weken een beroepschrift'])
       expect(tekst).toContain(stuk);
+    expect(tekst.indexOf('Nieuw besluit:'),'het besluit staat boven de ondertekening').toBeLessThan(tekst.indexOf(GROET));
     // The invitation is still the one that was sent.
     expect((await leesBrief(jan,'Uitnodiging hoorzitting')).bytes.equals(verzonden)).toBe(true);
     expect(dienst.verzonden.map(v=>v.brief)).toEqual(['uitnodiging','beslissing-1']);
