@@ -41,7 +41,7 @@
     {/if}
   </section>
   {#if uitnodiging}
-    <Brief {subject} {request} kanBewerken={z.horen?.status==='gepland'}/>
+    <Brief {z} {me} {subject} {request} kanBewerken={z.horen?.status==='gepland'}/>
   {/if}
 {/if}
 <style>

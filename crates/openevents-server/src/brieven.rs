@@ -6,7 +6,7 @@ use axum::{
     extract::{DefaultBodyLimit, Path, Query, State},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
     Json, Router,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
@@ -14,7 +14,7 @@ use chrono::Utc;
 use ring::digest::{digest, SHA256};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{env, path::PathBuf, time::Duration};
+use std::{env, path::PathBuf, sync::LazyLock, time::Duration};
 use tokio::{fs, sync::Mutex};
 
 const DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -31,6 +31,169 @@ pub fn routes() -> Router<AppState> {
             get(show).post(change).layer(DefaultBodyLimit::max(LIMIT)),
         )
         .route("/werkplek/brieven/{subject}/{version}/{format}", get(file))
+        .route("/werkplek/velden", get(velden))
+        .route(
+            "/werkplek/sjablonen/voorbeeld",
+            post(voorbeeld).layer(DefaultBodyLimit::max(LIMIT)),
+        )
+}
+
+/// What a template can fill in: name, label, kind, path in the case and an example value.
+/// The server resolves the values; the renderer only receives the fields a letter uses.
+const VELDEN: [(&str, &str, &str, &str, &str); 7] = [
+    ("besluit", "Besluitnummer", "tekst", "/besluit", "VG-2026-1"),
+    (
+        "gronden",
+        "Gronden van het bezwaar",
+        "tekst",
+        "/gronden",
+        "De dakkapel past bij de woningen aan het Demoplein.",
+    ),
+    (
+        "beslistermijn",
+        "Uiterste beslisdatum",
+        "datum",
+        "/termijnEinde",
+        "2027-03-10T23:59:59Z",
+    ),
+    (
+        "hoorzitting.datum",
+        "Datum en tijd hoorzitting",
+        "datumtijd",
+        "/horen/datum",
+        "2027-01-15T09:00:00Z",
+    ),
+    (
+        "hoorzitting.locatie",
+        "Locatie hoorzitting",
+        "tekst",
+        "/horen/locatie",
+        "Raadzaal, Demoplein 1",
+    ),
+    ("vandaag", "Datum van vandaag", "vandaag", "", ""),
+    ("gemeente", "Naam van de gemeente", "tekst", "", ""),
+];
+/// House styles as data: the editor draws them in CSS, the renderer in PDF and DOCX.
+/// All municipalities are fictional. The first one is the plain letter.
+static HUISSTIJLEN: LazyLock<Vec<Value>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("huisstijlen.json")).expect("huisstijlen.json")
+});
+fn huisstijl(id: Option<&str>) -> Result<&'static Value> {
+    let Some(id) = id else {
+        return Ok(&HUISSTIJLEN[0]);
+    };
+    HUISSTIJLEN.iter().find(|h| h["id"] == id).ok_or_else(|| {
+        error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Deze huisstijl bestaat niet.",
+        )
+    })
+}
+
+pub fn renderer() -> bool {
+    env::var("OE_BRIEF_RENDERER").is_ok()
+}
+
+fn gebruikte_velden(node: &Value, uit: &mut Vec<String>) {
+    if node["type"] == "veld" {
+        uit.push(node["attrs"]["naam"].as_str().unwrap_or_default().into());
+    }
+    for kind in node["content"].as_array().into_iter().flatten() {
+        gebruikte_velden(kind, uit);
+    }
+}
+/// Values for the fields in this text: from the case, or example values without one.
+/// A field without a value is an error that names it, never an empty spot in a letter.
+fn waarden(inhoud: &Value, zaak: Option<&Value>, stijl: &Value) -> Result<Value> {
+    let mut namen = vec![];
+    gebruikte_velden(inhoud, &mut namen);
+    let mut uit = serde_json::Map::new();
+    for naam in namen {
+        let Some((_, label, soort, pad, vb)) = VELDEN.iter().find(|v| v.0 == naam) else {
+            return Err(error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "De tekst bevat een invulveld dat niet bestaat.",
+            ));
+        };
+        let waarde = match zaak {
+            _ if naam == "vandaag" => Some(Utc::now().to_rfc3339()),
+            _ if naam == "gemeente" => stijl["gemeente"].as_str().map(String::from),
+            Some(z) => z.pointer(pad).and_then(Value::as_str).map(String::from),
+            None => Some((*vb).into()),
+        };
+        let Some(waarde) = waarde.filter(|w| !w.trim().is_empty()) else {
+            return Err(error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                &format!("Het veld \u{201c}{label}\u{201d} is nog leeg in deze zaak."),
+            ));
+        };
+        uit.insert(naam, json!({"soort":soort,"waarde":waarde}));
+    }
+    Ok(Value::Object(uit))
+}
+fn lees_inhoud(body: &[u8]) -> Result<Value> {
+    serde_json::from_slice::<Value>(body)
+        .ok()
+        .filter(|v| v["type"] == "doc" && v["content"].is_array())
+        .ok_or_else(|| {
+            error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "De brieftekst is ongeldig.",
+            )
+        })
+}
+async fn velden(State(s): State<AppState>, h: HeaderMap) -> Result<Json<Value>> {
+    medewerker(&s, &h).await?;
+    let lijst: Vec<Value> = VELDEN
+        .iter()
+        .map(|(naam, label, soort, pad, voorbeeld)| {
+            json!({"naam":naam,"label":label,"soort":soort,"pad":pad,"voorbeeld":voorbeeld})
+        })
+        .collect();
+    Ok(Json(
+        json!({ "soort": "nl.vng.bezwaar.bezwaar", "team": "bezwaar", "velden": lijst, "huisstijlen": &*HUISSTIJLEN }),
+    ))
+}
+async fn medewerker(s: &AppState, h: &HeaderMap) -> Result<()> {
+    let who = writer(s, h).await?;
+    if who.claims["rol"] != "medewerker" {
+        return Err(StatusCode::FORBIDDEN.into_response());
+    }
+    Ok(())
+}
+#[derive(Deserialize)]
+struct Formaat {
+    formaat: String,
+    huisstijl: Option<String>,
+}
+/// Export a template with example values. Stores nothing and reads no case.
+async fn voorbeeld(
+    State(s): State<AppState>,
+    h: HeaderMap,
+    Query(q): Query<Formaat>,
+    body: Bytes,
+) -> Result<Response> {
+    medewerker(&s, &h).await?;
+    let inhoud = lees_inhoud(&body)?;
+    let stijl = huisstijl(q.huisstijl.as_deref())?;
+    let waarden = waarden(&inhoud, None, stijl)?;
+    let brief = render(json!({"inhoud":inhoud,"waarden":waarden,"huisstijl":stijl})).await?;
+    match q.formaat.as_str() {
+        "pdf" => Ok(bijlage("application/pdf", brief.pdf)),
+        "docx" => Ok(bijlage(DOCX, brief.docx)),
+        _ => Err(StatusCode::NOT_FOUND.into_response()),
+    }
+}
+fn bijlage(mime: &'static str, bytes: Vec<u8>) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::CACHE_CONTROL, "private, no-store"),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        ],
+        bytes,
+    )
+        .into_response()
 }
 async fn bundle() -> Response {
     // Bare cargo builds retain the original generic client; Docker supplies the Vite bundle.
@@ -151,12 +314,25 @@ struct Versie {
     sha256: String,
     gemaakt: String,
     zaakstand: String,
+    /// The template this letter started from, with the exact revision that was used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sjabloon: Option<Sjabloon>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    huisstijl: Option<String>,
+}
+#[derive(Clone, Serialize, Deserialize)]
+struct Sjabloon {
+    id: String,
+    titel: String,
+    revisie: String,
 }
 #[derive(Deserialize)]
 struct Stap {
     actie: String,
     versie: usize,
     hash: String,
+    sjabloon: Option<String>,
+    huisstijl: Option<String>,
 }
 
 async fn access(s: &AppState, h: &HeaderMap, id: &str) -> Result<(String, Value)> {
@@ -215,6 +391,21 @@ async fn file(
         .iter()
         .find(|v| v.nummer == n)
         .ok_or_else(conflict)?;
+    if ext == "json" {
+        // The editable text. Versions from before the editor only have a DOCX.
+        let d = dir(&id);
+        return match fs::read(d.join(format!("{n}.json"))).await {
+            Ok(b) => Ok(bijlage("application/json", b)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                let docx = fs::read(d.join(format!("{n}.docx")))
+                    .await
+                    .map_err(storage)?;
+                let brief = render(json!({"docx":B64.encode(docx)})).await?;
+                Ok(Json(brief.inhoud).into_response())
+            }
+            Err(e) => Err(storage(e)),
+        };
+    }
     let mime = match ext.as_str() {
         "docx" => DOCX,
         "pdf" => "application/pdf",
@@ -226,15 +417,7 @@ async fn file(
     if ext == "pdf" && hash(&bytes) != v.sha256 {
         return Err(conflict());
     }
-    Ok((
-        [
-            (header::CONTENT_TYPE, mime),
-            (header::CACHE_CONTROL, "private, no-store"),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
-        ],
-        bytes,
-    )
-        .into_response())
+    Ok(bijlage(mime, bytes))
 }
 fn client() -> Result<reqwest::Client> {
     reqwest::Client::builder()
@@ -243,12 +426,13 @@ fn client() -> Result<reqwest::Client> {
         .build()
         .map_err(remote)
 }
-async fn render(z: &Value, body: Bytes) -> Result<(Vec<u8>, Vec<u8>)> {
-    let input = if body.is_empty() {
-        json!({"besluit":z["besluit"],"datum":z["horen"]["datum"],"locatie":z["horen"]["locatie"]})
-    } else {
-        json!({"docx":B64.encode(body)})
-    };
+struct Brief {
+    docx: Vec<u8>,
+    pdf: Vec<u8>,
+    inhoud: Value,
+}
+/// One text in, DOCX and PDF out: from the editor, an uploaded DOCX or the default letter.
+async fn render(input: Value) -> Result<Brief> {
     let resp = client()?
         .post(setting("OE_BRIEF_RENDERER")?)
         .json(&input)
@@ -258,13 +442,13 @@ async fn render(z: &Value, body: Bytes) -> Result<(Vec<u8>, Vec<u8>)> {
     if !resp.status().is_success() {
         return Err(error(
             StatusCode::UNPROCESSABLE_ENTITY,
-            "Gebruik een eenvoudig DOCX-bestand met alleen tekst en alinea’s.",
+            "Deze tekst kan niet worden omgezet. Gebruik alleen koppen, alinea’s, lijsten, vet, cursief en onderstreept, en geen emoji.",
         ));
     }
-    if resp.content_length().unwrap_or(u64::MAX) > 4 * LIMIT as u64 {
+    if resp.content_length().unwrap_or(u64::MAX) > 5 * LIMIT as u64 {
         return Err(conflict());
     }
-    let pair: Value = resp.json().await.map_err(remote)?;
+    let mut pair: Value = resp.json().await.map_err(remote)?;
     let decode = |field: &str| {
         B64.decode(pair[field].as_str().unwrap_or_default())
             .map_err(remote)
@@ -275,10 +459,15 @@ async fn render(z: &Value, body: Bytes) -> Result<(Vec<u8>, Vec<u8>)> {
         || !pdf.starts_with(b"%PDF-")
         || docx.len() > LIMIT
         || pdf.len() > LIMIT
+        || pair["inhoud"]["type"] != "doc"
     {
         return Err(conflict());
     }
-    Ok((docx, pdf))
+    Ok(Brief {
+        docx,
+        pdf,
+        inhoud: pair["inhoud"].take(),
+    })
 }
 
 async fn kopie_naar_documenten(endpoint: &str, who: &str, pdf: &[u8]) -> Result<String> {
@@ -328,7 +517,8 @@ async fn change(
         .to_string();
     let n = stand.versies.len();
     if stand.bezig
-        || (stand.verzending.is_some() && q.actie != "upload" && q.actie != "akkoord")
+        || (stand.verzending.is_some()
+            && !["upload", "bewerk", "akkoord"].contains(&q.actie.as_str()))
         || q.versie != n
         || q.hash
             != stand
@@ -340,12 +530,50 @@ async fn change(
         return Err(conflict());
     }
     match q.actie.as_str() {
-        "maak" | "upload"
+        "maak" | "upload" | "bewerk"
             if (stand.gekoppeld(n).is_none() || stand.verzending.is_some())
                 && ((q.actie == "maak" && n == 0 && body.is_empty())
-                    || (q.actie == "upload" && n > 0 && !body.is_empty())) =>
+                    || (q.actie != "maak" && n > 0 && !body.is_empty())) =>
         {
-            let (docx, pdf) = render(&z, body).await?;
+            let mut sjabloon = stand.versies.last().and_then(|v| v.sjabloon.clone());
+            let stijl_id = q
+                .huisstijl
+                .clone()
+                .or_else(|| stand.versies.last().and_then(|v| v.huisstijl.clone()));
+            let stijl = huisstijl(stijl_id.as_deref())?;
+            let mut input = match (q.actie.as_str(), &q.sjabloon) {
+                ("upload", _) => json!({"docx":B64.encode(body)}),
+                ("bewerk", _) => {
+                    let inhoud = lees_inhoud(&body)?;
+                    json!({"waarden":waarden(&inhoud, Some(&z), stijl)?,"inhoud":inhoud})
+                }
+                (_, Some(bron)) => {
+                    // Read with the rights of this caseworker; the client only names it.
+                    let lezer = writer(&s, &headers).await?;
+                    let t = s
+                        .register
+                        .get_subject(&lezer, bron)
+                        .map_err(error_response)?;
+                    if t["_meta"]["type"] != "openevents.sjabloon"
+                        || t["soort"] != z["_meta"]["type"]
+                        || t["team"] != z["team"]
+                    {
+                        return Err(conflict());
+                    }
+                    let tekst = |v: &Value| v.as_str().unwrap_or_default().to_string();
+                    sjabloon = Some(Sjabloon {
+                        id: bron.clone(),
+                        titel: tekst(&t["titel"]),
+                        revisie: tekst(&t["_meta"]["head"]),
+                    });
+                    json!({"waarden":waarden(&t["inhoud"], Some(&z), stijl)?,"inhoud":t["inhoud"]})
+                }
+                _ => {
+                    json!({"besluit":z["besluit"],"datum":z["horen"]["datum"],"locatie":z["horen"]["locatie"]})
+                }
+            };
+            input["huisstijl"] = stijl.clone();
+            let Brief { docx, pdf, inhoud } = render(input).await?;
             let d = dir(&id);
             fs::create_dir_all(&d).await.map_err(storage)?;
             let nummer = n + 1;
@@ -355,11 +583,16 @@ async fn change(
             fs::write(d.join(format!("{nummer}.pdf")), &pdf)
                 .await
                 .map_err(storage)?;
+            fs::write(d.join(format!("{nummer}.json")), inhoud.to_string())
+                .await
+                .map_err(storage)?;
             stand.versies.push(Versie {
                 nummer,
                 sha256: hash(&pdf),
                 gemaakt: Utc::now().to_rfc3339(),
                 zaakstand: head,
+                sjabloon,
+                huisstijl: stijl_id,
             });
             stand.akkoord = None;
         }
@@ -448,7 +681,7 @@ async fn change(
     }
     let event = match q.actie.as_str() {
         "maak" => "openevents.brief.aangemaakt",
-        "upload" => "openevents.brief.gewijzigd",
+        "upload" | "bewerk" => "openevents.brief.gewijzigd",
         "akkoord" => "openevents.brief.goedgekeurd",
         "registreer" => "openevents.brief.gekoppeld",
         "simuleer" => "openevents.brief.verzonden",
@@ -460,4 +693,42 @@ async fn change(
     }));
     save(&id, &stand).await?;
     Ok(Json(stand))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tekst(naam: &str) -> Value {
+        json!({"type":"doc","content":[{"type":"paragraph","content":[{"type":"veld","attrs":{"naam":naam}}]}]})
+    }
+    #[test]
+    fn velden_komen_uit_de_zaak_en_nooit_leeg() {
+        let zaak = json!({"besluit":"VG-1","gronden":"geheim","horen":{"locatie":" "}});
+        let w = waarden(&tekst("besluit"), Some(&zaak), &HUISSTIJLEN[0]).unwrap();
+        // Only what the letter uses goes to the renderer.
+        assert_eq!(w, json!({"besluit":{"soort":"tekst","waarde":"VG-1"}}));
+        for naam in ["hoorzitting.datum", "hoorzitting.locatie", "bsn"] {
+            let fout = waarden(&tekst(naam), Some(&zaak), &HUISSTIJLEN[0]).unwrap_err();
+            assert_eq!(fout.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        }
+    }
+    #[test]
+    fn elk_veld_heeft_een_voorbeeld() {
+        for (naam, ..) in VELDEN {
+            assert!(
+                waarden(&tekst(naam), None, &HUISSTIJLEN[0]).is_ok(),
+                "{naam}"
+            );
+        }
+        assert!(huisstijl(Some("bestaat-niet")).is_err());
+        let w = waarden(
+            &tekst("gemeente"),
+            None,
+            huisstijl(Some("waterdam")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(w["gemeente"]["waarde"], "Gemeente Waterdam");
+        assert!(lees_inhoud(b"{\"type\":\"doc\"}").is_err());
+    }
 }

@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -330,6 +330,69 @@
         "write": "false",
         "mine": "invuller = actor()"
       }
+    },
+    "openevents.sjabloon": {
+      "title": "Briefsjabloon",
+      "description": "Een brief met invulvelden, beheerd door het team dat hem gebruikt. Elke wijziging is een event, dus de geschiedenis blijft bewaard.",
+      "queryable": [
+        "soort",
+        "team",
+        "titel"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "titel",
+          "soort",
+          "inhoud",
+          "team"
+        ],
+        "properties": {
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "title": "Titel"
+          },
+          "soort": {
+            "type": "string",
+            "title": "Zaaktype",
+            "description": "Het type zaak waarvoor deze brief is, bijvoorbeeld nl.vng.bezwaar.bezwaar."
+          },
+          "inhoud": {
+            "type": "object",
+            "title": "Inhoud",
+            "description": "De tekst als documentboom (TipTap/ProseMirror-JSON), met invulvelden als {type: veld, attrs: {naam}}.",
+            "required": [
+              "type",
+              "content"
+            ],
+            "properties": {
+              "type": {
+                "const": "doc"
+              },
+              "content": {
+                "type": "array"
+              }
+            }
+          },
+          "team": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gewijzigdDoor": {
+            "type": "string"
+          },
+          "gewijzigdOp": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('rol') IN ('medewerker', 'systeem')",
+        "create": "false",
+        "write": "false"
+      }
     }
   },
   "actions": {
@@ -511,6 +574,46 @@
           "type": "openevents.inzending",
           "op": "update",
           "rule": "false"
+        }
+      ]
+    },
+    "openevents.sjabloon.aangemaakt": {
+      "title": "Sjabloon maken",
+      "description": "Een nieuw briefsjabloon voor het eigen team.",
+      "commits": [
+        {
+          "type": "openevents.sjabloon",
+          "op": "create",
+          "fields": [
+            "titel",
+            "soort",
+            "inhoud",
+            "team"
+          ],
+          "set": {
+            "gewijzigdDoor": "$actor",
+            "gewijzigdOp": "$time"
+          },
+          "rule": "actor('rol') = 'medewerker' AND team = actor('team')"
+        }
+      ]
+    },
+    "openevents.sjabloon.gewijzigd": {
+      "title": "Sjabloon bijwerken",
+      "description": "Titel of tekst aanpassen. Brieven die al gemaakt zijn, veranderen niet mee.",
+      "commits": [
+        {
+          "type": "openevents.sjabloon",
+          "op": "update",
+          "fields": [
+            "titel",
+            "inhoud"
+          ],
+          "set": {
+            "gewijzigdDoor": "$actor",
+            "gewijzigdOp": "$time"
+          },
+          "rule": "actor('rol') = 'medewerker' AND team = actor('team')"
         }
       ]
     }

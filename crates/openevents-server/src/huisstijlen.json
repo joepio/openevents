@@ -1,0 +1,27 @@
+[
+  {"id": "basis", "titel": "Zonder huisstijl", "gemeente": "Demogemeente", "hoofd": "#154273", "accent": "#01689b", "lettertype": "sans", "kop": "geen", "contact": "", "logo": []},
+  {"id": "waterdam", "titel": "Waterdam", "gemeente": "Gemeente Waterdam", "hoofd": "#00598c", "accent": "#0093a8", "lettertype": "sans", "kop": "balk",
+    "contact": "Postbus 100, 1000 XX Waterdam  |  www.waterdam.example",
+    "logo": [
+      {"vorm": "cirkel", "kleur": "wit", "x": 24, "y": 24, "r": 23},
+      {"vorm": "vlak", "kleur": "hoofd", "punten": [[6,20],[12,15],[18,20],[24,15],[30,20],[36,15],[42,20],[42,25],[36,20],[30,25],[24,20],[18,25],[12,20],[6,25]]},
+      {"vorm": "vlak", "kleur": "accent", "punten": [[6,31],[12,26],[18,31],[24,26],[30,31],[36,26],[42,31],[41,35],[36,31],[30,36],[24,31],[18,36],[12,31],[7,35]]}]},
+  {"id": "heuvelrade", "titel": "Heuvelrade", "gemeente": "Gemeente Heuvelrade", "hoofd": "#2f5d3a", "accent": "#8a6d1b", "lettertype": "serif", "kop": "links",
+    "contact": "Markt 1, 9999 XX Heuvelrade  |  www.heuvelrade.example",
+    "logo": [
+      {"vorm": "cirkel", "kleur": "accent", "x": 37, "y": 11, "r": 6},
+      {"vorm": "vlak", "kleur": "accent", "punten": [[18,44],[33,21],[47,44]]},
+      {"vorm": "vlak", "kleur": "hoofd", "punten": [[1,44],[18,12],[35,44]]}]},
+  {"id": "oud-vestingen", "titel": "Oud-Vestingen", "gemeente": "Gemeente Oud-Vestingen", "hoofd": "#8b1a2b", "accent": "#3a3a3a", "lettertype": "serif", "kop": "midden",
+    "contact": "Stadhuisplein 2, 8888 XX Oud-Vestingen  |  www.oud-vestingen.example",
+    "logo": [
+      {"vorm": "vlak", "kleur": "hoofd", "punten": [[5,2],[43,2],[43,27],[24,47],[5,27]]},
+      {"vorm": "vlak", "kleur": "wit", "punten": [[12,29],[12,11],[17,11],[17,16],[21.5,16],[21.5,11],[26.5,11],[26.5,16],[31,16],[31,11],[36,11],[36,29]]},
+      {"vorm": "vlak", "kleur": "hoofd", "punten": [[21,29],[21,23],[24,20],[27,23],[27,29]]}]},
+  {"id": "lichtmeer", "titel": "Lichtmeer", "gemeente": "Gemeente Lichtmeer", "hoofd": "#4b2a7b", "accent": "#c2410c", "lettertype": "smal", "kop": "rechts",
+    "contact": "Havenlaan 50, 7777 XX Lichtmeer  |  www.lichtmeer.example",
+    "logo": [
+      {"vorm": "cirkel", "kleur": "accent", "x": 24, "y": 22, "r": 14},
+      {"vorm": "vlak", "kleur": "hoofd", "punten": [[2,26],[46,26],[40,34],[8,34]]},
+      {"vorm": "vlak", "kleur": "hoofd", "punten": [[11,37],[37,37],[32,43],[16,43]]}]}
+]
