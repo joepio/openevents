@@ -6,6 +6,7 @@
 pub mod auth;
 pub mod backup;
 pub mod bijlagen;
+mod brieven;
 pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
@@ -83,6 +84,7 @@ pub fn router(state: AppState) -> Router {
         .route("/formulieren", get(formulieren_ui))
         .route("/formulieren/", get(formulieren_ui))
         .route("/werkplek", get(werkplek))
+        .merge(brieven::routes())
         .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
         .route("/ui/", get(ui))
@@ -849,6 +851,6 @@ async fn ui_config(State(state): State<AppState>) -> Json<Value> {
         _ => Value::Null,
     };
     Json(
-        json!({ "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
+        json!({ "briefproef": brieven::fixture(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
     )
 }
