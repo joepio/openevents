@@ -1,0 +1,10 @@
+{
+  "nl.vng.gpk.aanvraag": {
+    "inwoner": "https://id.example.nl/anna", "soort": "bestuurder", "toelichting": "Ik word binnenkort geopereerd aan mijn knie",
+    "status": "beoordelen", "ingediend": "2027-04-01T09:00:00Z", "beslisTot": "2027-05-27T23:59:59.000Z",
+    "keuringsarts": "keuringsbureau-oost", "keuring": "urn:gpk:1/keuring", "team": "gpk"
+  },
+  "nl.vng.gpk.keuringsuitslag": {
+    "zaak": "urn:gpk:1", "inwoner": "https://id.example.nl/anna", "uitslag": "voldoet", "geldigTot": "2032-04-01", "herkeuring": false, "arts": "keuringsbureau-oost"
+  }
+}

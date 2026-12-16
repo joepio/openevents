@@ -1,0 +1,272 @@
+{
+  "dienst": "gpk",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 16 december 2026. Niet juridisch beoordeeld. Lokaal beleid verschilt per gemeente; de module gebruikt demowaarden.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "statuscontact": "kcc",
+    "gpk-behandelen": "behandelaar",
+    "keuring": "keuringsarts",
+    "handhaving": "boa"
+  },
+  "bronnen": [
+    {
+      "id": "babw-49",
+      "titel": "Besluit administratieve bepalingen inzake het wegverkeer (BABW), art. 49: wie een gehandicaptenparkeerkaart kan krijgen",
+      "soort": "amvb",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&artikel=49",
+      "gecontroleerd": "2026-12-16",
+      "opmerking": "Lid 2 gewijzigd bij Stb. 2020, 265 (Wlz-zorgaanbieders)."
+    },
+    {
+      "id": "babw-51",
+      "titel": "BABW art. 51: geldigheid in beginsel vijf jaar, korter op medisch advies",
+      "soort": "amvb",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&artikel=51",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "babw-53-54",
+      "titel": "BABW art. 53 en 54: vervallen en inleveren van de kaart",
+      "soort": "amvb",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004825&artikel=53",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "regeling-gpk-1",
+      "titel": "Regeling gehandicaptenparkeerkaart, art. 1 lid 1: criteria (niet meer dan 100 meter lopen, rolstoel, passagier van deur tot deur)",
+      "soort": "regeling",
+      "url": null,
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "BWB-id nog niet opgezocht; inhoud overgenomen uit gemeentelijke beleidsregels."
+    },
+    {
+      "id": "beleid-voorbeeld",
+      "titel": "Voorbeeld van gemeentelijke beleidsregels GPK (Son en Breugel, 2026)",
+      "soort": "lokaal-beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR757789/1",
+      "gecontroleerd": "2026-12-16",
+      "opmerking": "Alleen als voorbeeld van wat een gemeente regelt: keuring, uitzonderingen, vervanging, leges, beslistermijn."
+    },
+    {
+      "id": "awb-4-5",
+      "titel": "Awb art. 4:5: aanvraag aanvullen binnen een termijn, anders buiten behandeling",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:5",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "awb-4-13",
+      "titel": "Awb art. 4:13: beslissen binnen de wettelijke of een redelijke termijn, uiterlijk acht weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:13",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "avg-5-9",
+      "titel": "AVG art. 5 lid 1 onder c (minimale gegevensverwerking) en art. 9 (bijzondere persoonsgegevens)",
+      "soort": "eu-verordening",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "gecontroleerd": "2026-12-16"
+    }
+  ],
+  "regels": [
+    {
+      "id": "GPK-CRITERIA",
+      "tekst": "Een bestuurderskaart krijgt wie langdurig (minstens zes maanden) niet meer dan 100 meter aan één stuk kan lopen met de gebruikelijke hulpmiddelen, of permanent in een rolstoel zit. Een passagierskaart vraagt daarnaast dat de inwoner van deur tot deur afhankelijk is van de bestuurder.",
+      "soort": "wet",
+      "bronnen": [
+        "regeling-gpk-1",
+        "babw-49"
+      ],
+      "stappen": [
+        "info",
+        "keuring",
+        "voorstel"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.ingediend",
+        "nl.vng.gpk.aanvraag.gekeurd"
+      ],
+      "uitleg": {
+        "inwoner": "U kunt een kaart krijgen als u door een beperking niet verder dan 100 meter kunt lopen, ook niet met een stok of rollator. Rijdt u zelf? Dan is het een bestuurderskaart. Rijdt u mee? Dan een passagierskaart.",
+        "kcc": "Criteria: langdurig maximaal 100 meter lopen met hulpmiddelen, of rolstoel. Passagier: ook hulp nodig van deur tot deur. De keuringsarts beoordeelt dit, niet het KCC.",
+        "behandelaar": "Toets op het advies van de keuringsarts aan art. 1 lid 1 Regeling gehandicaptenparkeerkaart. Neem de medische onderbouwing niet over in het dossier."
+      }
+    },
+    {
+      "id": "GPK-KEURING",
+      "tekst": "Een onafhankelijke keurende instantie beoordeelt de beperking. De gemeente kan de keuring overslaan als er al duidelijk medisch advies of objectief bewijs is (bijvoorbeeld een geldige eerdere keuring).",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "beleid-voorbeeld"
+      ],
+      "stappen": [
+        "keuring",
+        "hergebruik"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.gekeurd"
+      ],
+      "uitleg": {
+        "inwoner": "Meestal gaat u naar een onafhankelijke keuringsarts. Heeft u nog een geldige keuring, dan hoeft dat niet.",
+        "kcc": "Keuring door een externe keuringsarts. Een geldige eerdere keuring zonder herkeuring wordt hergebruikt.",
+        "behandelaar": "De module hergebruikt automatisch een geldige uitslag zonder herkeuring. Overslaan op grond van ander bewijs (Wmo-dossier, met toestemming) kan nog niet in de module.",
+        "keuringsarts": "Geef alleen de uitslag, de geldigheid in jaren en of herkeuring nodig is. Het rapport blijft bij u."
+      }
+    },
+    {
+      "id": "GPK-MINIMAAL",
+      "tekst": "Alleen de uitslag van de keuring komt in het gemeentelijk dossier, niet de medische onderbouwing.",
+      "soort": "wet",
+      "bronnen": [
+        "avg-5-9"
+      ],
+      "stappen": [
+        "keuring",
+        "aanvragen"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.gekeurd",
+        "nl.vng.gpk.aanvraag.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "De keuringsarts vertelt ons alleen of u de kaart krijgt en voor hoe lang. Uw medische gegevens blijven bij de arts.",
+        "kcc": "Het KCC ziet geen keuringsuitslag en geen toelichting. Verwijs voor medische vragen naar de keuringsarts.",
+        "behandelaar": "Vraag nooit om medische details. Staat er toch medische informatie in de toelichting, neem die niet over in het besluit.",
+        "keuringsarts": "Het invoerveld laat alleen uitslag, geldigheid en herkeuring toe."
+      }
+    },
+    {
+      "id": "GPK-GELDIG",
+      "tekst": "De kaart is in beginsel vijf jaar geldig, korter als het medisch advies dat aangeeft.",
+      "soort": "wet",
+      "bronnen": [
+        "babw-51"
+      ],
+      "stappen": [
+        "keuring",
+        "kaart",
+        "verlengen"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.gekeurd",
+        "nl.vng.gpk.aanvraag.kaart-verstrekt"
+      ],
+      "uitleg": {
+        "inwoner": "Uw kaart is meestal vijf jaar geldig. Acht weken voor het einde krijgt u bericht.",
+        "kcc": "Geldigheid maximaal vijf jaar; de keuringsarts kan korter adviseren.",
+        "behandelaar": "De geldigheid volgt uit de keuring (1 tot 5 jaar)."
+      },
+      "parameters": {
+        "maxJaren": 5
+      }
+    },
+    {
+      "id": "GPK-TERMIJN",
+      "tekst": "Beslissen binnen acht weken na de aanvraag.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-13",
+        "beleid-voorbeeld"
+      ],
+      "stappen": [
+        "aanvragen",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort binnen acht weken of u de kaart krijgt.",
+        "kcc": "Beslistermijn acht weken na de aanvraag; de datum staat bij de aanvraag (beslisTot).",
+        "behandelaar": "Na acht weken krijgt het team een signaal."
+      },
+      "parameters": {
+        "beslisWeken": 8
+      }
+    },
+    {
+      "id": "GPK-VIEROGEN",
+      "tekst": "Wie het besluit voorstelt, neemt het niet: een tweede medewerker besluit.",
+      "soort": "organisatie-eis",
+      "bronnen": [],
+      "stappen": [
+        "voorstel",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.gpk.aanvraag.voorgesteld",
+        "nl.vng.gpk.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "behandelaar": "Stel het besluit voor; een collega uit het team neemt het. U kunt uw eigen voorstel niet besluiten."
+      },
+      "status": "Eigen keuze in dit voorbeeld (functiescheiding), geen wettelijke eis."
+    },
+    {
+      "id": "GPK-BEZWAAR",
+      "tekst": "Tegen een afwijzing kan de inwoner binnen zes weken bezwaar maken.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar",
+        "besluit-bericht"
+      ],
+      "handelingen": [],
+      "uitleg": {
+        "inwoner": "Bent u het niet eens met het besluit? Maak binnen zes weken bezwaar.",
+        "kcc": "Bezwaartermijn zes weken na de dag van verzending van het besluit.",
+        "behandelaar": "Bezwaar is nog niet gekoppeld aan de bezwaarmodule."
+      }
+    },
+    {
+      "id": "GPK-LEGES",
+      "tekst": "Voor de kaart betaalt de inwoner leges volgens de gemeentelijke legesverordening. Sommige gemeenten stellen lage inkomens vrij.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "beleid-voorbeeld"
+      ],
+      "stappen": [
+        "leges"
+      ],
+      "handelingen": [
+        "nl.vng.betalingen.betaling.gevraagd"
+      ],
+      "uitleg": {
+        "inwoner": "Na het besluit betaalt u de leges. Daarna maken we de kaart.",
+        "kcc": "Leges volgens de legesverordening; in deze demo € 42,50.",
+        "behandelaar": "Leges worden automatisch gevraagd na toekennen."
+      },
+      "parameters": {
+        "legesCent": 4250
+      }
+    },
+    {
+      "id": "GPK-VERVANGEN",
+      "tekst": "Bij verlies of diefstal krijgt de inwoner een vervangende kaart met dezelfde geldigheid.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "beleid-voorbeeld",
+        "babw-53-54"
+      ],
+      "stappen": [],
+      "handelingen": [],
+      "uitleg": {
+        "inwoner": "Kwijt of gestolen? U kunt een vervangende kaart aanvragen.",
+        "kcc": "Vervangende kaart met dezelfde einddatum. Nog niet in de module.",
+        "behandelaar": "Nog niet in de module."
+      },
+      "status": "Nog niet gebouwd."
+    }
+  ]
+}

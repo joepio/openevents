@@ -47,6 +47,30 @@ in welke werkstap welk veld ziet en waarom, een matrix veld per werkstap, en wat
 nog open staat. Dat is het deel van een privacytoets dat nu met proza en
 verwijzingen naar procesbeschrijvingen wordt beantwoord.
 
+## Juridische context, ook voor een LLM
+
+Per dienst staat in `juridisch.json` wat de regels zijn: per regel de tekst, de
+bronnen (wetten.overheid.nl, lokale regelgeving, met datum van controle of
+"te verifiëren"), bij welke stappen en handelingen hij hoort, eventuele parameters
+(termijnen, bedragen) en een uitleg per doelgroep: inwoner, KCC, behandelaar,
+keuringsarts. `controle.mjs` controleert de verwijzingen en meldt beslis- en
+termijnstappen zonder regel.
+
+`node diensten/context.mjs <dienst> <werkstap> [zaak.json]` maakt daaruit de
+context voor een LLM die iemand in die werkstap helpt: de rol, de stappen van de
+dienst, de regels met uitleg voor die doelgroep en bron, de handelingen in die
+werkstap en de zaak. **De zaak gaat door dezelfde doelbinding als voor een mens in
+die rol**: een LLM die het KCC helpt, ziet de toelichting en de keuringsuitslag niet,
+omdat het KCC die niet ziet. Voorbeeld:
+
+```sh
+node diensten/context.mjs gpk statuscontact diensten/gpk/voorbeelden/zaak.json
+node diensten/context.mjs gpk gpk-behandelen diensten/gpk/voorbeelden/zaak.json
+```
+
+Nog niet: de context via de API aanbieden (bijvoorbeeld `GET /diensten/{id}/context?werkstap=`
+met het token van de gebruiker), en loggen dat een LLM gegevens las, per doel.
+
 ## Controleren
 
 ```sh

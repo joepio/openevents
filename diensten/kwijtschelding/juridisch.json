@@ -1,0 +1,290 @@
+{
+  "dienst": "kwijtschelding",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 16 december 2026. Niet juridisch beoordeeld. Een deel van de artikelnummers is nog te verifiëren; normbedragen en termijnen in de module zijn demowaarden.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "statuscontact": "kcc",
+    "kwijtschelding-beoordelen": "behandelaar",
+    "invordering": "behandelaar",
+    "toets": "systeem"
+  },
+  "bronnen": [
+    {
+      "id": "gemw-255",
+      "titel": "Gemeentewet art. 255: kwijtschelding van gemeentelijke belastingen volgt de regels voor rijksbelastingen; de raad kan bepalen dat geen of minder kwijtschelding wordt verleend",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005416&artikel=255",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "iw-26",
+      "titel": "Invorderingswet 1990 art. 26: kwijtschelding bij onvermogen",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=26",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "iw-26a",
+      "titel": "Invorderingswet 1990 art. 26a: ambtshalve kwijtschelding",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0004770&artikel=26a",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "ur-13-16",
+      "titel": "Uitvoeringsregeling Invorderingswet 1990, art. 13 (vermogen) en art. 16 (kosten van bestaan, 90% van de bijstandsnorm)",
+      "soort": "regeling",
+      "url": null,
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "BWB-id nog op te zoeken; art. 13 en 16 genoemd in de Regeling kwijtschelding belastingen medeoverheden."
+    },
+    {
+      "id": "ur-betalingscapaciteit",
+      "titel": "Uitvoeringsregeling Invorderingswet 1990: 80% van de betalingscapaciteit over twaalf maanden",
+      "soort": "regeling",
+      "url": null,
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "Artikelnummer nog niet gecontroleerd."
+    },
+    {
+      "id": "regeling-medeoverheden",
+      "titel": "Regeling kwijtschelding belastingen medeoverheden: de raad mag de kosten van bestaan op 90 tot 100% zetten en vrijstellingen voor vermogen verhogen",
+      "soort": "regeling",
+      "url": "https://internetconsultatie.nl/kwijtscheldingbelastingmedeoverheden/document/7655",
+      "gecontroleerd": "2026-12-16",
+      "opmerking": "Gelezen in de consultatieversie; vastgestelde versie nog na te slaan."
+    },
+    {
+      "id": "leidraad-voorbeeld",
+      "titel": "Voorbeeld van een Leidraad invordering (BsGW, 2026): beslistermijn kwijtschelding 90 dagen, administratief beroep in paragraaf 26.4",
+      "soort": "lokaal-beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR758550/",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "awb-4-5",
+      "titel": "Awb art. 4:5: aanvraag aanvullen binnen een termijn, anders buiten behandeling",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:5",
+      "gecontroleerd": "2026-12-16"
+    }
+  ],
+  "regels": [
+    {
+      "id": "KW-GRONDSLAG",
+      "tekst": "Wie de aanslag niet kan betalen, kan kwijtschelding vragen. De gemeente volgt de regels voor rijksbelastingen, tenzij de raad iets anders bepaalt.",
+      "soort": "wet",
+      "bronnen": [
+        "gemw-255",
+        "iw-26"
+      ],
+      "stappen": [
+        "verzoek-indienen",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.ingediend",
+        "nl.vng.kwijtschelding.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Kunt u uw gemeentelijke belasting niet betalen omdat uw inkomen laag is? Dan kunt u vragen om kwijtschelding.",
+        "kcc": "Kwijtschelding is voor wie de aanslag niet kan betalen. Het verzoek gaat per aanslag.",
+        "behandelaar": "Toets aan art. 26 Invorderingswet en de Uitvoeringsregeling, met de keuzes van de raad (art. 255 Gemeentewet)."
+      }
+    },
+    {
+      "id": "KW-VERZOEKTERMIJN",
+      "tekst": "Een verzoek kan tot drie maanden na de datum op de aanslag.",
+      "soort": "demo",
+      "bronnen": [],
+      "stappen": [
+        "verzoek-indienen"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Vraag kwijtschelding aan binnen drie maanden na de datum op uw aanslag.",
+        "kcc": "In deze demo: tot drie maanden na de dagtekening van de aanslag.",
+        "behandelaar": "De module weigert latere verzoeken."
+      },
+      "parameters": {
+        "maanden": 3
+      },
+      "status": "Demowaarde; wettelijke termijn te verifiëren."
+    },
+    {
+      "id": "KW-KOSTEN",
+      "tekst": "De kosten van bestaan zijn 90% van de bijstandsnorm; de raad mag dat tot 100% verhogen.",
+      "soort": "regeling",
+      "bronnen": [
+        "ur-13-16",
+        "regeling-medeoverheden"
+      ],
+      "stappen": [
+        "beoordelen",
+        "rekenhulp"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "We kijken naar wat u overhoudt na de vaste kosten van leven en wonen.",
+        "kcc": "De norm voor kosten van leven ligt tussen 90 en 100% van de bijstandsnorm; de gemeente kiest.",
+        "behandelaar": "De module rekent met demobedragen, niet met de echte bijstandsnorm."
+      },
+      "status": "Demobedragen in de module."
+    },
+    {
+      "id": "KW-CAPACITEIT",
+      "tekst": "Kwijtschelding is het bedrag dat overblijft na 80% van de betalingscapaciteit over twaalf maanden.",
+      "soort": "regeling",
+      "bronnen": [
+        "ur-betalingscapaciteit"
+      ],
+      "stappen": [
+        "beoordelen",
+        "rekenhulp"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Wat u in een jaar kunt missen, betaalt u. De rest schelden we kwijt.",
+        "kcc": "De berekening staat in het besluit; het KCC ziet het bedrag niet.",
+        "behandelaar": "De module rekent met 80% over 12 maanden."
+      },
+      "parameters": {
+        "aandeel": 0.8
+      },
+      "status": "Artikelnummer te verifiëren."
+    },
+    {
+      "id": "KW-VERMOGEN",
+      "tekst": "Bij vermogen boven de grens is er geen kwijtschelding.",
+      "soort": "regeling",
+      "bronnen": [
+        "ur-13-16",
+        "regeling-medeoverheden"
+      ],
+      "stappen": [
+        "beoordelen"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Heeft u spaargeld boven een bepaald bedrag, dan kunt u geen kwijtschelding krijgen.",
+        "behandelaar": "De module gebruikt demogrenzen per huishouden."
+      },
+      "status": "Demobedragen in de module."
+    },
+    {
+      "id": "KW-TOETS",
+      "tekst": "Met toestemming toetst de gemeente automatisch inkomen en vermogen via het Inlichtingenbureau. Is de uitkomst positief, dan volgt kwijtschelding zonder verdere stukken.",
+      "soort": "praktijk",
+      "bronnen": [],
+      "stappen": [
+        "automatische-toets"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.toets-uitgevoerd"
+      ],
+      "uitleg": {
+        "inwoner": "Geeft u toestemming, dan zoeken wij uw inkomen en vermogen op. Vaak hoeft u dan niets op te sturen.",
+        "kcc": "Met toestemming eerst de automatische toets; is die negatief of onbekend, dan beoordeelt een medewerker.",
+        "behandelaar": "Toets onbekend na twee werkdagen: het verzoek komt in de werkvoorraad."
+      },
+      "status": "Bron (praktijk Inlichtingenbureau) nog toe te voegen."
+    },
+    {
+      "id": "KW-AANVULLEN",
+      "tekst": "Ontbreken gegevens, dan krijgt de inwoner een termijn om aan te vullen; daarna kan het verzoek buiten behandeling.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-5"
+      ],
+      "stappen": [
+        "aanvulling",
+        "stoppen"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.aanvulling-gevraagd",
+        "nl.vng.kwijtschelding.verzoek.aangevuld",
+        "nl.vng.kwijtschelding.verzoek.buiten-behandeling"
+      ],
+      "uitleg": {
+        "inwoner": "Vragen we om meer gegevens, stuur die dan binnen twee weken.",
+        "kcc": "Hersteltermijn twee weken; de datum staat bij het verzoek (herstelTot).",
+        "behandelaar": "Na de hersteltermijn stelt de module het verzoek buiten behandeling."
+      },
+      "parameters": {
+        "herstelWeken": 2
+      }
+    },
+    {
+      "id": "KW-TERMIJN",
+      "tekst": "De beslistermijn staat in de Leidraad van de gemeente (bijvoorbeeld 90 dagen).",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "leidraad-voorbeeld"
+      ],
+      "stappen": [
+        "beoordelen",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.kwijtschelding.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort zo snel mogelijk van ons, uiterlijk op de datum in de ontvangstbevestiging.",
+        "kcc": "De uiterste datum staat bij het verzoek (beslisTot).",
+        "behandelaar": "De module gebruikt acht weken als demo."
+      },
+      "parameters": {
+        "beslisWeken": 8
+      },
+      "status": "Module wijkt af van het voorbeeld (90 dagen)."
+    },
+    {
+      "id": "KW-OPSCHORTEN",
+      "tekst": "Tijdens de behandeling van een verzoek wordt de invordering niet voortgezet.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "leidraad-voorbeeld"
+      ],
+      "stappen": [
+        "invordering-stil",
+        "invordering-hervatten"
+      ],
+      "handelingen": [],
+      "uitleg": {
+        "inwoner": "Zolang we uw verzoek behandelen, krijgt u geen aanmaning.",
+        "kcc": "Tijdens de behandeling staat de invordering stil.",
+        "behandelaar": "Team invordering krijgt bericht bij indienen en bij het besluit."
+      },
+      "status": "Paragraaf in de Leidraad nog te verifiëren."
+    },
+    {
+      "id": "KW-BEROEP",
+      "tekst": "Tegen de beslissing staat administratief beroep open.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "leidraad-voorbeeld",
+        "iw-26"
+      ],
+      "stappen": [
+        "beroep",
+        "besluit-bericht"
+      ],
+      "handelingen": [],
+      "uitleg": {
+        "inwoner": "Niet eens met het besluit? U kunt binnen zes weken in beroep gaan.",
+        "kcc": "Administratief beroep, niet gewoon bezwaar. De termijn staat in het besluit.",
+        "behandelaar": "Beroep heeft nog geen module."
+      },
+      "status": "Wettelijke grondslag en termijn te verifiëren."
+    }
+  ]
+}

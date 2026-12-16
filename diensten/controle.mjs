@@ -122,6 +122,27 @@ function controleer(dienst) {
 
   if (filters.length) let_op.push(`${filters.length} leesfilters uit de doelbindingen dwingt de engine nog niet af; het profiel leest ruimer`);
 
+  // 3c. Juridische context: verwijzingen kloppen, elke beslis- of termijnstap heeft een regel.
+  const jurPad = join(dir, "juridisch.json");
+  if (!existsSync(jurPad)) let_op.push("geen juridisch.json: een LLM heeft dan geen juridische context");
+  else {
+    const jur = lees(jurPad);
+    const bronIds = new Set(jur.bronnen.map((x) => x.id));
+    const stapIds = new Set(b.stappen.map((x) => x.id));
+    const gedekt = new Set();
+    for (const r of jur.regels) {
+      for (const id of r.bronnen) if (!bronIds.has(id)) fout.push(`regel ${r.id}: onbekende bron ${id}`);
+      for (const id of r.stappen) { if (!stapIds.has(id)) fout.push(`regel ${r.id}: onbekende stap ${id}`); gedekt.add(id); }
+      for (const h of r.handelingen) if (!bestaatHandeling(h)) fout.push(`regel ${r.id}: handeling ${h} bestaat niet`);
+      if (!r.bronnen.length && r.soort !== "demo" && r.soort !== "organisatie-eis") let_op.push(`regel ${r.id}: geen bron`);
+    }
+    for (const w of werkstappen) if (!jur.doelgroepen?.[w]) let_op.push(`werkstap ${w}: geen doelgroep in juridisch.json`);
+    const moetRegel = ["besluiten", "termijn-bewaken", "aanvullen", "beoordelen", "rechtsmiddel"];
+    for (const s of b.stappen) if (moetRegel.includes(s.bouwblok) && !gedekt.has(s.id)) let_op.push(`stap ${s.id} (${s.bouwblok}) heeft geen juridische regel`);
+    const teVerifieren = jur.bronnen.filter((x) => x.gecontroleerd === "te verifiëren").map((x) => x.id);
+    if (teVerifieren.length) let_op.push(`bronnen te verifiëren: ${teVerifieren.join(", ")}`);
+  }
+
   // 4. Klantreis-tests: elke gebouwde handeling van de module komt in een test voor.
   const testDir = join(mdir, "tests");
   const gedaan = new Set();
