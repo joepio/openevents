@@ -5,11 +5,14 @@
   import Briefeditor from './briefeditor/Briefeditor.svelte';
   import Huisstijlkiezer from './briefeditor/Huisstijlkiezer.svelte';
   import {bewaardeStijl,onbewaard,onbewaardeStijl,toon,uitZaak,type Huisstijl,type VeldInfo} from './briefeditor/velden';
-  import type {ZaakProps} from './types';
+  import type {BriefInfo,ZaakProps} from './types';
   import type {Ontvanger} from './Brp.svelte';
-  let {z,me,subject,request,kanBewerken,ontvanger}: Pick<ZaakProps,'z'|'me'|'subject'|'request'> & {kanBewerken:boolean;ontvanger?:Ontvanger} = $props();
+  let {brief,z,me,subject,request,ontvanger,onverzonden}: Pick<ZaakProps,'z'|'me'|'subject'|'request'> & {brief:BriefInfo;ontvanger?:Ontvanger;onverzonden:()=>void} = $props();
+  const kanBewerken=$derived(brief.open);
+  // The invitation came first and keeps its plain ids; other letters add their own.
+  const staart=$derived(brief.id==='uitnodiging'?'':'-'+brief.id);
   type Versie={nummer:number;sha256:string;gemaakt:string;sjabloon?:{id:string;titel:string};huisstijl?:string};
-  type Sjabloon={_meta:{subject:string};titel:string;team:string};
+  type Sjabloon={_meta:{subject:string};titel:string;team:string;brief?:string};
   type Verzending={versie:number;sha256:string;bevestigd:string;bewijs:string;dienst:string;bestemming:string;document:string;initiator:string};
   type Zaakdocument={id:string;zaak:string;versie:number;sha256:string;opslagreferentie?:string;gekoppeld:string};
   type Stand={bezig?:boolean;versies:Versie[];akkoord?:string;zaakdocumenten?:Zaakdocument[];
@@ -20,6 +23,7 @@
   const verzending=$derived(stand.verzending);
   const verzonden=$derived(stand.versies.find(v=>v.nummer===verzending?.versie && v.sha256===verzending?.sha256));
   const tijd=(iso:string)=>new Date(iso).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'});
+  const postvak='urn:demo:postvak:';
   let bezig=$state(false), fout=$state(''), klaar=$state(false), pdf=$state(''), gezien=$state('');
   let bestand=$state<HTMLInputElement>();
   let velden=$state.raw<VeldInfo[]>([]), sjablonen=$state.raw<Sjabloon[]>([]), gekozen=$state('');
@@ -31,12 +35,12 @@
   const bewaard=$derived(huidig ? huidig.huisstijl||'basis' : bewaardeStijl()||'basis');
   const huisstijl=$derived(huisstijlen.find(h=>h.id===(stijl||bewaard))||huisstijlen[0]);
   const gewijzigd=$derived(!!concept || (!!huidig && !!huisstijl && huisstijl.id!==bewaard));
-  const invulbaar=$derived(velden.map(v=>({naam:v.naam,label:v.label,waarde:toon(v,uitZaak(v,z,huisstijl,ontvanger))})));
-  const sleutel=(v:Versie)=>me.id+' '+subject+' '+v.sha256;
+  const invulbaar=$derived(velden.map(v=>({naam:v.naam,label:v.label,waarde:toon(v,uitZaak(v,{...z,beslissing:brief.beslissing},huisstijl,ontvanger))})));
+  const sleutel=(v:Versie)=>me.id+' '+subject+staart+' '+v.sha256;
   const url=$derived('/werkplek/brieven/'+encodeURIComponent(subject));
   let stop=false;
   async function haal(pad:string,opts:RequestInit={}){
-    const r=await request(url+pad,opts);
+    const r=await request(url+pad+(pad.includes('?')?'&':'?')+'brief='+brief.id,opts);
     if(!r.ok) throw new Error((await r.json().catch(()=>null))?.detail || 'Ophalen mislukt. Vernieuw het dossier.');
     return r;
   }
@@ -49,7 +53,7 @@
     const lees=async(pad:string,opts?:RequestInit)=>{const r=await request(pad,opts); return r.ok?r.json():{}};
     const [v,s]=await Promise.all([lees('/werkplek/velden'),
       lees('/query',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'openevents.sjabloon',filter:`soort = '${z._meta.type}'`,pageSize:200})})]);
-    velden=v.velden||[]; huisstijlen=v.huisstijlen||[]; sjablonen=((s.results||[]) as Sjabloon[]).filter(s=>s.team===z.team);
+    velden=((v.velden||[]) as VeldInfo[]).filter(v=>!v.brief||v.brief===brief.sjabloon); huisstijlen=v.huisstijlen||[]; sjablonen=((s.results||[]) as Sjabloon[]).filter(s=>s.team===z.team && (s.brief||'uitnodiging')===brief.sjabloon);
     gekozen=sjablonen[0]?._meta.subject||'';
   }
   function wijzigTekst(inhoud:JSONContent){ concept=inhoud; onbewaard.set(sleutel(huidig!),inhoud); }
@@ -75,7 +79,8 @@
       const r=await haal(pad, actie?{method:'POST',body:file}:{});
       const nieuw:Stand=await r.json();
       if(nieuw.versies.at(-1)?.nummer!==huidig?.nummer){URL.revokeObjectURL(pdf); pdf=''; gezien=''}
-      stand=nieuw; if(actie==='maak'||actie==='bewerk') stijl='';
+      stand=nieuw; if(actie==='simuleer') onverzonden();
+      if(actie==='maak'||actie==='bewerk') stijl='';
       await laadTekst(nieuw.versies.at(-1));
       klaar=true; gelukt=true;
       if(bestand) bestand.value='';
@@ -91,7 +96,7 @@
       if(soort==='pdf' && v.nummer===huidig?.nummer){
         URL.revokeObjectURL(pdf); pdf=href; gezien=v.sha256;
       } else {
-        const a=document.createElement('a');a.href=href;a.download='uitnodiging-v'+v.nummer+'.'+soort;a.click();
+        const a=document.createElement('a');a.href=href;a.download=brief.id+'-v'+v.nummer+'.'+soort;a.click();
         setTimeout(()=>URL.revokeObjectURL(href),30000);
       }
     });
@@ -100,21 +105,22 @@
 </script>
 
 <svelte:window onbeforeunload={e=>{if(gewijzigd) e.preventDefault()}}/>
-<section aria-labelledby="brief-titel" aria-busy={bezig}>
+<section aria-labelledby="brief-titel{staart}" aria-busy={bezig}>
   <small>Proef · uitsluitend fictieve gegevens</small>
-  <h2 id="brief-titel" tabindex="-1">Uitnodiging hoorzitting</h2>
+  <h2 id="brief-titel{staart}" tabindex="-1">{brief.titel}</h2>
   {#if fout}<p role="alert">{fout} <button onclick={()=>wijzig('')} disabled={bezig}>Opnieuw laden</button></p>{/if}
   {#if !klaar && !fout}<p>Laden…</p>
   {:else if klaar && !huidig}
     {#if kanBewerken}
       {#if sjablonen.length}
-        <label for="sjabloon">Sjabloon</label>
-        <select id="sjabloon" bind:value={gekozen}>
+        <label for="sjabloon{staart}">Sjabloon</label>
+        <select id="sjabloon{staart}" bind:value={gekozen}>
           {#each sjablonen as s (s._meta.subject)}<option value={s._meta.subject}>{s.titel}</option>{/each}
-          <option value="">Standaardbrief</option>
+          {#if !staart}<option value="">Standaardbrief</option>{/if}
         </select>
       {/if}
-      <button class="knop" disabled={bezig} onclick={()=>wijzig('maak')}>Concept maken</button>
+      {#if sjablonen.length || !staart}<button class="knop" disabled={bezig} onclick={()=>wijzig('maak')}>Concept maken</button>
+      {:else}<p>Er is nog geen sjabloon voor deze brief. Maak er een bij <a href="#sjablonen">Sjablonen</a>.</p>{/if}
     {:else}<p>Er is geen brief beschikbaar.</p>{/if}
   {:else if huidig}
     <p role="status">Versie {huidig.nummer} · {verzending && verzending.versie===huidig.nummer?'Verzonden (simulatie) · '+verzending.bewijs:koppeling?'Gekoppeld aan deze zaak · nog niet verzonden':stand.akkoord?'Goedgekeurd · nog niet verzonden':'Concept · nog niet goedgekeurd'}{huidig.sjabloon?' · sjabloon “'+huidig.sjabloon.titel+'”':''}</p>
@@ -138,8 +144,8 @@
     {:else if bewerkbaar}
       <details><summary>Liever in Word bewerken?</summary>
       <p>Download de DOCX, pas hem aan en upload hem hier. Koppen, lijsten, vet, cursief en onderstreept blijven behouden. Tabellen en afbeeldingen kunnen niet. Invulvelden worden gewone tekst.</p>
-      <label for="docx">Aangepaste brief (DOCX, maximaal 1 MiB)</label>
-      <input id="docx" type="file" accept=".docx" disabled={bezig} bind:this={bestand}/>
+      <label for="docx{staart}">Aangepaste brief (DOCX, maximaal 1 MiB)</label>
+      <input id="docx{staart}" type="file" accept=".docx" disabled={bezig} bind:this={bestand}/>
       <button disabled={bezig} onclick={()=>{
         const file=bestand?.files?.[0];
         if(file) void wijzig('upload',file); else fout='Kies een DOCX.'
@@ -164,7 +170,7 @@
       <h3>Zaakdocumenten</h3>
       <ul>{#each stand.zaakdocumenten as document (document.id)}
         {@const v=stand.versies.find(v=>v.nummer===document.versie && v.sha256===document.sha256)}
-        {#if v}<li>Uitnodiging hoorzitting · versie {document.versie} <button disabled={bezig} onclick={()=>open(v,'pdf')}>Bekijk gekoppelde PDF v{document.versie}</button></li>{/if}
+        {#if v}<li>{brief.titel} · versie {document.versie} <button disabled={bezig} onclick={()=>open(v,'pdf')}>Bekijk gekoppelde PDF v{document.versie}</button></li>{/if}
       {/each}</ul>
     {/if}
     <h3>Briefverloop</h3>
@@ -176,7 +182,7 @@
               <details class="bewijs">
                 <summary><strong>{gebeurtenis(regel.type)}</strong> (simulatie) · versie {verzending.versie} · {tijd(verzending.bevestigd)}</summary>
                 <p>In opdracht van: {verzending.initiator==='https://id.example.nl/bram'?'Bram (jurist bezwaar)':verzending.initiator}<br/>Bevestigd door: {verzending.dienst==='urn:demo:verzenddienst'?'Verzenddienst (simulatie)':verzending.dienst}<br/>
-                  Postvak bij verzending: {verzending.bestemming==='urn:demo:postvak:jan'?'Proefpostvak van Jan':verzending.bestemming}<br/>Bewijs: {verzending.bewijs}</p>
+                  Postvak bij verzending: {verzending.bestemming.startsWith(postvak)?'Proefpostvak van '+verzending.bestemming.slice(postvak.length).replace(/^./,c=>c.toUpperCase()):verzending.bestemming}<br/>Bewijs: {verzending.bewijs}</p>
                 <button disabled={bezig} onclick={()=>open(verzonden!,'pdf')}>Bekijk brief</button>
                 <p>Document: {verzending.document}<br/>SHA-256: <code>{verzending.sha256}</code></p>
               </details>

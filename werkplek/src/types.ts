@@ -8,6 +8,8 @@ type Zaak = {
   termijnEinde?:string; besluit?:string; gronden?:string; horen?:{status:string;datum?:string;locatie?:string};
   adres?:string; lon?:number; lat?:number; categorie?:string; fotos?:string[]; beheerder?:string; streefdatum?:string;
 };
+/** One letter in a case, as the server lists them. */
+export type BriefInfo = {id:string; sjabloon:string; titel:string; open:boolean; verzonden:boolean; beslissing?:Record<string,unknown>|null};
 export type ZaakProps = {
   z: Zaak; subject:string; me:Actor; volgende:string;
   request:(path:string,opts?:RequestInit)=>Promise<Response>;
@@ -19,6 +21,8 @@ export type LijstProps = {
 export type SjabloonProps = {
   me:Actor; request:ZaakProps['request']; naam:(id:string)=>string;
 };
+/** A deadline is the last second of a day in UTC; as a local time that is the next day. */
+export const kalender=(iso:string)=>/T23:59:59(\.\d+)?Z$/.test(iso)?iso.slice(0,10):iso;
 export function datum(iso?:string){
-  return iso ? new Date(iso).toLocaleDateString('nl-NL',{day:'numeric', month:'short',year:'numeric'}) : 'Niet gepland';
+  return iso ? new Date(kalender(iso)).toLocaleDateString('nl-NL',{day:'numeric', month:'short',year:'numeric'}) : 'Niet gepland';
 }

@@ -51,7 +51,7 @@ try {
   await button('Sjabloon opslaan').click();
   await page.getByText('Geschiedenis (3)').waitFor();
   await page.reload();
-  await page.getByRole('table',{name:'Briefsjablonen'}).getByText('Uitnodiging hoorzitting').waitFor();
+  await page.getByRole('table',{name:'Briefsjablonen'}).getByRole('button',{name:'Uitnodiging hoorzitting'}).waitFor();
 
   // Another team reads but cannot save; the server decides, not the button.
   const sjabloon=(await (await page.request.post(base+'/query',{headers,data:{type:'openevents.sjabloon'}})).json()).results[0];

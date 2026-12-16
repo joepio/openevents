@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -385,6 +385,11 @@
           },
           "gewijzigdOp": {
             "type": "string"
+          },
+          "brief": {
+            "type": "string",
+            "title": "Brief",
+            "description": "Voor welke brief in dit zaaktype, bijvoorbeeld uitnodiging of beslissing. Leeg is uitnodiging."
           }
         }
       },
@@ -690,7 +695,8 @@
             "titel",
             "soort",
             "inhoud",
-            "team"
+            "team",
+            "brief"
           ],
           "set": {
             "gewijzigdDoor": "$actor",

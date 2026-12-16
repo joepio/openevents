@@ -1,5 +1,6 @@
 <script lang="ts">
-  import {datum,type ZaakProps} from './types';
+  import {onMount} from 'svelte';
+  import {datum,type BriefInfo,type ZaakProps} from './types';
   import Brief from './Brief.svelte';
   import Brp,{type Ontvanger} from './Brp.svelte';
   let ontvanger=$state.raw<Ontvanger>();
@@ -7,10 +8,18 @@
   const bezwaar = $derived(z._meta.type==='nl.vng.bezwaar.bezwaar');
   const melding = $derived(z._meta.type==='nl.vng.openbareruimte.melding');
   const kcc = $derived(me.claims?.rol==='kcc');
-  const uitnodiging = $derived(bezwaar && brieven && me.claims?.rol==='medewerker' && me.claims.team==='bezwaar');
+  const schrijver = $derived(bezwaar && brieven && me.claims?.rol==='medewerker' && me.claims.team==='bezwaar');
+  let lijst=$state.raw<BriefInfo[]>([]);
+  // The letter that is waiting to be made or sent, if any.
+  const wacht = $derived(lijst.find(b=>b.open && !b.verzonden));
+  async function laadBrieven(){
+    const r=await request('/werkplek/brievenlijst/'+encodeURIComponent(subject));
+    if(r.ok) lijst=((await r.json()).brieven||[]).reverse();
+  }
+  onMount(()=>{ if(schrijver) void laadBrieven(); });
   function actie() {
-    if (uitnodiging) {
-      document.querySelector<HTMLElement>('#brief-titel')?.focus();
+    if (wacht) {
+      document.querySelector<HTMLElement>('#brief-titel'+(wacht.id==='uitnodiging'?'':'-'+wacht.id))?.focus();
       return;
     }
     const target = document.querySelector<HTMLDetailsElement>('details.handeling.taak') ?? document.querySelector<HTMLDetailsElement>('aside details.handeling');
@@ -37,15 +46,17 @@
         </article>
         <article><small>Beheerder</small><h2>{z.beheerder || 'Nog te bepalen'}</h2>Streefdatum: {datum(z.streefdatum)}</article>
       {/if}
-      {#if volgende}<article><small>Volgende handeling</small><button class="knop" onclick={actie}>{uitnodiging?'Uitnodiging bekijken':volgende}</button></article>{/if}
+      {#if volgende||wacht}<article><small>Volgende handeling</small><button class="knop" onclick={actie}>{wacht?wacht.titel+' bekijken':volgende}</button></article>{/if}
     {:else}
       <p>Alleen de status en het behandelend team. Vraag de behandelaar om inhoudelijke uitleg.</p>
     {/if}
   </section>
 {/if}
 {#if brp}<Brp {subject} {request} bind:ontvanger/>{/if}
-{#if uitnodiging}
-    <Brief {ontvanger} {z} {me} {subject} {request} kanBewerken={z.horen?.status==='gepland'}/>
+{#if schrijver}
+  {#each lijst as brief (brief.id)}
+    <Brief {brief} {ontvanger} {z} {me} {subject} {request} onverzonden={laadBrieven}/>
+  {/each}
 {/if}
 <style>
   .focus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:1.5rem;background:#edf5fc;border-left:5px solid #154273;padding:1.25rem 1.5rem;margin:1.5rem 0;border-radius:4px;overflow-wrap:anywhere}

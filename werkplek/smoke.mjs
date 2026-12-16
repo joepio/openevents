@@ -24,7 +24,7 @@ try {
   await page.getByRole('table',{name:'Werkvoorraad'}).waitFor();
   await shot('werkvoorraad');
   await page.locator('[data-zaak="urn:demo:bezwaar:1"] a').click();
-  await button('Uitnodiging bekijken').click();
+  await button('Uitnodiging hoorzitting bekijken').click();
   await page.locator('#brief-titel:focus').waitFor();
   await button('Concept maken').click();
   await button('DOCX downloaden').waitFor();

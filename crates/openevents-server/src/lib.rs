@@ -855,6 +855,6 @@ async fn ui_config(State(state): State<AppState>) -> Json<Value> {
         _ => Value::Null,
     };
     Json(
-        json!({ "briefproef": brieven::fixture(), "sjablonen": brieven::renderer(), "brp": state.brp.as_ref().map(|b| b.soorten()).unwrap_or_default(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
+        json!({ "briefproef": brieven::proef(state.auth.dev_auth), "sjablonen": brieven::renderer(), "brp": state.brp.as_ref().map(|b| b.soorten()).unwrap_or_default(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
     )
 }

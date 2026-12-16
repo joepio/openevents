@@ -21,3 +21,43 @@ jobs:
       - run: modules/js-runner/build.sh
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+  # Whole cases through the real screens (docs/e2e.md).
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            modules/js-runner
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: werkplek/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: npm ci
+        working-directory: werkplek
+      - run: npm run check
+        working-directory: werkplek
+      - run: npx playwright install --with-deps chromium
+        working-directory: werkplek
+      - run: npm run e2e
+        working-directory: werkplek
+      - run: .venv/bin/python -m unittest
+        working-directory: werkplek/renderer
+        env:
+          RENDERER_FONTS: ${{ github.workspace }}/werkplek/node_modules/dejavu-fonts-ttf/ttf
+      # The fictional people only; what was on screen when a flow failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-resultaat
+          path: werkplek/e2e/resultaat
+          if-no-files-found: ignore

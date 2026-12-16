@@ -1,5 +1,5 @@
 import type {JSONContent} from '@tiptap/core';
-export type VeldInfo = {naam:string; label:string; soort:'tekst'|'regels'|'datum'|'vandaag'|'datumtijd'; pad:string; voorbeeld:string};
+export type VeldInfo = {naam:string; label:string; soort:'tekst'|'regels'|'datum'|'vandaag'|'datumtijd'; pad:string; voorbeeld:string; brief?:string|null};
 
 export type Vorm = {kleur:'hoofd'|'accent'|'wit'} & ({vorm:'cirkel';x:number;y:number;r:number} | {vorm:'vlak';punten:[number,number][]});
 /** A house style is data, so the screen, the PDF and the DOCX all draw the same one. */

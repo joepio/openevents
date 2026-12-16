@@ -9,6 +9,7 @@ import base64
 import datetime
 import io
 import json
+import os
 import re
 import sys
 import zipfile
@@ -34,7 +35,7 @@ W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 LIMIT = 1024 * 1024
 DIEPTE = 3
 TEMPLATE = Path(__file__).with_name("uitnodiging.txt").read_text(encoding="utf-8")
-FONTS = "/usr/share/fonts/truetype/dejavu/DejaVu"
+FONTS = os.environ.get("RENDERER_FONTS", "/usr/share/fonts/truetype/dejavu")+"/DejaVu"
 # House style font: the file for PDF, and a font most offices have for the DOCX.
 LETTERS = {"sans": ("Sans", "Oblique", "Verdana"), "serif": ("Serif", "Italic", "Georgia"),
            "smal": ("SansCondensed", "Oblique", "Arial Narrow")}
@@ -533,4 +534,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer((sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1", 8211), Handler).serve_forever()
+    HTTPServer((sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1", int(os.environ.get("RENDERER_PORT", "8211"))), Handler).serve_forever()

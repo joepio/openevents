@@ -75,7 +75,9 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 const S = { sessie: 0, token: "", me: {}, cfg: {}, profielen: {}, typen: {}, acties: {}, modules: [] };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const dag = (s) => s ? new Date(s).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
+// Een termijn is de laatste seconde van een dag in UTC; als lokale tijd is dat de dag erna.
+const kalender = (s) => String(s).replace(/T23:59:59(\.\d+)?Z$/, "");
+const dag = (s) => s ? new Date(kalender(s)).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "";
 const moment = (s) => s ? new Date(s).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const store = (k, v) => v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v));
 const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -302,8 +304,8 @@ function waarde(v, kort_) {
 
 // ---------- een zaak ----------
 
-async function zaak(subject) {
-  $("view").innerHTML = `<p class="muted">Laden...</p>`;
+async function zaak(subject, vanzelf) {
+  if (!vanzelf) $("view").innerHTML = `<p class="muted">Laden...</p>`;
   const sessie = S.sessie;
   const nogHier = () => S.sessie === sessie && decodeURIComponent(location.hash.slice(1)) === "zaak/" + subject;
   if (S.me.claims?.rol === "kcc") {
@@ -323,6 +325,8 @@ async function zaak(subject) {
     api("/subjects/" + encodeURIComponent(subject) + "/audit").catch(() => ({ events: [] })),
   ]);
   if (!nogHier()) return;
+  // Tijdens het ophalen kan iemand zijn gaan typen: dat nooit weggooien.
+  if (vanzelf && bezig()) return meldWijziging();
   const type = z._meta.type;
   const domein = window.Werkplek && ["nl.vng.bezwaar.bezwaar","nl.vng.openbareruimte.melding"].includes(type);
   const open = erbij.filter((r) => r._meta.type === "openevents.taak" && r.status === "open");
@@ -360,10 +364,11 @@ async function zaak(subject) {
       ${handelingen.map((h, i) => `<details class="handeling ${taakHandelingen.has(h.type) ? "taak" : ""}" ${taakHandelingen.has(h.type) ? "open" : ""}><summary>${esc(h.title || actieTitel(h.type))}</summary>
         <form data-i="${i}">${formulier(h.input, "h" + i)}<button class="knop">${esc(h.title || actieTitel(h.type))}</button> <span class="err"></span></form></details>`).join("") || `<p class="muted">U kunt hier nu niets doen.</p>`}
     </aside></div>`;
+  window.Werkplek?.clear();
   const eerst = handelingen.find(h => taakHandelingen.has(h.type)) || handelingen[0];
   window.Werkplek?.zaak($("dossier"), {
     z, subject, me: S.me, volgende: eerst ? eerst.title || actieTitel(eerst.type) : "",
-    brieven: S.cfg.briefproef && subject === S.cfg.briefproef,
+    brieven: !!S.cfg.briefproef && (S.cfg.briefproef === "*" || subject === S.cfg.briefproef),
     // Only whether to show the button; the server decides per question.
     brp: !!S.cfg.brp?.includes(type) && S.me.claims?.rol === "medewerker" && !!z.team && z.team === S.me.claims?.team,
     request: async (path, opts) => {
@@ -468,7 +473,13 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
   for (const f of document.querySelectorAll("form[data-i]")) {
     const h = handelingen[f.dataset.i];
     for (const set of f.querySelectorAll("[data-lijst]")) {
-      const erbij = () => set.querySelector(".rijen").append(set.querySelector("template").content.cloneNode(true));
+      const erbij = () => {
+        const rijen = set.querySelector(".rijen"), rij = set.querySelector("template").content.cloneNode(true), n = rijen.children.length;
+        // Elk label hoort bij het veld in zijn eigen regel.
+        for (const x of rij.querySelectorAll("[id]")) x.id += "-" + n;
+        for (const x of rij.querySelectorAll("label[for]")) x.htmlFor += "-" + n;
+        rijen.append(rij);
+      };
       set.querySelector("[data-erbij]").onclick = erbij;
       erbij();
     }
@@ -479,7 +490,8 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
       try {
         const data = lees(f, h.input);
         await post("/events", { specversion: "1.0", id: crypto.randomUUID(), source: "urn:openevents:werkplek", type: h.type, subject: onderwerp(), data });
-        setTimeout(daarna, 300);
+        // Meteen: wat de module daarna nog doet, komt via de stroom.
+        daarna();
       } catch (err) { fout.textContent = err.message; }
     };
   }
@@ -498,10 +510,12 @@ function sjablonen() {
 
 // ---------- navigatie ----------
 
-async function render() {
-  window.Werkplek?.clear();
+async function render(vanzelf) {
   if (!S.token) return;
   const h = decodeURIComponent(location.hash.slice(1));
+  // Een zaak die vanzelf ververst, blijft staan tot de nieuwe stand er is.
+  vanzelf = vanzelf === true && h.startsWith("zaak/") && S.me.claims?.rol !== "kcc";
+  if (!vanzelf) window.Werkplek?.clear();
   for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
@@ -509,7 +523,7 @@ async function render() {
     if (h === "sjablonen" && brieven) sjablonen();
     else if (h === "zaken") await zaken();
     else if (h === "nieuw") await nieuw();
-    else if (h.startsWith("zaak/")) await zaak(h.slice(5));
+    else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);
     else await taken();
   } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
@@ -566,16 +580,22 @@ async function live() {
   es.onerror = () => { es.close(); setTimeout(() => S.stroom === es && live(), 3000); };
 }
 let ververs;
+// Iemand is iets aan het invullen of kiezen. Een formulier telt vanaf de eerste wijziging,
+// ook als dat een keuzelijst is; een brief die wordt gemaakt of gelezen ook.
+document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe");
+const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
+  // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).
+  if (e.type?.startsWith("openevents.raadpleging.") || e.data?.type === "openevents.raadpleging") return;
   const h = decodeURIComponent(location.hash.slice(1));
   const raakt = (s) => [e.subject, e.transactionsubject, e.data?.resourceData?.zaak, ...(e.data?.commits || []).flatMap((c) => [c.resourceId, c.resourceData?.zaak])].some((x) => x && (x === s || String(x).startsWith(s + "/")));
   if (h.startsWith("zaak/") && !raakt(h.slice(5))) return;
   if (h === "nieuw" || h === "zaken" || h === "sjablonen") return;
   clearTimeout(ververs);
   ververs = setTimeout(() => {
-    const bezig = [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen]");
-    if (!bezig) return render();
-    if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`);
+    if (!bezig()) return render(true);
+    meldWijziging();
   }, 400);
 }
 

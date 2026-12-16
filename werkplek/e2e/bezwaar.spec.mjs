@@ -1,0 +1,331 @@
+// Bezwaar, from the resident's objection to the decision letter (Awb chapters 6 and 7).
+// What cannot wait for a clock (a missed deadline, the dwangsom) is in tests/modules.rs.
+import {dag,expect,pdfTekst,test,voluit} from './hulp.mjs';
+
+const AANHEF='Geachte heer Jansen,';
+
+// ---------- what Jan and Bram do, in their words ----------
+
+/** Jan files an objection in the portal and ends up on the page of his case. */
+async function dienIn(jan,{besluit='VG-2026-118',gronden,geleden=10}={}){
+  await jan.page.locator('#nav').getByRole('link',{name:/^Zaken/}).click();
+  await jan.page.getByRole('link',{name:'Bezwaar maken'}).click();
+  await jan.page.getByLabel(/^Besluit waartegen/).fill(besluit);
+  await jan.page.getByLabel(/^Datum van het besluit/).fill(dag(-geleden));
+  if(gronden) await jan.page.getByLabel(/^Waarom bent u het er niet mee eens/).fill(gronden);
+  await jan.knop('Bezwaar indienen').click();
+  await expect(jan.kop('Bezwaar tegen besluit '+besluit)).toBeVisible();
+  return decodeURIComponent(new URL(jan.page.url()).hash.replace('#/r/',''));
+}
+/** Bram opens it from his work list, not by an address he happens to know. */
+async function pakOp(bram,zaak){
+  const rij=bram.page.locator(`tr[data-zaak="${zaak}"]`);
+  await expect(rij).toContainText('Bezwaar behandelen en beslissen');
+  await rij.click();
+  await expect(bram.kop(/^Bezwaar /).first()).toBeVisible();
+  await bram.knop('Oppakken').click();
+  await expect(bram.page.locator('.behandelaar')).toHaveText('ik');
+}
+const status=p=>p.page.locator('h1 + p .badge');
+const brief=(p,titel)=>p.page.getByRole('region',{name:titel,exact:true});
+
+async function maakSjabloon(bram,soort,titel,bewerk){
+  const zaak=bram.page.url();
+  await bram.page.locator('#nav-sjablonen').click();
+  await bram.knop(soort==='uitnodiging'?'Nieuw sjabloon':'Nieuw sjabloon: beslissing op bezwaar').click();
+  await bram.page.getByLabel('Titel van het sjabloon').fill(titel);
+  if(bewerk) await bewerk(bram.page.locator('.ProseMirror'));
+  await bram.knop('Sjabloon opslaan').click();
+  await expect(bram.page.getByText('Opgeslagen.',{exact:false})).toBeVisible();
+  await bram.page.goto(zaak);
+}
+/** Adds a paragraph at the end of the text in the editor. */
+async function typEronder(bram,tekstvak,tekst){
+  await tekstvak.locator('p').last().click();
+  await bram.page.keyboard.press('ControlOrMeta+End');
+  await bram.page.keyboard.press('Enter');
+  await bram.page.keyboard.type(tekst);
+}
+/** Concept, read the PDF, approve, add to the case. */
+async function maakDefinitief(bram,titel,{sjabloon,aanpassing}={}){
+  const b=brief(bram,titel);
+  if(sjabloon) await b.getByLabel('Sjabloon',{exact:true}).selectOption({label:sjabloon});
+  await bram.knop('Concept maken',b).click();
+  await expect(b.getByRole('status')).toContainText('Versie 1 · Concept');
+  if(aanpassing){
+    await typEronder(bram,b.locator('.ProseMirror'),aanpassing);
+    await bram.knop('Opslaan en PDF bekijken',b).click();
+    await expect(b.getByRole('status')).toContainText('Versie 2 · Concept');
+  } else await bram.knop('PDF bekijken',b).click();
+  // Approving is only possible after looking at this very PDF.
+  await bram.knop('Deze PDF goedkeuren',b).click();
+  await expect(b.getByRole('status')).toContainText('Goedgekeurd');
+  await bram.knop('Definitieve PDF aan zaak koppelen',b).click();
+  await expect(b.getByRole('status')).toContainText('Gekoppeld aan deze zaak');
+  return b;
+}
+async function verstuur(bram,b){
+  await bram.knop('Verzending simuleren',b).click();
+  await expect(b.getByRole('status')).toContainText('Verzonden (simulatie)');
+}
+/** The letter as Jan finds it in the portal. */
+async function leesBrief(jan,titel,nummer=0){
+  const rij=jan.page.locator('li.row').filter({hasText:titel}).nth(nummer);
+  const {bytes}=await jan.download(rij.getByRole('button',{name:'Downloaden'}));
+  return {bytes,tekst:await pdfTekst(bytes)};
+}
+const naarZaak=async(p,zaak)=>{
+  await p.page.goto((/mijnoverheid/.test(p.page.url())?'/mijnoverheid#/r/':'/werkplek#zaak/')+encodeURIComponent(zaak));
+  await p.page.reload();
+};
+const ziet=(jan,onderwerp)=>expect(jan.page.locator('details.brief summary').filter({hasText:onderwerp}).first()).toBeVisible();
+
+// ---------- the flows ----------
+
+test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,omgeving,api})=>{
+  const {dienst}=omgeving;
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  const hoorzitting=dag(21,10);
+  let zaak, verzonden;
+
+  await test.step('Jan maakt bezwaar en vergeet te zeggen waarom',async()=>{
+    zaak=await dienIn(jan);
+    await ziet(jan,'Ontvangstbevestiging van uw bezwaar');
+    await jan.page.getByText('Ontvangstbevestiging van uw bezwaar').click();
+    await expect(jan.page.getByText(/Uw bezwaar bevat nog geen gronden/)).toBeVisible();
+    await expect(jan.page.locator('#view .badge').first()).toHaveText('onvolledig');
+  });
+  await test.step('Bram kan zonder gronden nog niet inhoudelijk beslissen',async()=>{
+    await pakOp(bram,zaak);
+    const blok=await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'Wij blijven bij het besluit.'});
+    await expect(blok).toContainText('Zonder gronden kan het bezwaar alleen niet-ontvankelijk');
+  });
+  await test.step('Jan vult zijn gronden aan',async()=>{
+    await jan.page.getByRole('textbox',{name:'Gronden'}).fill('De dakkapel is niet te hoog en de kleur past in de straat.');
+    await jan.knop('Gronden aanvullen (herstel verzuim)').click();
+    await expect(jan.page.getByText('in behandeling',{exact:true}).first()).toBeVisible();
+    await expect(jan.knop('Gronden aanvullen (herstel verzuim)')).toHaveCount(0);
+  });
+  await test.step('Bram plant de hoorzitting',async()=>{
+    await naarZaak(bram,zaak);
+    await expect(status(bram)).toHaveText('in-behandeling');
+    await bram.doe('Hoorzitting plannen',{Wanneer:hoorzitting,Waar:'Stadhuis Demodam, kamer 2.14'});
+    await expect(brief(bram,'Uitnodiging hoorzitting')).toBeVisible();
+    await expect(brief(bram,'Beslissing op bezwaar')).toHaveCount(0);
+  });
+  await test.step('Bram maakt een sjabloon voor de uitnodiging',async()=>{
+    await maakSjabloon(bram,'uitnodiging','Uitnodiging bezwaar',t=>typEronder(bram,t,'Neem een geldig identiteitsbewijs mee.'));
+  });
+  await test.step('Bram haalt de ontvanger uit de BRP en verstuurt de uitnodiging',async()=>{
+    await bram.knop('Ophalen uit de BRP').click();
+    await expect(bram.page.getByRole('region',{name:'Gegevens uit de BRP'})).toContainText('J. Jansen');
+    const b=await maakDefinitief(bram,'Uitnodiging hoorzitting',{sjabloon:'Uitnodiging bezwaar',aanpassing:'De lift is die dag buiten gebruik.'});
+    // Not sent yet, so Jan has nothing and cannot guess the address of the PDF either.
+    expect((await (await api('jan|rol=inwoner','/werkplek/brievenlijst/'+encodeURIComponent(zaak))).json()).post).toEqual([]);
+    expect((await api('jan|rol=inwoner',`/werkplek/brieven/${encodeURIComponent(zaak)}/2/pdf`)).status()).toBe(404);
+    // The dispatch service is down for a moment: nothing is marked as sent, and Bram can retry.
+    dienst.storing=true;
+    await bram.knop('Verzending simuleren',b).click();
+    await expect(b.getByRole('alert')).toBeVisible();
+    await expect(b.getByRole('status')).toContainText('nog niet verzonden');
+    dienst.storing=false;
+    await verstuur(bram,b);
+    expect(dienst.verzonden).toHaveLength(1);
+    expect(dienst.verzonden[0]).toMatchObject({zaak,brief:'uitnodiging',versie:2,bestemming:'urn:demo:postvak:jan'});
+  });
+  await test.step('Jan leest de uitnodiging',async()=>{
+    await naarZaak(jan,zaak);
+    const {bytes,tekst}=await leesBrief(jan,'Uitnodiging hoorzitting');
+    for(const stuk of ['J. Jansen','Kerkstraat 1','1234 AB DEMODAM',AANHEF,'VG-2026-118',voluit(hoorzitting),'10:00','Stadhuis Demodam, kamer 2.14','Neem een geldig identiteitsbewijs mee.','De lift is die dag buiten gebruik.'])
+      expect(tekst).toContain(stuk);
+    // What Jan reads is byte for byte what was stored and sent.
+    expect(dienst.opslag.get(dienst.verzonden[0].sha256).pdf.equals(bytes)).toBe(true);
+    expect((await api('jan|rol=inwoner',`/werkplek/brieven/${encodeURIComponent(zaak)}/1/pdf`)).status(),'een concept is niet voor Jan').toBe(404);
+    expect((await api('jan|rol=inwoner',`/werkplek/brieven/${encodeURIComponent(zaak)}/2/docx`)).status()).toBe(404);
+    verzonden=bytes;
+  });
+  await test.step('Bram legt het horen vast en beslist per grond',async()=>{
+    await naarZaak(bram,zaak);
+    await bram.doe('Horen vastleggen',{Verslag:'De heer Jansen liet kleurstalen zien.'});
+    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('gehouden');
+    await bram.doe('Beslissen op bezwaar',{
+      Uitkomst:'deels-gegrond', Motivering:'De hoogte is in strijd met het bestemmingsplan. De kleur past in het straatbeeld.',
+      'Nieuw besluit (meteen)':'U mag de dakkapel bouwen in antraciet, tot een hoogte van 1,50 meter.',
+    },{regels:[{Grond:'Hoogte van de dakkapel',Oordeel:'ongegrond'},{Grond:'Kleur van de dakkapel',Oordeel:'gegrond'}]});
+    await expect(status(bram)).toHaveText('besloten');
+  });
+  await test.step('Bram maakt de beslisbrief met een eigen sjabloon',async()=>{
+    await expect(brief(bram,'Beslissing op bezwaar')).toContainText('nog geen sjabloon voor deze brief');
+    await maakSjabloon(bram,'beslissing','Beslissing deels gegrond',async t=>{
+      await typEronder(bram,t,'Oordeel per grond: ');
+      await bram.page.getByLabel('Veld invoegen').selectOption({label:'Oordeel per grond'});
+      await bram.page.keyboard.press('Enter');
+      await bram.page.keyboard.type('Nieuw besluit: ');
+      await bram.page.getByLabel('Veld invoegen').selectOption({label:'Nieuw besluit'});
+    });
+    // Only the template for this letter is on offer.
+    await expect(brief(bram,'Beslissing op bezwaar').getByLabel('Sjabloon',{exact:true}).locator('option')).toHaveText(['Beslissing deels gegrond']);
+    await verstuur(bram,await maakDefinitief(bram,'Beslissing op bezwaar'));
+  });
+  await test.step('Jan leest de beslissing en weet wat hij nog kan doen',async()=>{
+    await naarZaak(jan,zaak);
+    await ziet(jan,'Beslissing op uw bezwaar');
+    await expect(jan.page.getByText(/beslissing op bezwaar: deels gegrond/i)).toBeVisible();
+    const {tekst}=await leesBrief(jan,'Beslissing op bezwaar');
+    for(const stuk of ['J. Jansen',AANHEF,'Uw bezwaar is deels gegrond.',voluit(dag(0)),'De kleur past in het straatbeeld.',
+      'Hoogte van de dakkapel: ongegrond','Kleur van de dakkapel: gegrond','U mag de dakkapel bouwen in antraciet','binnen zes weken een beroepschrift'])
+      expect(tekst).toContain(stuk);
+    // The invitation is still the one that was sent.
+    expect((await leesBrief(jan,'Uitnodiging hoorzitting')).bytes.equals(verzonden)).toBe(true);
+    expect(dienst.verzonden.map(v=>v.brief)).toEqual(['uitnodiging','beslissing-1']);
+  });
+});
+
+test('ongegrond: Jan ziet af van de hoorzitting',async({wie})=>{
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  let zaak;
+  await test.step('Jan maakt bezwaar en hoeft niet gehoord te worden',async()=>{
+    zaak=await dienIn(jan,{gronden:'De dakkapel is niet te hoog.'});
+    await jan.knop('Afzien van horen').click();
+    await expect(jan.knop('Afzien van horen')).toBeVisible();
+  });
+  await test.step('Bram verdaagt een keer, en Jan krijgt daar bericht van',async()=>{
+    await pakOp(bram,zaak);
+    await bram.doe('Beslissing verdagen',{Reden:'het advies van de welstand ontbreekt nog'});
+    await expect(bram.page.locator('details.handeling summary').getByText('Beslissing verdagen')).toHaveCount(0);
+    await ziet(jan,'We hebben meer tijd nodig');
+    // Filed within the term: six weeks to object, six to decide, six more after the delay.
+    const uiterlijk=dag(-10+18*7);
+    await expect(jan.page.locator('dl')).toContainText(voluit(uiterlijk));
+    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText(voluit(uiterlijk,'short'));
+  });
+  await test.step('Bram beslist zonder hoorzitting en zonder uitnodiging',async()=>{
+    await expect(brief(bram,'Uitnodiging hoorzitting')).toHaveCount(0);
+    await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'De dakkapel is hoger dan het bestemmingsplan toestaat.'});
+    await expect(status(bram)).toHaveText('besloten');
+    await maakSjabloon(bram,'beslissing','Beslissing op bezwaar');
+    await verstuur(bram,await maakDefinitief(bram,'Beslissing op bezwaar'));
+  });
+  await test.step('Jan leest dat het besluit blijft staan',async()=>{
+    await naarZaak(jan,zaak);
+    const {tekst}=await leesBrief(jan,'Beslissing op bezwaar');
+    expect(tekst).toContain('Uw bezwaar is ongegrond.');
+    expect(tekst).toContain('De dakkapel is hoger dan het bestemmingsplan toestaat.');
+  });
+});
+
+test('niet-ontvankelijk: de gronden blijven uit',async({wie,api})=>{
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  const zaak=await dienIn(jan,{geleden:60});
+  await test.step('Jan is te laat en krijgt de kans om dat uit te leggen',async()=>{
+    await jan.page.getByText('Ontvangstbevestiging van uw bezwaar').click();
+    await expect(jan.page.getByText(/Laat ons weten waarom u later bent/)).toBeVisible();
+  });
+  await test.step('Bram verklaart het bezwaar niet-ontvankelijk en schrijft de brief',async()=>{
+    await pakOp(bram,zaak);
+    await bram.doe('Beslissen op bezwaar',{Uitkomst:'niet-ontvankelijk',Motivering:'U heeft niet laten weten waarom u bezwaar maakt.'});
+    await expect(status(bram)).toHaveText('besloten');
+    await maakSjabloon(bram,'beslissing','Niet-ontvankelijk');
+    await verstuur(bram,await maakDefinitief(bram,'Beslissing op bezwaar'));
+  });
+  await test.step('Jan leest het, en zijn open taak is weg',async()=>{
+    await naarZaak(jan,zaak);
+    expect((await leesBrief(jan,'Beslissing op bezwaar')).tekst).toContain('Uw bezwaar is niet-ontvankelijk.');
+    const taken=(await (await api('jan|rol=inwoner','/query',{type:'openevents.taak'})).json()).results.filter(t=>t.zaak===zaak&&t.voor);
+    expect(taken.map(t=>t.status)).toEqual(['vervallen']);
+  });
+});
+
+test('vernietigd door de rechter: een tweede beslissing met een eigen brief',async({wie,omgeving})=>{
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  const zaak=await dienIn(jan,{gronden:'De buren mochten het wel.'});
+  let eerste;
+  await test.step('Bram beslist en verstuurt de eerste brief',async()=>{
+    await pakOp(bram,zaak);
+    await bram.doe('Afzien van horen');
+    await expect(bram.page.getByRole('region',{name:'Zaak in het kort'})).toContainText('afgezien');
+    await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'De situatie van de buren is anders.'});
+    await expect(status(bram)).toHaveText('besloten');
+    await maakSjabloon(bram,'beslissing','Beslissing op bezwaar');
+    await verstuur(bram,await maakDefinitief(bram,'Beslissing op bezwaar'));
+    await naarZaak(jan,zaak);
+    eerste=(await leesBrief(jan,'Beslissing op bezwaar')).bytes;
+  });
+  await test.step('De rechter vernietigt; Bram beslist opnieuw',async()=>{
+    await bram.doe('Vernietiging door de rechter vastleggen',{'Uitspraak (kenmerk)':'DEMO 26/1234'});
+    await expect(status(bram)).toHaveText('in-behandeling');
+    await bram.doe('Beslissen op bezwaar',{Uitkomst:'gegrond',Motivering:'Gelijke gevallen behandelen wij gelijk.','Nieuw besluit (meteen)':'U krijgt de vergunning alsnog.'});
+    await expect(status(bram)).toHaveText('besloten');
+    await expect(brief(bram,'Beslissing op bezwaar')).toHaveCount(2);
+  });
+  await test.step('De tweede brief gaat eruit; de eerste blijft zoals hij was',async()=>{
+    const open=bram.page.getByRole('region',{name:'Beslissing op bezwaar',exact:true}).filter({has:bram.knop('Concept maken')});
+    await bram.knop('Concept maken',open).click();
+    const b=brief(bram,'Beslissing op bezwaar').first();
+    await expect(b.getByRole('status')).toContainText('Versie 1 · Concept');
+    await bram.knop('PDF bekijken',b).click();
+    await bram.knop('Deze PDF goedkeuren',b).click();
+    await bram.knop('Definitieve PDF aan zaak koppelen',b).click();
+    await verstuur(bram,b);
+    expect(omgeving.dienst.verzonden.map(v=>v.brief)).toEqual(['beslissing-1','beslissing-2']);
+    await naarZaak(jan,zaak);
+    await expect(jan.page.getByText('(vernietigd door de rechter)')).toBeVisible();
+    expect((await leesBrief(jan,'Beslissing op bezwaar',0)).bytes.equals(eerste)).toBe(true);
+    const {tekst}=await leesBrief(jan,'Beslissing op bezwaar',1);
+    expect(tekst).toContain('Uw bezwaar is gegrond.');
+    expect(tekst).toContain('Gelijke gevallen behandelen wij gelijk.');
+  });
+});
+
+test('overleden indiener: er gaat geen brief uit',async({wie,api,omgeving})=>{
+  const zaak='urn:uuid:'+crypto.randomUUID();
+  await test.step('Ria maakte bezwaar en is daarna overleden',async()=>{
+    const r=await api('ria|rol=inwoner','/events',{specversion:'1.0',id:crypto.randomUUID(),source:'urn:e2e',type:'nl.vng.bezwaar.bezwaar.ingediend',subject:zaak,
+      data:{besluit:'VG-2026-090',datumBesluit:dag(-10),gronden:'De boom moet blijven.'}});
+    expect(r.ok(),await r.text()).toBe(true);
+  });
+  const bram=await wie('Bram','/werkplek');
+  await test.step('Bram ziet het bij de BRP, en een brief op naam wordt geweigerd',async()=>{
+    await pakOp(bram,zaak);
+    await bram.doe('Hoorzitting plannen',{Wanneer:dag(21,14),Waar:'Stadhuis'});
+    await expect(brief(bram,'Uitnodiging hoorzitting')).toBeVisible();
+    await maakSjabloon(bram,'uitnodiging','Uitnodiging bezwaar');
+    await bram.knop('Ophalen uit de BRP').click();
+    await expect(bram.page.getByRole('region',{name:'Gegevens uit de BRP'}).getByRole('alert')).toContainText(/overleden/i);
+    const b=brief(bram,'Uitnodiging hoorzitting');
+    await bram.knop('Concept maken',b).click();
+    await expect(b.getByRole('alert')).toContainText(/overleden/i);
+    expect(omgeving.dienst.opslag.size).toBe(0);
+    expect(omgeving.dienst.verzonden).toEqual([]);
+  });
+});
+
+test('wie er niets mee te maken heeft, komt er niet bij',async({wie,api})=>{
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  const zaak=await dienIn(jan,{gronden:'Persoonlijke omstandigheden die niet iedereen hoeft te weten.'});
+  await pakOp(bram,zaak);
+  await bram.doe('Hoorzitting plannen',{Wanneer:dag(21,10),Waar:'Stadhuis'});
+  const b=await maakDefinitief(bram,'Uitnodiging hoorzitting');
+  await verstuur(bram,b);
+  const pad=encodeURIComponent(zaak);
+
+  await test.step('Een andere inwoner ziet de zaak en de brief niet',async()=>{
+    expect((await api('els|rol=inwoner','/subjects/'+pad)).ok()).toBe(false);
+    expect((await api('els|rol=inwoner','/werkplek/brievenlijst/'+pad)).ok()).toBe(false);
+    expect((await api('els|rol=inwoner',`/werkplek/brieven/${pad}/1/pdf`)).ok()).toBe(false);
+  });
+  await test.step('Een collega van een ander team kan geen brief lezen of maken',async()=>{
+    const ahmed='ahmed|rol=medewerker|team=buitenruimte-noord';
+    expect((await api(ahmed,'/werkplek/brievenlijst/'+pad)).ok()).toBe(false);
+    expect((await api(ahmed,`/werkplek/brieven/${pad}/1/pdf`)).ok()).toBe(false);
+    expect((await api(ahmed,`/werkplek/brieven/${pad}?actie=maak&versie=0&hash=`,{})).ok()).toBe(false);
+    expect((await api(ahmed,'/werkplek/brp/'+pad,{})).ok()).toBe(false);
+  });
+  await test.step('Het KCC ziet alleen de status',async()=>{
+    const kim=await wie('Kim','/werkplek');
+    await kim.page.goto('/werkplek#zaak/'+pad);
+    await expect(kim.kop('Statusvraag')).toBeVisible();
+    await expect(kim.page.locator('#status')).toHaveText('in-behandeling');
+    await expect(kim.page.locator('#view')).not.toContainText('Persoonlijke omstandigheden');
+  });
+});
