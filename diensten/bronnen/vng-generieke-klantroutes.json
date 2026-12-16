@@ -1,0 +1,295 @@
+{
+  "bron": {
+    "titel": "Klantroutes dienstverlening voor gemeenten",
+    "uitgever": "VNG",
+    "datum": "2025-09",
+    "url": "https://vng.nl/artikelen/generieke-klantroutes",
+    "pdf": "https://vng.nl/sites/default/files/2025-09/klantroutes-dienstverlening-voor-gemeenten.pdf",
+    "let_op": "Stappen overgenomen uit de tekstlaag van de PDF; die is deels door elkaar geraakt, dus volgorde en formulering zijn een reconstructie. Nog naast de PDF leggen. De PDF heeft ook een laag waar de MijnServices (MijnZaken, MijnTaken, MijnBerichten, MijnPlan, MijnProducten, MijnAfspraken, Notificaties, MijnActies) in de route vallen; die is hier nog niet overgenomen."
+  },
+  "routes": [
+    {
+      "id": "basis",
+      "titel": "Generieke klantroute (basis)",
+      "soort": "generiek",
+      "fasen": [
+        "aanleiding",
+        "oriënteren",
+        "aanvragen",
+        "besluiten",
+        "gebruiken",
+        "afsluiten"
+      ],
+      "stappen": [
+        {
+          "id": "aanleiding",
+          "fase": "aanleiding",
+          "bouwblok": "signaleren",
+          "klant": "Krijgt een signaal, komt in beeld, wordt verwezen, heeft een behoefte, neemt initiatief, maakt een levensgebeurtenis mee, krijgt informatie of ziet een campagne"
+        },
+        {
+          "id": "bewust",
+          "fase": "aanleiding",
+          "bouwblok": "signaleren",
+          "klant": "Wordt zich bewust van de situatie of behoefte"
+        },
+        {
+          "id": "contact",
+          "fase": "oriënteren",
+          "bouwblok": "contact",
+          "klant": "Krijgt contact of legt zelf contact"
+        },
+        {
+          "id": "informatie",
+          "fase": "oriënteren",
+          "bouwblok": "orienteren",
+          "klant": "Zoekt en vindt informatie, of gebruikt een online vragenboom of hulpmiddel"
+        },
+        {
+          "id": "verkennen",
+          "fase": "oriënteren",
+          "bouwblok": "situatie-verkennen",
+          "klant": "Brengt de situatie in kaart en bepaalt de hulpvraag"
+        },
+        {
+          "id": "plan",
+          "fase": "oriënteren",
+          "bouwblok": "plan-maken",
+          "klant": "Start een plan of traject: met ondersteuning, zelfstandig of een combinatie"
+        },
+        {
+          "id": "voorliggend",
+          "fase": "oriënteren",
+          "bouwblok": "doorverwijzen",
+          "klant": "Wordt verwezen naar een voorliggende voorziening, of neemt daar zelf contact mee op"
+        },
+        {
+          "id": "aanvragen",
+          "fase": "aanvragen",
+          "bouwblok": "aanvragen",
+          "klant": "Vraagt het product, de dienst of de regeling aan en vult gegevens in na inloggen"
+        },
+        {
+          "id": "wachten",
+          "fase": "aanvragen",
+          "bouwblok": "status-volgen",
+          "klant": "Wacht op een besluit, eventueel met bezwaartermijn"
+        },
+        {
+          "id": "aanvullen",
+          "fase": "aanvragen",
+          "bouwblok": "aanvullen",
+          "klant": "Wordt mogelijk gevraagd om aanvullende informatie of documenten"
+        },
+        {
+          "id": "besluit",
+          "fase": "besluiten",
+          "bouwblok": "informeren",
+          "klant": "Krijgt het besluit en een bericht over de uitkomst"
+        },
+        {
+          "id": "krijgen",
+          "fase": "besluiten",
+          "bouwblok": "leveren",
+          "klant": "Krijgt of heeft het product, de dienst of de regeling"
+        },
+        {
+          "id": "resultaat",
+          "fase": "gebruiken",
+          "bouwblok": "ondersteunen",
+          "klant": "Haalt deeldoelen of resultaten"
+        },
+        {
+          "id": "verder",
+          "fase": "afsluiten",
+          "bouwblok": "afsluiten",
+          "klant": "Gaat zelfstandig verder, krijgt nazorg, of de ondersteuning wordt afgebouwd of beëindigd"
+        },
+        {
+          "id": "plan-klaar",
+          "fase": "afsluiten",
+          "bouwblok": "afsluiten",
+          "klant": "Rondt het plan af; krijgt mogelijk proactief producten of overzichten"
+        },
+        {
+          "id": "gebruik",
+          "fase": "gebruiken",
+          "bouwblok": "verplichtingen",
+          "klant": "Gebruikt het product en houdt zich aan de verplichtingen, mogelijk met controles"
+        },
+        {
+          "id": "verlengen",
+          "fase": "gebruiken",
+          "bouwblok": "verlengen",
+          "klant": "Krijgt automatisch bericht als het product bijna verloopt, verlengt en krijgt een bewijs"
+        },
+        {
+          "id": "updates",
+          "fase": "gebruiken",
+          "bouwblok": "informeren",
+          "klant": "Krijgt berichten van de gemeente, zoals over klachten of handhaving"
+        },
+        {
+          "id": "evalueren",
+          "fase": "afsluiten",
+          "bouwblok": "evalueren",
+          "klant": "Evalueert en geeft feedback"
+        }
+      ]
+    },
+    {
+      "id": "melding-gat-in-weg",
+      "titel": "A. Melding openbare ruimte: gevaarlijk gat in het wegdek",
+      "soort": "voorbeeld",
+      "module": "openbareruimte",
+      "fasen": [
+        "aanvragen",
+        "behandelen",
+        "afsluiten"
+      ],
+      "stappen": [
+        {
+          "id": "melden",
+          "fase": "aanvragen",
+          "bouwblok": "aanvragen",
+          "klant": "Meldt een gevaarlijk gat in de weg"
+        },
+        {
+          "id": "bevestiging",
+          "fase": "aanvragen",
+          "bouwblok": "ontvangst-bevestigen",
+          "klant": "Krijgt een ontvangstbevestiging en een bedankje"
+        },
+        {
+          "id": "doorzetten",
+          "fase": "behandelen",
+          "bouwblok": "overdragen",
+          "klant": "Gemeente registreert de melding en zet hem door naar de juiste afdeling"
+        },
+        {
+          "id": "inplannen",
+          "fase": "behandelen",
+          "bouwblok": "beoordelen",
+          "klant": "De situatie wordt beoordeeld en het herstel ingepland"
+        },
+        {
+          "id": "herstellen",
+          "fase": "behandelen",
+          "bouwblok": "leveren",
+          "klant": "De weg wordt dezelfde dag hersteld"
+        },
+        {
+          "id": "terugkoppeling",
+          "fase": "afsluiten",
+          "bouwblok": "informeren",
+          "klant": "Hoort wat er met de melding is gedaan"
+        }
+      ]
+    },
+    {
+      "id": "parkeervergunning",
+      "titel": "B. Aanvraag parkeervergunning",
+      "soort": "voorbeeld",
+      "module": "parkeren",
+      "fasen": [
+        "oriënteren",
+        "aanvragen",
+        "besluiten"
+      ],
+      "stappen": [
+        {
+          "id": "zoeken",
+          "fase": "oriënteren",
+          "bouwblok": "orienteren",
+          "klant": "Wil in de eigen straat parkeren en zoekt informatie"
+        },
+        {
+          "id": "nodig",
+          "fase": "oriënteren",
+          "bouwblok": "orienteren",
+          "klant": "Leest dat een parkeervergunning nodig is"
+        },
+        {
+          "id": "aanvragen",
+          "fase": "aanvragen",
+          "bouwblok": "aanvragen",
+          "klant": "Vraagt de vergunning aan"
+        },
+        {
+          "id": "volgen",
+          "fase": "aanvragen",
+          "bouwblok": "status-volgen",
+          "klant": "Volgt de aanvraag digitaal"
+        },
+        {
+          "id": "verleend",
+          "fase": "besluiten",
+          "bouwblok": "besluiten",
+          "klant": "De vergunning wordt verleend"
+        },
+        {
+          "id": "ontvangen",
+          "fase": "besluiten",
+          "bouwblok": "leveren",
+          "klant": "Ontvangt de vergunning"
+        }
+      ]
+    },
+    {
+      "id": "gezinsondersteuning",
+      "titel": "C. Aanvraag (financiële) gezinsondersteuning",
+      "soort": "voorbeeld",
+      "module": null,
+      "fasen": [
+        "aanleiding",
+        "oriënteren",
+        "gebruiken",
+        "afsluiten"
+      ],
+      "stappen": [
+        {
+          "id": "verwezen",
+          "fase": "aanleiding",
+          "bouwblok": "doorverwijzen",
+          "klant": "Gezin wordt door financiële problemen verwezen naar het sociaal wijkteam"
+        },
+        {
+          "id": "keukentafel",
+          "fase": "oriënteren",
+          "bouwblok": "situatie-verkennen",
+          "klant": "Gezinscoach voert een keukentafelgesprek, met een vragenlijst over leefgebieden"
+        },
+        {
+          "id": "hulpvragen",
+          "fase": "oriënteren",
+          "bouwblok": "situatie-verkennen",
+          "klant": "Samen brengen ze de behoeften en hulpvragen in kaart"
+        },
+        {
+          "id": "plan",
+          "fase": "oriënteren",
+          "bouwblok": "plan-maken",
+          "klant": "Een plan met doelen en prioriteiten, eventueel met een financiële bijdrage"
+        },
+        {
+          "id": "werken",
+          "fase": "gebruiken",
+          "bouwblok": "ondersteunen",
+          "klant": "Het gezin werkt aan de doelen met experts en een vaste contactpersoon"
+        },
+        {
+          "id": "afbouwen",
+          "fase": "afsluiten",
+          "bouwblok": "afsluiten",
+          "klant": "Ondersteuning wordt zorgvuldig afgebouwd, met nazorg"
+        },
+        {
+          "id": "zelfstandig",
+          "fase": "afsluiten",
+          "bouwblok": "afsluiten",
+          "klant": "Het gezin gaat zelfstandig verder"
+        }
+      ]
+    }
+  ]
+}

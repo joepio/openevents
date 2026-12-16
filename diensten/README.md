@@ -19,6 +19,18 @@ modulehost en de scenariotests haar zonder aanpassing laden. Een stap in de blue
 noemt de handelingen en de werkstap; de werkstap wijst naar precies één doelbinding
 (het strikte model uit ADR-0009).
 
+## Flows van anderen indexeren
+
+Klantroutes en blueprints van anderen (VNG, gemeenten) gaan als JSON in
+[`bronnen/`](bronnen/): per route de stappen met fase, bouwblok en tekst, plus de
+bron (URL, datum, en wat er onzeker is aan de overname). Ze hoeven nog geen module te
+hebben. `node diensten/index.mjs` zet alle flows naast elkaar in [INDEX.md](INDEX.md):
+welke bouwblokken steeds terugkomen en welke OpenEvents nog niet kan.
+
+Nu in `bronnen/`: de vier VNG-klantroutes (generiek, melding openbare ruimte,
+parkeervergunning, gezinsondersteuning). Nog op te halen: de 15 service blueprints
+Participatiewet (Miro-bord van VNG) en de blueprints uit de SBP-trajecten.
+
 ## Controleren
 
 ```sh
