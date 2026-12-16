@@ -16,6 +16,9 @@ export type ZaakProps = {
 export type LijstProps = {
   lijst:Taak[]; totaal:number; me:Actor; naam:(id:string)=>string; kort:(id:string)=>string; nu:string;
 };
+export type SjabloonProps = {
+  me:Actor; request:ZaakProps['request']; naam:(id:string)=>string;
+};
 export function datum(iso?:string){
   return iso ? new Date(iso).toLocaleDateString('nl-NL',{day:'numeric', month:'short',year:'numeric'}) : 'Niet gepland';
 }

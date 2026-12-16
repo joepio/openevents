@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Werkplek</title>
+<title>OpenEvents</title>
 <style>
 :root { --bg: #fff; --ink: #1b1b1b; --muted: #555; --line: #d6d6d6; --soft: #f3f5f7; --link: #01689b; --brand: #154273;
   --open-bg: #dcecf7; --open-ink: #0b4a73; --late-bg: #fde2e1; --late-ink: #8a1c13; --done-bg: #e5f1e0; --done-ink: #275c1a; }
@@ -57,8 +57,8 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 </head>
 <body>
 <header><div class="bar">
-  <a class="brand" href="#">Werkplek</a>
-  <nav><a href="#" id="nav-taken">Werkvoorraad</a><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a></nav>
+  <a class="brand" href="#">OpenEvents</a>
+  <nav><a href="#" id="nav-taken">Werkvoorraad</a><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a></nav>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
@@ -255,18 +255,33 @@ function teamKeuze(el) {
 
 async function zaken(type) {
   const soorten = Object.entries(S.profielen).filter(([id]) => id !== "openevents.basis").flatMap(([, p]) => Object.entries(p.types || {}).filter(([, t]) => !t.partOf && !(t.schema?.properties?.zaak)).map(([n]) => n));
-  type ||= stored("werkplek-soort") || soorten[0];
-  store("werkplek-soort", type);
-  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto">${soorten.map((s) => `<option value="${esc(s)}" ${s === type ? "selected" : ""}>${esc(typeTitel(s))}</option>`).join("")}</select></div><div id="lijst">Laden...</div>`;
+  // Een zaak heeft een status. Een adres, voertuig of gebied niet: dat blijft wel apart te kiezen.
+  const zaaksoorten = soorten.filter((s) => S.typen[s]?.schema?.properties?.status);
+  const overig = soorten.filter((s) => !zaaksoorten.includes(s));
+  const keuzes = (l) => l.map((s) => `<option value="${esc(s)}" ${s === type ? "selected" : ""}>${esc(typeTitel(s))}</option>`).join("");
+  // Zonder keuze: alle zaken samen. Die lijst heeft alleen kolommen die elke zaak kan hebben.
+  type ??= stored("werkplek-zaaksoort") || "";
+  if (!soorten.includes(type)) type = "";
+  store("werkplek-zaaksoort", type);
+  $("view").innerHTML = `<h1>Zaken</h1><div class="filters"><label for="soort">Soort</label><select id="soort" class="veld" style="width:auto"><option value="">Alle zaken</option>${keuzes(zaaksoorten)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select></div><div id="lijst">Laden...</div>`;
+  const el = $("lijst");
   $("soort").onchange = (e) => zaken(e.target.value);
-  let lijst = [];
-  const beperkt = S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(type);
-  try { lijst = await query(type, null, beperkt ? { fields: ["status", "team"] } : {}); } catch (e) { $("lijst").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const beperkt = (t) => S.me.claims?.rol === "kcc" && ["nl.vng.bezwaar.bezwaar", "nl.vng.openbareruimte.melding"].includes(t);
+  const gevraagd = type ? [type] : zaaksoorten;
+  const antwoorden = await Promise.allSettled(gevraagd.map((t) => query(t, null, beperkt(t) ? { fields: ["status", "team"] } : {}).then((r) => r.map((z) => ({ ...z, soort: t })))));
+  if (!el.isConnected) return; // intussen een andere soort of pagina gekozen
+  const lijst = antwoorden.flatMap((a) => a.value || []);
   lijst.sort((a, b) => (b._meta.updated || "").localeCompare(a._meta.updated || ""));
-  const kolommen = beperkt ? ["status", "team"] : ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
-  $("lijst").innerHTML = lijst.length ? `<table><thead><tr><th>Zaak</th>${kolommen.map((k) => `<th>${esc(veldTitel(type, k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
-    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td><a href="#zaak/${encodeURIComponent(z._meta.subject)}">${esc(z.zaaknummer || kort(z._meta.subject))}</a></td>${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
-    : `<p class="muted">Geen zaken die u mag zien.</p>`;
+  // Wat ontbreekt staat erbij: een soort die niet laadt, of een soort met meer zaken dan een pagina.
+  const fouten = antwoorden.flatMap((a, i) => a.status === "rejected" ? [`${typeTitel(gevraagd[i])}: ${a.reason.message}`] : []);
+  const vol = gevraagd.filter((t, i) => antwoorden[i].value?.length === 200);
+  const kolommen = !type ? ["status", "team"] : beperkt(type) ? ["status", "team"] : ["status", ...(S.typen[type]?.queryable || []).filter((k) => !["status"].includes(k)).slice(0, 4)];
+  const kop = (k) => type ? veldTitel(type, k) : k[0].toUpperCase() + k.slice(1);
+  el.innerHTML = fouten.map((f) => `<p class="err">${esc(f)}</p>`).join("")
+    + (vol.length ? `<p class="muted">Niet alles staat in deze lijst. Van ${esc(vol.map(typeTitel).join(", "))} ziet u 200 zaken.</p>` : "")
+    + (lijst.length ? `<table><thead><tr><th>Zaak</th>${type ? "" : "<th>Soort</th>"}${kolommen.map((k) => `<th>${esc(kop(k))}</th>`).join("")}<th>Bijgewerkt</th></tr></thead><tbody>
+    ${lijst.map((z) => `<tr class="klik" data-zaak="${esc(z._meta.subject)}"><td><a href="#zaak/${encodeURIComponent(z._meta.subject)}">${esc(z.zaaknummer || kort(z._meta.subject))}</a></td>${type ? "" : `<td>${esc(typeTitel(z.soort))}</td>`}${kolommen.map((k) => `<td>${waarde(z[k], true)}</td>`).join("")}<td>${moment(z._meta.updated)}</td></tr>`).join("")}</tbody></table>`
+    : fouten.length ? "" : `<p class="muted">Geen zaken die u mag zien.</p>`);
   klikbaar();
 }
 
@@ -352,7 +367,7 @@ async function zaak(subject) {
       const ik = S.me.id;
       await fresh();
       if (S.me.id !== ik) throw new Error("Open het dossier opnieuw.");
-      return fetch(path, { ...opts, headers: {authorization:"Bearer " + S.token} });
+      return fetch(path, { ...opts, headers: { ...opts?.headers, authorization:"Bearer " + S.token } });
     }
   });
   koppelFormulieren(handelingen, () => subject, () => zaak(subject));
@@ -466,15 +481,29 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
   }
 }
 
+// ---------- briefsjablonen ----------
+
+function sjablonen() {
+  const sessie = S.sessie;
+  Werkplek.sjablonen($("view"), { me: S.me, naam: (id) => (S.cfg.personas || []).find((p) => p.id === id)?.label || kort(id), request: async (path, opts) => {
+    await fresh();
+    if (S.sessie !== sessie) throw new Error("Open de sjablonen opnieuw.");
+    return fetch(path, { ...opts, headers: { ...opts?.headers, authorization: "Bearer " + S.token } });
+  } });
+}
+
 // ---------- navigatie ----------
 
 async function render() {
   window.Werkplek?.clear();
   if (!S.token) return;
   const h = decodeURIComponent(location.hash.slice(1));
-  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"]]) $(id).classList.toggle("on", on);
+  for (const [id, on] of [["nav-taken", !h], ["nav-zaken", h === "zaken"], ["nav-nieuw", h === "nieuw"], ["nav-sjablonen", h === "sjablonen"]]) $(id).classList.toggle("on", on);
+  const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
+  $("nav-sjablonen").hidden = !brieven;
   try {
-    if (h === "zaken") await zaken();
+    if (h === "sjablonen" && brieven) sjablonen();
+    else if (h === "zaken") await zaken();
     else if (h === "nieuw") await nieuw();
     else if (h.startsWith("zaak/")) await zaak(h.slice(5));
     else await taken();
@@ -537,10 +566,10 @@ function veranderd(e) {
   const h = decodeURIComponent(location.hash.slice(1));
   const raakt = (s) => [e.subject, e.transactionsubject, e.data?.resourceData?.zaak, ...(e.data?.commits || []).flatMap((c) => [c.resourceId, c.resourceData?.zaak])].some((x) => x && (x === s || String(x).startsWith(s + "/")));
   if (h.startsWith("zaak/") && !raakt(h.slice(5))) return;
-  if (h === "nieuw" || h === "zaken") return;
+  if (h === "nieuw" || h === "zaken" || h === "sjablonen") return;
   clearTimeout(ververs);
   ververs = setTimeout(() => {
-    const bezig = [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked");
+    const bezig = [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen]");
     if (!bezig) return render();
     if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`);
   }, 400);
@@ -563,7 +592,7 @@ function veranderd(e) {
   $("in").hidden = !S.cfg.login;
   const mensen = (S.cfg.personas || []).filter((p) => !["inwoner", "curator", "systeem"].includes(p.claims?.rol));
   if (!S.cfg.devAuth || !mensen.length) {
-    $("view").innerHTML = S.cfg.login ? `<h1>Werkplek</h1><p>Log in als medewerker.</p>` : `<p class="err">Geen inlog ingesteld en geen dev-modus.</p>`;
+    $("view").innerHTML = S.cfg.login ? `<h1>OpenEvents</h1><p>Log in als medewerker.</p>` : `<p class="err">Geen inlog ingesteld en geen dev-modus.</p>`;
     return;
   }
   const sel = $("wie");

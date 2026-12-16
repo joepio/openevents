@@ -52,12 +52,14 @@ gevulde proef op 127.0.0.1:18151, Python met python-docx, pdftotext en Chromium
 
 1. De server accepteert alleen de expliciet ingestelde proefzaak, de fictieve indiener,
    team bezwaar en een medewerker van dat team met schrijftoegang. Nieuwe briefhandelingen
-   vereisen een geplande hoorzitting; lezen van de historie blijft mogelijk voor dit team. De renderer krijgt alleen besluitnummer, datum en locatie.
-   Naam en adres in `werkplek/renderer/uitnodiging.txt` zijn vaste fictieve voorbeeldtekst.
+   vereisen een geplande hoorzitting; lezen van de historie blijft mogelijk voor dit team. De renderer krijgt de brieftekst
+   en alleen de waarden van de invulvelden die daarin staan. Naam en adres in de
+   voorbeeldbrieven zijn vaste fictieve tekst.
 2. De uitnodiging is een geredigeerde brief, geen samenvatting van een formulier.
-   Bewerk het DOCX-bestand lokaal. Een upload (maximaal 1 MiB) wordt als alinea's
-   ingelezen. De renderer maakt **nieuwe** DOCX- en PDF-bestanden uit dezelfde tekst;
-   hij opent geen Word of LibreOffice en behoudt geen eigen opmaak. Tabellen, afbeeldingen,
+   Bewerk hem in de Werkplek, of download de DOCX, pas hem aan en upload hem (maximaal
+   1 MiB). De renderer maakt **nieuwe** DOCX- en PDF-bestanden uit dezelfde tekst; hij
+   opent geen Word of LibreOffice. Koppen, lijsten, vet, cursief, onderstreept en
+   regeleinden blijven behouden, andere opmaak vervalt. Tabellen, afbeeldingen,
    hyperlinks en bijgehouden wijzigingen zijn niet ondersteund. Controleer de PDF zelf.
 3. De nieuwe versie maakt een eerder akkoord ongeldig. Elke mutatie vermeldt de verwachte
    versie en SHA-256 van het PDF-bestand. Het zaakhoofd moet bij goedkeuring, registratie
@@ -81,6 +83,44 @@ gevulde proef op 127.0.0.1:18151, Python met python-docx, pdftotext en Chromium
    de documentreferentie en de versie. Een nieuw concept verandert die historie niet.
    De demo laat maar één bevestigde verzending toe. Ook na een nieuw concept opent
    **Bekijk brief** de oorspronkelijke goedgekeurde PDF.
+
+## Briefeditor en sjablonen
+
+De editor is een los onderdeel in drie lagen, zodat hij later buiten OpenEvents kan staan:
+
+| Laag | Waar | Weet van |
+|---|---|---|
+| Editor (TipTap, MIT) | `werkplek/src/briefeditor` | alleen een documentboom en een lijst velden |
+| Sjablonen | `openevents.sjabloon` in het basisprofiel, scherm in `werkplek/src/sjablonen` | team, zaaktype, geschiedenis |
+| Export | `werkplek/renderer` | een documentboom en waarden; geen zaken, geen opslag |
+
+Het contract ertussen is JSON (de documentboom van TipTap/ProseMirror), met een invulveld
+als `{"type":"veld","attrs":{"naam":"besluit"}}`. Het sjabloon en het concept bewaren de
+naam van het veld, niet de waarde. De server vult de waarde in bij elke nieuwe versie,
+uit de zaak zelf. Een onbekend of leeg veld geeft een fout met de naam van het veld; er
+komt dus geen brief met een gat. Een termijn houdt de datum die in de zaak staat.
+
+Een sjabloon is een gewone resource: opslaan is een event (`openevents.sjabloon.aangemaakt`
+en `.gewijzigd`), dus rechten, geschiedenis en gelijktijdig wijzigen werken zoals overal.
+Medewerkers lezen sjablonen, alleen het eigen team wijzigt ze. Een brief onthoudt van welk
+sjabloon en welke revisie hij komt, en verandert niet mee als het sjabloon verandert.
+
+De editor biedt precies de opmaak die de renderer kan schrijven en teruglezen. Niet
+opgeslagen tekst blijft in het geheugen van het tabblad staan, niet in browseropslag.
+
+Een huisstijl is ook data (`crates/openevents-server/src/huisstijlen.json`): kleuren,
+lettertype, plaats van het briefhoofd, contactregel en een logo uit eenvoudige vormen. De
+editor tekent hem met HTML, CSS en SVG, de renderer in PDF en DOCX. De gemeenten zijn
+verzonnen. Een brief bewaart de gekozen huisstijl per versie; wisselen vraagt dus opnieuw
+akkoord. Kop en voet komen altijd uit de huisstijl en worden niet uit een upload gelezen.
+
+Grenzen: alleen velden voor bezwaar (`VELDEN` in `brieven.rs`), nog geen voorwaardelijke
+tekstblokken, gedeelde bouwstenen, scherm om huisstijlen te beheren, tabellen en afbeeldingen, en geen
+import van bestaande SmartDocuments-sjablonen. Brieven zelf staan nog in het proefjournaal,
+sjablonen in het register.
+
+Test: `node smoke-editor.mjs` in `werkplek`, op een verse proef en in plaats van
+`npm test`, want beide maken de eerste brief.
 
 ## Grenzen en vervolg
 

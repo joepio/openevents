@@ -46,6 +46,7 @@ try {
   await button('Definitieve PDF aan zaak koppelen').waitFor();
   assert.equal((await stand()).akkoord,first.sha256);
   const upload=async buffer=>{
+    await page.locator('details:has(#docx)').evaluate(d=>{d.open=true});
     await page.setInputFiles('#docx',{name:'gewijzigd.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer});
     await button('Als nieuwe versie opslaan').click();
   };
