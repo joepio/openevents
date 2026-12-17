@@ -105,10 +105,11 @@ function categorieUit(tekst) {
 // Naar wie gaan berichten: de ingelogde melder, of het e-mailadres dat hij opgaf.
 const aanVan = (x) => x.melder || (x.email ? "mailto:" + x.email : null);
 
+const taakTekst = (m) => ({ titel: `${CATEGORIE[m.categorie].naam}${m.adres ? ", " + m.adres : ""}`, toelichting: m.omschrijving || "" });
+
 function teamTaak(zaak, m, nu) {
   return taak.open(zaak, "afhandelen", {
-    titel: `${CATEGORIE[m.categorie].naam}${m.adres ? ", " + m.adres : ""}`, team: m.team,
-    handeling: h("afgehandeld"), deadline: m.streefdatum, toelichting: m.omschrijving || "",
+    ...taakTekst(m), team: m.team, handeling: h("afgehandeld"), deadline: m.streefdatum,
   }, nu);
 }
 
@@ -241,6 +242,11 @@ function reageer(i) {
   const soort = soortVan(e.type, P);
   const naam = CATEGORIE[m.categorie].naam;
   const aan = aanVan(m);
+  // De taak noemt het adres en de omschrijving: die gaan mee met een verbetering.
+  if (soort === "gecorrigeerd") {
+    const t = stand(taak.id(zaak, "afhandelen"));
+    return t && t.status === "open" ? { handelingen: [taak.handeling(wijzig(taak.id(zaak, "afhandelen"), taakTekst(m)))] } : null;
+  }
   if (soort === "gedaan") {
     const uit = [];
     if (aan && m.status === "doorgestuurd")

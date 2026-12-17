@@ -1,0 +1,59 @@
+{
+  "naam": "Melding: een verbeterd adres staat ook in de taak",
+  "personen": {
+    "priya": {
+      "rol": "inwoner"
+    },
+    "ahmed": {
+      "rol": "medewerker",
+      "team": "buitenruimte"
+    }
+  },
+  "stappen": [
+    {
+      "nu": "2027-01-04T09:00:00Z"
+    },
+    {
+      "door": "priya",
+      "doe": "nl.vng.openbareruimte.melding.gedaan",
+      "subject": "urn:mor:90",
+      "data": {
+        "categorie": "graffiti",
+        "lon": 5.5,
+        "lat": 52.5,
+        "adres": "Demoplien 1",
+        "omschrijving": "Op de muur"
+      }
+    },
+    {
+      "door": "ahmed",
+      "doe": "nl.vng.openbareruimte.melding.gecorrigeerd",
+      "subject": "urn:mor:90",
+      "data": {
+        "adres": "Demoplein 1"
+      }
+    },
+    {
+      "stand": "urn:mor:90",
+      "door": "ahmed",
+      "bevat": {
+        "adres": "Demoplein 1",
+        "omschrijving": "Op de muur"
+      }
+    },
+    {
+      "query": {
+        "type": "openevents.taak",
+        "filter": "zaak = 'urn:mor:90'"
+      },
+      "door": "ahmed",
+      "aantal": 1,
+      "bevat": [
+        {
+          "titel": "graffiti, Demoplein 1",
+          "status": "open"
+        }
+      ]
+    }
+  ]
+}

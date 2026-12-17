@@ -472,6 +472,32 @@
       "title": "Beslistermijn verstreken",
       "module": "bezwaar",
       "rule": "actor('rol') = 'systeem'"
+    },
+    "nl.vng.bezwaar.bezwaar.gecorrigeerd": {
+      "title": "Gegevens aanpassen",
+      "description": "Wat bij de start is ingevuld, verbeteren. Wat er eerst stond, blijft in de geschiedenis. Velden waar een termijn, team of besluit van afhangt, horen hier niet bij.",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar' AND status IN ('onvolledig', 'in-behandeling', 'termijn-verstreken')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "besluit": {
+            "type": "string",
+            "title": "Kenmerk van het bestreden besluit",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "nl.vng.bezwaar.bezwaar",
+          "op": "update",
+          "fields": [
+            "besluit"
+          ],
+          "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bezwaar' AND status IN ('onvolledig', 'in-behandeling', 'termijn-verstreken')"
+        }
+      ]
     }
   }
 }

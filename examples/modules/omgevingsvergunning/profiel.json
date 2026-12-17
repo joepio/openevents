@@ -520,6 +520,38 @@
       "title": "Aanvraag intrekken",
       "module": "omgevingsvergunning",
       "rule": "aanvrager = actor()"
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.gecorrigeerd": {
+      "title": "Gegevens aanpassen",
+      "description": "Wat bij de start is ingevuld, verbeteren. Wat er eerst stond, blijft in de geschiedenis. Velden waar een termijn, team of besluit van afhangt, horen hier niet bij.",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen' AND status IN ('in-behandeling', 'aanvulling-gevraagd')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "omschrijving": {
+            "type": "string",
+            "title": "Omschrijving",
+            "minLength": 1
+          },
+          "adres": {
+            "type": "string",
+            "title": "Adres",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "nl.vng.omgevingsvergunning.aanvraag",
+          "op": "update",
+          "fields": [
+            "omschrijving",
+            "adres"
+          ],
+          "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen' AND status IN ('in-behandeling', 'aanvulling-gevraagd')"
+        }
+      ]
     }
   },
   "personas": [

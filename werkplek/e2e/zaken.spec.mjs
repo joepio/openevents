@@ -95,7 +95,7 @@ test('op de zaakpagina staat alles een keer, en de handelingen zijn te doorzoeke
     await p.getByLabel('Zoeken in handelingen').fill('PLAN');
     await expect(rest.locator('summary:visible')).toHaveText(['Inplannen']);
     await rest.locator('summary:visible').click();
-    await p.locator('#tijdlijn details.data summary').last().click();
+    await ahmed.knop('Data',p.locator('#tijdlijn')).last().click();
     await expect(p.locator('#tijdlijn pre.ruw').last()).toContainText('"nl.vng.openbareruimte.melding.gedaan"');
     const r=await api('joost|rol=medewerker|team=buitenruimte-noord','/events',{specversion:'1.0',id:'n1',source:'urn:e2e',type:'openevents.notitie.geplaatst',
       subject:'urn:e2e:a/notitie/1',data:{zaak:'urn:e2e:a',tekst:'Morgen kijken.'}});
@@ -133,12 +133,92 @@ test('zoeken vindt ook wat in een notitie of bericht bij de zaak staat',async({w
   await expect(p.locator('#tijdlijn')).toContainText('steigerhout');
 });
 
-test('het KCC vindt een melding niet op wat in de taak staat',async({wie,api})=>{
+test('het KCC vindt een melding niet op wat erin staat',async({wie,api})=>{
   await meld(api,'a','losse-tegel','Demoplein 1');
   const kim=await wie('Kim','/werkplek'), p=kim.page;
   await expect(p.locator('tr[data-zaak]')).toHaveCount(1);
   const klaar=p.waitForResponse(r=>r.url().endsWith('/zoeken'));
   await p.getByLabel('Zoeken in zaken').fill('tegel deur');
-  await klaar;
+  await (await klaar).finished();
+  // The list follows the answer; without a pause the test would look before it does.
+  await p.waitForTimeout(500);
   await expect(p.locator('tr[data-zaak]')).toHaveCount(0);
+});
+
+test('gegevens aanpassen kan op de zaak zelf, voor wie dat mag',async({wie,api})=>{
+  const r=await api('jan|rol=inwoner','/events',{specversion:'1.0',id:'w1',source:'urn:e2e',type:'nl.vng.wmo.melding.gedaan',subject:'urn:e2e:wmo',
+    data:{hulpvraag:'Ik kan het huishouden niet meer aan.',leefgebieden:['huishouden'],woonsituatie:'alleen',voorWie:'mezelf',contact:{emailadres:'inwoner@example.nl',telefoonnummer:'0612345678'}}});
+  expect(r.status(),await r.text()).toBe(201);
+  const merve=await wie('Merve','/werkplek'), p=merve.page, gegevens=p.locator('dl.gegevens'), eerste=p.locator('#tijdlijn li').first();
+  await p.locator('tr[data-zaak]').getByRole('link').click();
+  await test.step('Wat de inwoner invulde, staat er een keer',async()=>{
+    await expect(gegevens).toContainText('inwoner@example.nl');
+    await expect(gegevens.getByText('Ik kan het huishouden niet meer aan.')).toHaveCount(1);
+  });
+  const form=p.getByRole('form',{name:'Gegevens aanpassen'});
+  await test.step('Het formulier is gevuld, en annuleren verandert niets',async()=>{
+    await merve.knop('Aanpassen').click();
+    await expect(form.getByLabel('E-mailadres').first()).toHaveValue('inwoner@example.nl');
+    await expect(form.getByLabel('huishouden',{exact:true})).toBeChecked();
+    await form.getByLabel('Hulpvraag').fill('Iets anders');
+    await merve.knop('Annuleren',form).click();
+    await expect(gegevens).toContainText('Ik kan het huishouden niet meer aan.');
+    await expect(form).toHaveCount(0);
+  });
+  await test.step('Alleen wat verandert gaat mee, met oud en nieuw in de tijdlijn',async()=>{
+    await merve.knop('Aanpassen').click();
+    await form.getByLabel('E-mailadres').first().fill('nieuw@example.nl');
+    await form.getByLabel('Telefoonnummer').first().fill('');
+    await form.getByLabel('vervoer',{exact:true}).check();
+    await merve.knop('Opslaan',form).click();
+    await expect(gegevens).toContainText('nieuw@example.nl');
+    await expect(gegevens).not.toContainText('0612345678');
+    await expect(eerste).toContainText('Gegevens aangepast');
+    await expect(eerste.locator('del')).toHaveText(['inwoner@example.nl','0612345678','huishouden']);
+    await expect(eerste.locator('ins')).toHaveText(['nieuw@example.nl','huishouden, vervoer']);
+    await expect(eerste).not.toContainText('Ik kan het huishouden');
+  });
+  await test.step('Een fout blijft staan, met wat er is ingevuld',async()=>{
+    await merve.knop('Aanpassen').click();
+    await form.getByLabel('E-mailadres').first().fill('geen adres');
+    await merve.knop('Opslaan',form).click();
+    await expect(form.locator('.err')).not.toBeEmpty();
+    await expect(form.getByLabel('E-mailadres').first()).toHaveValue('geen adres');
+    await merve.knop('Annuleren',form).click();
+  });
+  await test.step('De knoppen in de tijdlijn blijven op hun plek; er is een paneel open',async()=>{
+    const bericht=p.locator('#tijdlijn li').filter({hasText:'We hebben uw hulpvraag ontvangen'});
+    const lezen=merve.knop('Bericht lezen',bericht), data=merve.knop('Data',bericht), plek=await data.boundingBox();
+    await lezen.click();
+    await expect(bericht.locator('.paneel')).toHaveCount(1);
+    const nu=await data.boundingBox();
+    expect([nu.x,nu.y]).toEqual([plek.x,plek.y]);
+    await data.click();
+    await expect(bericht.locator('.paneel')).toHaveCount(1);
+    await expect(bericht.locator('pre.ruw')).toContainText('openevents.bericht');
+    await data.click();
+    await expect(bericht.locator('.paneel')).toHaveCount(0);
+  });
+});
+
+test('een verbeterd adres staat ook in de taak, als een moment',async({wie,api})=>{
+  await meld(api,'a','losse-tegel','Demoplien 1');
+  const ahmed=await wie('Ahmed','/werkplek'), p=ahmed.page, momenten=p.locator('#tijdlijn li');
+  await p.locator('tr[data-zaak]').getByRole('link').click();
+  await expect(momenten).toHaveCount(2);
+  await ahmed.knop('Aanpassen').click();
+  await p.getByLabel('Adres of plek').fill('Demoplein 1');
+  await ahmed.knop('Opslaan').click();
+  await expect(p.getByRole('region',{name:'Te doen'})).toContainText('losse tegel, Demoplein 1');
+  await expect(momenten).toHaveCount(3);
+  await ahmed.knop('Data',momenten.first()).click();
+  await expect(momenten.first().locator('pre.ruw')).toContainText('openevents.taak.gewijzigd');
+});
+
+test('wie een zaak alleen mag lezen, kan de gegevens niet aanpassen',async({wie,api})=>{
+  await meld(api,'a','losse-tegel','Demoplein 1');
+  const bram=await wie('Bram','/werkplek');
+  await bram.page.goto('/werkplek#zaak/urn%3Ae2e%3Aa');
+  await expect(bram.page.locator('dl.gegevens')).toContainText('Demoplein 1');
+  await expect(bram.knop('Aanpassen')).toHaveCount(0);
 });

@@ -1087,6 +1087,103 @@
           }
         }
       }
+    },
+    "nl.vng.wmo.melding.gecorrigeerd": {
+      "title": "Gegevens aanpassen",
+      "description": "Wat bij de start is ingevuld, verbeteren. Wat er eerst stond, blijft in de geschiedenis. Velden waar een termijn, team of besluit van afhangt, horen hier niet bij.",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wmo' AND status IN ('onderzoek', 'verslag-verstuurd', 'aanvraag')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "hulpvraag": {
+            "type": "string",
+            "title": "Hulpvraag",
+            "minLength": 5
+          },
+          "gegevens": {
+            "type": "object",
+            "title": "Ingevuld bij de melding",
+            "properties": {
+              "leefgebieden": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "title": "Leefgebieden",
+                "items": {
+                  "enum": [
+                    "huishouden",
+                    "vervoer",
+                    "woning",
+                    "begeleiding",
+                    "dagbesteding",
+                    "anders"
+                  ]
+                }
+              },
+              "woonsituatie": {
+                "enum": [
+                  "alleen",
+                  "met-partner",
+                  "met-gezin",
+                  "anders"
+                ],
+                "title": "Woonsituatie"
+              },
+              "contact": {
+                "type": "object",
+                "title": "Contactgegevens",
+                "properties": {
+                  "emailadres": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+                    "title": "E-mailadres",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "telefoonnummer": {
+                    "type": "string",
+                    "title": "Telefoonnummer",
+                    "maxLength": 20
+                  }
+                }
+              },
+              "mantelzorger": {
+                "type": "object",
+                "title": "Mantelzorger",
+                "properties": {
+                  "naam": {
+                    "type": "string",
+                    "title": "Naam",
+                    "maxLength": 120
+                  },
+                  "telefoonnummer": {
+                    "type": "string",
+                    "title": "Telefoonnummer",
+                    "maxLength": 120
+                  },
+                  "emailadres": {
+                    "type": "string",
+                    "title": "E-mailadres",
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "nl.vng.wmo.melding",
+          "op": "update",
+          "fields": [
+            "hulpvraag",
+            "gegevens"
+          ],
+          "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wmo' AND status IN ('onderzoek', 'verslag-verstuurd', 'aanvraag')"
+        }
+      ]
     }
   }
 }

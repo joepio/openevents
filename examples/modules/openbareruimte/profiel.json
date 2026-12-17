@@ -660,6 +660,42 @@
           }
         ]
       }
+    },
+    "nl.vng.openbareruimte.melding.gecorrigeerd": {
+      "title": "Gegevens aanpassen",
+      "description": "Wat bij de start is ingevuld, verbeteren. Wat er eerst stond, blijft in de geschiedenis. Velden waar een termijn, team of besluit van afhangt, horen hier niet bij.",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = team AND status IN ('gemeld', 'in-behandeling', 'ingepland', 'heropend')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "omschrijving": {
+            "type": "string",
+            "title": "Omschrijving"
+          },
+          "adres": {
+            "type": "string",
+            "title": "Adres of plek",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "title": "E-mailadres van de melder",
+            "maxLength": 120
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "nl.vng.openbareruimte.melding",
+          "op": "update",
+          "fields": [
+            "omschrijving",
+            "adres",
+            "email"
+          ],
+          "rule": "actor('rol') = 'medewerker' AND actor('team') = team AND status IN ('gemeld', 'in-behandeling', 'ingepland', 'heropend')"
+        }
+      ]
     }
   }
 }

@@ -37,7 +37,7 @@ function verwerk(i) {
     if (!inwoner) return weiger("Voor wie is de melding? (namens)");
     const onderzoekTot = tijd.eindeDag(tijd.weken(nu, 6));
     return klaar([
-      maak(zaak, M, { inwoner, hulpvraag: d.hulpvraag, gegevens: zonder(d, "namens"), status: "onderzoek", gemeld: nu, onderzoekTot, team: "wmo" }),
+      maak(zaak, M, { inwoner, hulpvraag: d.hulpvraag, gegevens: zonder(zonder(d, "namens"), "hulpvraag"), status: "onderzoek", gemeld: nu, onderzoekTot, team: "wmo" }),
       taak.open(zaak, "gesprek", { titel: "Plan een keukentafelgesprek", team: "wmo", handeling: h("gesprek-gepland"), deadline: tijd.weken(nu, 2) }, nu),
       taak.open(zaak, "plan", { titel: "Wilt u een persoonlijk plan sturen? (mag, hoeft niet)", voor: inwoner, handeling: h("persoonlijk-plan"), deadline: tijd.eindeDag(tijd.dagen(nu, 7)) }, nu),
       wekkers.zet(zaak, "plan", tijd.eindeDag(tijd.dagen(nu, 7))),

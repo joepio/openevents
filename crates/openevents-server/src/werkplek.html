@@ -38,6 +38,9 @@ dl.stand pre { margin: 0; font-size: 13px; white-space: pre-wrap; }
 .zaak { grid-template-areas: "over doen" "verloop doen"; grid-template-rows: auto 1fr; } .zaak .over { grid-area: over; } .zaak .verloop { grid-area: verloop; min-width: 0; } .zaak aside { grid-area: doen; min-width: 0; }
 @media (max-width: 900px) { .zaak { grid-template-areas: "doen" "over" "verloop"; grid-template-rows: none; gap: 20px; } }
 dl.gegevens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 8px 20px; margin: 0; }
+dl.gegevens[hidden] { display: none; }
+#bewerk, #bewerk fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 8px 16px; align-items: start; } #bewerk { margin-bottom: 16px; } #bewerk > .breed, #bewerk fieldset > .breed, #bewerk > .voet { grid-column: 1 / -1; min-width: 0; } #bewerk fieldset { margin: 0; } #bewerk label { margin-top: 0; } #bewerk .keuzes { display: block; } #bewerk [data-object="gegevens"] { border: 0; padding: 0; } #bewerk [data-object="gegevens"] > legend { display: none; }
+.aanpassen { float: right; margin: 0 0 4px 12px; } .keuzes label { display: inline-block; margin: 0 16px 0 0; font-weight: 400; }
 dl.gegevens .lang { grid-column: 1 / -1; max-width: 75ch; } dl.gegevens dt { color: var(--muted); font-size: 13px; } dl.gegevens dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 ul.velden { list-style: none; margin: 0; padding: 0; } ul.velden ul.velden { padding-left: 16px; } .foto { max-width: 112px; max-height: 112px; object-fit: cover; border-radius: 4px; }
 .kaartje { height: 180px; } .kaartgroot { height: max(380px, calc(100vh - 260px)); } dl.gegevens .kaartblok { max-width: none; white-space: normal; }
@@ -82,8 +85,13 @@ ol.momenten > li.notitie > div { background: var(--soft); border-radius: 6px; pa
 ol.momenten time, ol.momenten .wie { color: var(--muted); font-size: 13px; } ol.momenten time { padding-top: 2px; }
 ol.momenten p { margin: 2px 0; } ol.momenten .tekst { white-space: pre-line; } ol.momenten .kort { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 ol.momenten h4 { margin: 10px 0 4px; font-size: 14px; } ol.momenten summary { cursor: pointer; color: var(--link); font-size: 14px; }
-.uitklap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; } .uitklap > details { min-width: 0; } .uitklap > details[open] { flex: 1 0 100%; max-width: 100%; }
-ol.momenten .data > summary { color: var(--muted); font-size: 13px; } pre.ruw { margin: 4px 0; padding: 10px 12px; background: var(--soft); border-radius: 4px; font-size: 12px; max-height: 400px; overflow: auto; }
+.klappen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.klap { font: inherit; font-size: 13px; line-height: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--link); cursor: pointer; }
+.klap.stil { color: var(--muted); } .klap:hover, .klap[aria-expanded=true] { background: var(--soft); } .klap[aria-expanded=true] { border-color: currentColor; }
+.klap::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); } .klap[aria-expanded=true]::after { transform: rotate(-135deg); margin-bottom: 0; }
+.paneel { margin-top: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); } .paneel > :first-child { margin-top: 0; } .paneel > :last-child { margin-bottom: 0; }
+.wijziging del { color: var(--muted); } .wijziging ins { text-decoration: none; font-weight: 600; }
+pre.ruw { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; padding: 10px 12px; background: var(--soft); border-radius: 4px; font-size: 12px; max-height: 400px; overflow: auto; }
 ol.tijdlijn { list-style: none; padding: 0; margin: 0; font-size: 14px; }
 ol.tijdlijn li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
@@ -214,7 +222,7 @@ async function zoekOveral() {
   const per = new Map(), kcc = S.me.claims?.rol === "kcc";
   for (const r of a.results) {
     // Het KCC ziet van deze zaken alleen de stand (zie haalZaken).
-    if (kcc && beperkt(r.zaaktype) && r.type === "openevents.taak") continue;
+    if (kcc && beperkt(r.zaaktype)) continue;
     if (!per.has(r.zaak) || per.get(r.zaak).type === "openevents.taak") per.set(r.zaak, r);
   }
   // Ook een zaak die niet bij de eerste 200 zat.
@@ -380,7 +388,7 @@ async function bulk() {
   const gemeen = (lijsten) => lijsten.length ? lijsten.reduce((acc, l) => acc.filter((h) => l.some((x) => x.type === h.type))) : [];
   const kandidaten = [
     ...gemeen(opTaak).filter((h) => h.type.startsWith(T)).map((h) => ({ ...h, op: "taak" })),
-    ...gemeen(opZaak).filter((h) => !h.type.startsWith("openevents.")).map((h) => ({ ...h, op: "zaak" })),
+    ...gemeen(opZaak).filter((h) => !h.type.startsWith("openevents.") && !rijen.some((r) => bewerkt(h, r.soort))).map((h) => ({ ...h, op: "zaak" })),
   ];
   if (!kandidaten.length) { vak.innerHTML = `<p class="muted">${rijen.length} gekozen. Er is geen handeling die op allemaal kan.</p>`; return; }
   vak.innerHTML = `<strong>${rijen.length} gekozen</strong>
@@ -433,7 +441,9 @@ function gegevens(z, type, erbij, open = []) {
   const gestart = Date.parse(z._meta.created);
   const dubbel = (k, v) => open.some((t) => t.deadline === v) || (k === "prioriteit" && (v === "normaal" || open.some((t) => t.prioriteit === v)))
     || (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) && Math.abs(Date.parse(v) - gestart) < 60000);
-  const velden = Object.entries(z).filter(([k, v]) => !["_meta", "status", "team", "wekkers", "zaaknummer", "nummer", ...(plaats?.velden || [])].includes(k) && !leeg(v) && !dubbel(k, v));
+  // Wat iemand in het formulier invulde, staat tussen de andere gegevens. Staat het ook op de zaak zelf, dan telt dat.
+  const { gegevens: ingevuld, ...zelf } = z;
+  const velden = Object.entries(isObject(ingevuld) ? { ...ingevuld, ...zelf } : z).filter(([k, v]) => !["_meta", "status", "team", "wekkers", "zaaknummer", "nummer", ...(plaats?.velden || [])].includes(k) && !leeg(v) && !dubbel(k, v));
   velden.sort(([a, x], [b, y]) => lang(x) - lang(y) || plek(a) - plek(b));
   return velden.map(([k, v]) => {
     const deel = erbij.find((r) => r._meta.subject === v);
@@ -517,14 +527,15 @@ async function zaak(subject, vanzelf) {
       <div class="wie"><span>${wie}</span>${knop}</div>${h ? `<div class="handeling taak" role="group" aria-label="${esc(doeTitel(h))}" data-type="${esc(h.type)}">${invoer(h)}</div>` : ""}</div>`;
   };
   const taken = open.sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9")).map(taakKaart).join("");
-  const andere = handelingen.filter((h) => !getoond.has(h.type) && h.type !== "openevents.notitie.geplaatst").sort((a, b) => doeTitel(a).localeCompare(doeTitel(b), "nl"));
+  const aanpassen = handelingen.find((h) => bewerkt(h, type) && h.input?.properties);
+  const andere = handelingen.filter((h) => h !== aanpassen && !getoond.has(h.type) && h.type !== "openevents.notitie.geplaatst").sort((a, b) => doeTitel(a).localeCompare(doeTitel(b), "nl"));
   // Ververst de pagina zichzelf, dan blijft staan wat iemand zocht of opende.
   const was = vanzelf ? { zoek: $("h-zoek")?.value || "", open: document.querySelector("details.handeling[open]")?.dataset.type } : { zoek: "" };
   $("view").innerHTML = `
     <div class="zaakkop"><a href="javascript:history.back()">Terug</a><h1>${esc(typeTitel(type))} ${esc(naamVan(z))}</h1>
       ${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""}<span class="muted" title="${esc(subject)}">gestart ${dag(z._meta.created)}</span></div>
     <div class="zaak"><section class="over"><div id="dossier"></div>
-      <dl class="gegevens" aria-label="Gegevens">${gegevens(z, type, erbij, open)}</dl></section>
+      ${aanpassen ? `<button type="button" class="knop klein aanpassen" id="aanpassen">Aanpassen</button>` : ""}<dl class="gegevens" aria-label="Gegevens">${gegevens(z, type, erbij, open)}</dl></section>
     <section class="verloop">
       <h2>Tijdlijn</h2>
       ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><textarea class="groeit" rows="1" id="notitie-tekst" aria-label="Interne notitie toevoegen" placeholder="Interne notitie toevoegen" required></textarea><button class="knop">Plaatsen</button><span class="err" role="alert"></span></form>` : ""}
@@ -545,6 +556,7 @@ async function zaak(subject, vanzelf) {
     }
     $("h-niets").hidden = n > 0;
   })();
+  if (aanpassen) $("aanpassen").onclick = () => pasAan(subject, z, aanpassen);
   const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
   toonTijdlijn([]);
   const plaats = locatie(z);
@@ -594,9 +606,21 @@ function momenten(subject, events, erbij, brieven) {
     m.delen.push(...commitsVan(e).map((c) => ({ id: c.resourceId || e.subject, type: c.type || nu.get(c.resourceId || e.subject)?._meta.type || "", data: c.resourceData || c.patch || {} })));
     per.set(k, m);
   }
-  const uit = [], gezien = new Map(); // per onderdeel het laatste moment
+  // Een module die alleen een taak bijwerkt, doet dat om iets anders (haar event heet `module:oorzaak:n`):
+  // geen eigen moment, wel bij de data van wat het veroorzaakte.
+  for (const [k, m] of per) if (m.type === "openevents.taak.gewijzigd") {
+    const oorzaak = per.get(k.split(":").slice(1, -1).join(":"));
+    if (oorzaak) { oorzaak.events.push(...m.events); per.delete(k); }
+  }
+  const uit = [], gezien = new Map(), stand = new Map(), typen = new Map(); // per onderdeel het laatste moment, en de stand tot dan
   for (const m of per.values()) for (const d of m.delen) gezien.set(d.id, m);
   for (const m of per.values()) {
+    const eigen = m.delen.find((d) => d.id === subject);
+    // Een wijziging noemt het type niet meer; dat staat bij het aanmaken.
+    for (const d of m.delen) d.type ||= typen.get(d.id) || "";
+    for (const d of m.delen) typen.set(d.id, d.type);
+    if (eigen && bewerkt(m, eigen.type)) m.wijzigingen = verschillen(stand.get(subject) || {}, eigen.data, eigen.type);
+    for (const d of m.delen) stand.set(d.id, samen(stand.get(d.id) || {}, d.data));
     const soort = (t) => m.delen.find((d) => d.type === t);
     const r = soort("openevents.raadpleging");
     if (r) {
@@ -612,8 +636,8 @@ function momenten(subject, events, erbij, brieven) {
     if (b && m.type.startsWith("openevents.bericht.")) { uit.push({ ...m, soort: "bericht", titel: b.data.onderwerp || "Bericht", aan: b.data.aan, meer: b.data.tekst, delen: b.data.bijlagen?.length ? [{ ...b, data: { bijlagen: b.data.bijlagen } }] : [] }); continue; }
     const delen = m.delen.filter((d) => !STIL.includes(d.type));
     uit.push({ ...m, soort: m.type.startsWith("openevents.") ? "systeem" : "handeling", delen,
-      titel: window.Werkplek?.gebeurtenis(m.type, S.acties[m.type]?.title) || actieTitel(m.type),
-      tekst: kern(delen),
+      titel: m.wijzigingen ? "Gegevens aangepast" : window.Werkplek?.gebeurtenis(m.type, S.acties[m.type]?.title) || actieTitel(m.type),
+      ...(m.wijzigingen?.length ? { delen: [] } : { tekst: kern(delen) }),
       // Een los onderdeel (advies, betaling): bij het laatste moment staat hoe het er nu voor staat.
       badge: delen.filter((d) => d.id !== subject && gezien.get(d.id) === m).map((d) => nu.get(d.id)?.status).filter((x) => x && x !== "geldig")[0] });
   }
@@ -625,6 +649,23 @@ function momenten(subject, events, erbij, brieven) {
   for (const b of brieven) for (const l of b.log || []) uit.push({ tijd: l.op, volg: Infinity, soort: "brief", door: l.door, delen: [],
     titel: window.Werkplek?.gebeurtenis(l.type) || l.type, tekst: `${b.titel}${l.versie ? `, versie ${l.versie}` : ""}`, brief: b.id });
   return uit.sort((a, b) => Date.parse(b.tijd) - Date.parse(a.tijd) || (b.volg === a.volg ? 0 : b.volg - a.volg));
+}
+
+// Een handeling die velden van de zaak zelf wijzigt, zonder dat een module iets beslist. Het
+// profiel zegt welke velden en wie: daarmee is ze het formulier om gegevens aan te passen.
+const bewerkt = (h, type) => !S.acties[h.type]?.module && !!S.acties[h.type]?.commits?.some((c) => c.type === type && c.op === "update");
+const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+// Merge patch (RFC 7396): zo past het register een wijziging ook toe.
+function samen(a, b) {
+  const uit = { ...a };
+  for (const [k, v] of Object.entries(b)) if (v === null) delete uit[k]; else uit[k] = isObject(v) ? samen(isObject(uit[k]) ? uit[k] : {}, v) : v;
+  return uit;
+}
+function verschillen(oud, nieuw, type, pad = "") {
+  return Object.entries(nieuw).flatMap(([k, v]) => {
+    if (isObject(v)) return verschillen(isObject(oud?.[k]) ? oud[k] : {}, v, type, k === "gegevens" ? "" : leesbaar(k) + ", ");
+    return JSON.stringify(v) === JSON.stringify(oud?.[k]) ? [] : [{ veld: pad ? pad + leesbaar(k).toLowerCase() : veldTitel(type, k), oud: waarde(oud?.[k]), nieuw: waarde(v) }];
+  });
 }
 
 // Het belangrijkste in een zin: de uitkomst, waar en wanneer, en de toelichting.
@@ -639,20 +680,29 @@ function kern(delen) {
   return [uitkomst, waar, uitleg].filter(Boolean).join(" · ");
 }
 
-// Wat iemand openklapte, blijft open als de pagina zichzelf ververst. De events zelf komen
-// er pas in als iemand ze opent: een foto in een event is al gauw een megabyte tekst.
-const uitgeklapt = new Set();
-document.addEventListener("toggle", (e) => {
-  const k = e.target.dataset?.moment, ruw = e.target.querySelector?.(":scope > pre.ruw");
-  if (ruw && e.target.open && !ruw.textContent) ruw.textContent = JSON.stringify(S.events.get(k.slice(5)), null, 2);
-  if (k) e.target.open ? uitgeklapt.add(k) : e.target.isConnected && uitgeklapt.delete(k);
-}, true);
-
+// Onder een moment staan knoppen, met een paneel eronder. De knoppen blijven staan waar ze
+// staan, en er is per moment een paneel open. Wat open is, blijft open als de pagina zichzelf
+// ververst. De events komen er pas in bij het openen: met een foto erin zijn ze al gauw een megabyte.
+const uitgeklapt = new Map();
+function klappen(sleutel) {
+  const p = S.panelen.get(sleutel), open = uitgeklapt.get(sleutel);
+  const knop = (welk, tekst, stil) => `<button type="button" class="klap ${stil}" data-klap="${welk}" aria-expanded="${open === welk}">${tekst}</button>`;
+  if (!p.meer && !p.events) return "";
+  return `<div class="klappen">${p.meer ? knop("meer", p.knop, "") : ""}${p.events ? knop("data", "Data", "stil") : ""}</div>${
+    open === "meer" && p.meer ? `<div class="paneel">${p.meer}</div>`
+    : open === "data" && p.events ? `<div class="paneel"><p class="muted">${Array.isArray(p.events) ? `De ${p.events.length} events, zoals u ze mag lezen.` : "Het event, zoals u het mag lezen."} <button type="button" class="knop klein" data-kopieer>Kopiëren</button></p><pre class="ruw" tabindex="0">${esc(JSON.stringify(p.events, null, 2))}</pre></div>` : ""}`;
+}
 document.addEventListener("click", async (e) => {
-  const k = e.target.dataset?.kopieer;
-  if (!k) return;
-  try { await navigator.clipboard.writeText(JSON.stringify(S.events.get(k), null, 2)); e.target.textContent = "Gekopieerd"; }
-  catch { e.target.textContent = "Kopiëren lukt niet"; }
+  const knop = e.target.closest?.("[data-klap], [data-kopieer]"), vak = knop?.closest("[data-moment]");
+  if (!vak) return;
+  const k = vak.dataset.moment, welk = knop.dataset.klap;
+  if (welk) {
+    if (uitgeklapt.get(k) === welk) uitgeklapt.delete(k); else uitgeklapt.set(k, welk);
+    vak.innerHTML = klappen(k);
+    return vak.querySelector(`[data-klap="${welk}"]`).focus();
+  }
+  try { await navigator.clipboard.writeText(JSON.stringify(S.panelen.get(k).events, null, 2)); knop.textContent = "Gekopieerd"; }
+  catch { knop.textContent = "Kopiëren lukt niet"; }
 });
 
 function tijdlijn(lijst, naam) {
@@ -663,16 +713,18 @@ function tijdlijn(lijst, naam) {
     const rij = Object.entries(d.data).filter(([k, v]) => !INTERN.has(k) && v !== null && v !== "" && !(Array.isArray(v) && !v.length));
     return rij.length ? `<h4>${esc(typeTitel(d.type))}</h4><dl class="stand">${rij.map(([k, v]) => `<dt>${esc(veldTitel(d.type, k))}</dt><dd>${waarde(v)}</dd>`).join("")}</dl>` : "";
   }).join("");
-  S.events = new Map(lijst.filter((m) => m.events?.length).map((m) => [m.sleutel, m.events.length > 1 ? m.events : m.events[0]]));
+  S.panelen = new Map();
   let dagNu = "", uit = "";
   for (const m of lijst) {
     const d = dagVan(m.tijd);
     if (d !== dagNu) { uit += `${dagNu ? "</ol>" : ""}<h3 class="dag">${esc(d)}</h3><ol class="momenten">`; dagNu = d; }
     const meer = (m.meer ? `<p class="tekst">${esc(m.meer)}</p>` : "") + velden(m);
+    const sleutel = m.sleutel && (meer || m.events?.length) ? m.sleutel : "";
+    if (sleutel) S.panelen.set(sleutel, { meer, knop: m.meer ? "Bericht lezen" : "Alle gegevens", events: !m.events?.length ? null : m.events.length > 1 ? m.events : m.events[0] });
     uit += `<li class="${m.soort}"><time datetime="${esc(m.tijd)}">${new Date(m.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</time><div>
       <strong>${esc(m.titel)}</strong>${m.badge ? ` <span class="badge">${esc(m.badge)}</span>` : ""} <span class="wie">${esc([m.door && wie(m.door), m.aan && "aan " + wie(m.aan)].filter(Boolean).join(" "))}</span>
       ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
-      <div class="uitklap">${meer ? `<details data-moment="${esc(m.sleutel)}" ${uitgeklapt.has(m.sleutel) ? "open" : ""}><summary>${m.meer ? "Bericht lezen" : "Alle gegevens"}</summary>${meer}</details>` : ""}${S.events.has(m.sleutel) ? `<details class="data" data-moment="data ${esc(m.sleutel)}" ${uitgeklapt.has("data " + m.sleutel) ? "open" : ""}><summary>Data</summary><p class="muted">${m.events.length === 1 ? "Het event, zoals u het mag lezen." : `De ${m.events.length} events, zoals u ze mag lezen.`} <button type="button" class="knop klein" data-kopieer="${esc(m.sleutel)}">Kopiëren</button></p><pre class="ruw" tabindex="0"></pre></details>` : ""}</div></div></li>`;
+      ${m.wijzigingen?.length ? `<p class="wijziging">${m.wijzigingen.map((w) => `${esc(w.veld)}: ${w.oud ? `<del>${w.oud}</del> ` : ""}${w.nieuw ? `<ins>${w.nieuw}</ins>` : "leeggemaakt"}`).join("<br>")}</p>` : ""}${sleutel ? `<div data-moment="${esc(sleutel)}">${klappen(sleutel)}</div>` : ""}</div></li>`;
   }
   return uit + "</ol>";
 }
@@ -683,7 +735,7 @@ function tijdlijn(lijst, naam) {
 // daarin bepalen wie ze ziet. Een handeling zonder invoerschema heeft geen formulier.
 async function teStarten() {
   const per = await Promise.all(Object.keys(S.profielen).filter((id) => id !== "openevents.basis").map(async (p) => [p, (await api("/handelingen?profile=" + encodeURIComponent(p))).handelingen]));
-  return per.flatMap(([p, l]) => l.map((h) => ({
+  return per.flatMap(([p, l]) => l.filter((h) => !S.acties[h.type]?.commits?.length || S.acties[h.type].commits.some((c) => c.op === "create")).map((h) => ({
     ...h, titel: h.title || actieTitel(h.type), domein: S.profielen[p]?.title || p,
     uitleg: S.acties[h.type]?.formulier?.toelichting?.nl || "",
   }))).sort((a, b) => a.titel.localeCompare(b.titel, "nl"));
@@ -727,14 +779,16 @@ async function nieuwFormulier(type) {
 
 // ---------- formulieren uit JSON Schema ----------
 
-function formulier(schema, pad) {
+function formulier(schema, pad, los) {
   const props = schema?.properties || {};
   const verplicht = new Set(schema?.required || []);
   if (!Object.keys(props).length) return `<p class="muted">Geen gegevens nodig.</p>`;
-  return Object.entries(props).map(([k, s]) => veld(k, s, verplicht.has(k), `${pad}-${k}`)).join("");
+  // `los`: elk veld in een eigen vak, zodat ze naast elkaar passen.
+  const breed = (s) => s.type === "object" || s.type === "array" || (s.type === "string" && !s.enum && !s.format && !s.maxLength);
+  return Object.entries(props).map(([k, s]) => { const v = veld(k, s, verplicht.has(k), `${pad}-${k}`, los); return los ? `<div class="${breed(s) ? "breed" : ""}">${v}</div>` : v; }).join("");
 }
 
-function veld(k, s, verplicht, id) {
+function veld(k, s, verplicht, id, los) {
   const titel = `${esc(s.title || k)}${verplicht ? "" : " <small>(mag leeg)</small>"}${s.description ? ` <small>${esc(s.description)}</small>` : ""}`;
   const req = verplicht ? "required" : "";
   if (s.enum) return `<label for="${id}">${titel}</label><select class="veld" id="${id}" name="${k}" ${req}>${verplicht ? "" : `<option value=""></option>`}${s.enum.map((v) => `<option>${esc(v)}</option>`).join("")}</select>`;
@@ -748,8 +802,9 @@ function veld(k, s, verplicht, id) {
       <template>${`<fieldset class="rij">${formulier(sub, id + "-x")}</fieldset>`}</template>
       <button type="button" class="knop klein" data-erbij>Regel toevoegen</button></fieldset>`;
   }
+  if (s.type === "array" && s.items?.enum) return `<fieldset data-keuzes="${k}" class="keuzes"><legend>${titel}</legend>${s.items.enum.map((v) => `<label><input type="checkbox" value="${esc(v)}"> ${esc(v)}</label>`).join("")}</fieldset>`;
   if (s.type === "array") return `<label for="${id}">${titel} <small>(een per regel)</small></label><textarea id="${id}" name="${k}" data-soort="regels" ${req}></textarea>`;
-  if (s.type === "object" && s.properties) return `<fieldset data-object="${k}"><legend>${titel}</legend>${formulier(s, id)}</fieldset>`;
+  if (s.type === "object" && s.properties) return `<fieldset data-object="${k}"><legend>${titel}</legend>${formulier(s, id, los)}</fieldset>`;
   if (s.type === "object") return `<label for="${id}">${titel} <small>(JSON)</small></label><textarea id="${id}" name="${k}" data-soort="json" ${req}></textarea>`;
   const lang = !s.maxLength || s.maxLength > 120;
   return `<label for="${id}">${titel}</label>${lang ? `<textarea class="groeit" rows="1" id="${id}" name="${k}" ${req}></textarea>` : `<input type="text" id="${id}" name="${k}" ${req}>`}`;
@@ -763,6 +818,11 @@ function lees(el, schema) {
       const set = el.querySelector(`:scope [data-lijst="${k}"]`);
       const rijen = [...(set?.querySelectorAll(":scope > .rijen > .rij") || [])].map((r) => lees(r, s.items)).filter((r) => Object.keys(r).length);
       if (rijen.length) uit[k] = rijen;
+      continue;
+    }
+    if (s.type === "array" && s.items?.enum) {
+      const v = [...(inDeel(el, `[data-keuzes="${k}"]`)?.querySelectorAll("input:checked") || [])].map((x) => x.value);
+      if (v.length) uit[k] = v;
       continue;
     }
     if (s.type === "object" && s.properties) {
@@ -784,6 +844,61 @@ function lees(el, schema) {
     else uit[k] = v;
   }
   return uit;
+}
+
+// ---------- gegevens aanpassen ----------
+
+// Hetzelfde formulier als voor een handeling, maar dan gevuld met wat er nu staat. Alleen wat
+// verandert gaat mee: zo blijft in de tijdlijn te zien wat er is aangepast, en raakt een
+// wijziging van een ander niet kwijt. Verplicht is wat niet leeg mag (minLength).
+function bewerkSchema(s) {
+  const velden = Object.entries(s.properties || {}).filter(([, v]) => !(v.type === "array" && v.items?.type === "object")).sort(([, a], [, b]) => (a.type === "object") - (b.type === "object"));
+  return { type: "object", required: velden.filter(([k, v]) => v.minLength || v.minItems || s.required?.includes(k)).map(([k]) => k),
+    properties: Object.fromEntries(velden.map(([k, v]) => [k, v.type === "object" && v.properties ? { ...v, ...bewerkSchema(v) } : v])) };
+}
+const inDeel = (el, kies) => [...el.querySelectorAll(kies)].find((x) => x.parentElement.closest("fieldset.rij, fieldset[data-object], form") === el);
+function vulIn(el, schema, nu) {
+  for (const [k, s] of Object.entries(schema.properties)) {
+    const v = nu?.[k];
+    if (s.type === "object" && s.properties) { vulIn(inDeel(el, `[data-object="${k}"]`), s, v); continue; }
+    if (v === undefined || v === null) continue;
+    if (s.type === "array" && s.items?.enum) { for (const c of inDeel(el, `[data-keuzes="${k}"]`).querySelectorAll("input")) c.checked = v.includes(c.value); continue; }
+    const f = inDeel(el, `[name="${k}"]`), soort = f.dataset.soort;
+    if (soort === "boolean") f.checked = v;
+    else f.value = soort === "regels" ? v.join("\n") : soort === "json" ? JSON.stringify(v, null, 2) : soort === "date-time" ? new Date(v).toLocaleString("sv-SE").slice(0, 16).replace(" ", "T") : v;
+    f.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+function veranderingen(voor, na) {
+  const uit = {};
+  for (const k of new Set([...Object.keys(voor), ...Object.keys(na)])) {
+    if (isObject(voor[k]) || isObject(na[k])) { const d = veranderingen(voor[k] || {}, na[k] || {}); if (Object.keys(d).length) uit[k] = d; }
+    else if (JSON.stringify(voor[k]) !== JSON.stringify(na[k])) uit[k] = na[k] ?? (typeof voor[k] === "string" ? "" : Array.isArray(voor[k]) ? [] : null);
+  }
+  return uit;
+}
+function pasAan(subject, z, h) {
+  const schema = bewerkSchema(h.input), knop = $("aanpassen"), dl = document.querySelector("dl.gegevens");
+  const f = document.createElement("form");
+  f.id = "bewerk"; f.className = "kaart"; f.dataset.onopgeslagen = ""; f.setAttribute("aria-label", h.title || "Gegevens aanpassen");
+  // Alles staat al ingevuld: "mag leeg" bij elk veld is hier alleen maar ruis.
+  f.innerHTML = `${formulier(schema, "bewerk", true).replaceAll(" <small>(mag leeg)</small>", "")}<div class="voet"><button class="knop">Opslaan</button> <button type="button" class="knop klein" data-terug>Annuleren</button> <span class="err" role="alert"></span></div>`;
+  dl.before(f); dl.hidden = knop.hidden = true;
+  vulIn(f, schema, z);
+  const voor = lees(f, schema), klaar = () => { f.remove(); zaak(subject); };
+  f.querySelector("input, select, textarea").focus();
+  f.querySelector("[data-terug]").onclick = klaar;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const fout = f.querySelector(".voet .err"), op = f.querySelector("button.knop:not([type])");
+    fout.textContent = ""; op.disabled = true;
+    try {
+      const data = veranderingen(voor, lees(f, schema));
+      for (const k of h.input.required || []) data[k] ??= lees(f, schema)[k];
+      if (Object.keys(data).length) await doe(h.type, subject, data);
+      klaar();
+    } catch (err) { fout.textContent = err.message; op.disabled = false; }
+  };
 }
 
 function koppelFormulieren(handelingen, onderwerp, daarna) {

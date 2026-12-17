@@ -158,6 +158,12 @@ function reageer(i) {
   if (!s) return null;
   if (e.type === "nl.vng.betalingen.betaling.voldaan") return null; // leges: vastgelegd bij de betaling zelf
   const zaak = e.subject, soort = soortVan(e.type, P);
+  // De open taken noemen de omschrijving: die gaat mee met een verbetering.
+  if (soort === "aanvraag.gecorrigeerd")
+    return { handelingen: query("openevents.taak", `zaak = '${zaak}' AND status = 'open'`)
+      .map((t) => [t, t.naam === "beoordelen" ? "Aanvraag beoordelen" : t.naam.startsWith("advies-") ? `Advies (${t.naam.slice(7)})` : null])
+      .filter(([t, begin]) => begin && t.titel !== `${begin}: ${s.omschrijving}`)
+      .map(([t, begin]) => taak.handeling(wijzig(t._meta.subject, { titel: `${begin}: ${s.omschrijving}` }))) };
   if (soort === "aanvraag.ingediend")
     return { handelingen: [
       verstuur(zaak, "ontvangen", s.aanvrager, "Uw aanvraag omgevingsvergunning is ontvangen",

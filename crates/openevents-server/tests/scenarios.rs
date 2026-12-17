@@ -206,6 +206,11 @@ impl Run {
                     return Err(format!("{ty}: reden bevat niet '{r}': {}", got.1));
                 }
             }
+            // The first reactions also load their modules, all scenarios at once: that can
+            // take longer than the pause in `settle`.
+            if self.n <= 3 {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
             settle(&self.state).await;
         }
         if let Some(t) = s["wekkers"].as_str() {

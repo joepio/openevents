@@ -265,6 +265,31 @@
       "title": "Verzoek intrekken",
       "module": "woo",
       "rule": "verzoeker = actor()"
+    },
+    "nl.vng.woo.verzoek.gecorrigeerd": {
+      "title": "Gegevens aanpassen",
+      "description": "Wat bij de start is ingevuld, verbeteren. Wat er eerst stond, blijft in de geschiedenis. Velden waar een termijn, team of besluit van afhangt, horen hier niet bij.",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'woo' AND status IN ('in-behandeling', 'zienswijze-derden')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "onderwerp": {
+            "type": "string",
+            "title": "Onderwerp",
+            "minLength": 1
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "nl.vng.woo.verzoek",
+          "op": "update",
+          "fields": [
+            "onderwerp"
+          ],
+          "rule": "actor('rol') = 'medewerker' AND actor('team') = 'woo' AND status IN ('in-behandeling', 'zienswijze-derden')"
+        }
+      ]
     }
   },
   "personas": [

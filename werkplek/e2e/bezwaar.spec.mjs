@@ -210,7 +210,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     await bram.page.getByLabel('Interne notitie toevoegen').fill('Tweede notitie.');
     await bram.knop('Plaatsen').click();
     await expect(momenten.first()).toContainText('Tweede notitie.');
-    await expect(bericht.locator('details:not(.data)')).toHaveAttribute('open','');
+    await expect(bericht.getByRole('button',{name:'Bericht lezen'})).toHaveAttribute('aria-expanded','true');
     // A note is for colleagues only.
     await naarZaak(jan,zaak);
     await ziet(jan,'Beslissing op uw bezwaar');

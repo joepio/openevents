@@ -94,6 +94,11 @@ function reageer(i) {
   if (!v) return null;
   if (soort === "ingediend")
     return { handelingen: [verstuur(zaak, "ontvangen", v.verzoeker, "Uw Woo-verzoek is ontvangen", `We beslissen uiterlijk ${tijd.leesbaar(v.beslistermijn)}.`, i.nu)] };
+  // De taak noemt het onderwerp: dat gaat mee met een verbetering.
+  if (soort === "gecorrigeerd") {
+    const t = stand(taak.id(zaak, "behandelen"));
+    return t && t.status === "open" ? { handelingen: [taak.handeling(wijzig(taak.id(zaak, "behandelen"), { titel: `Woo: ${v.onderwerp}` }))] } : null;
+  }
   if (soort === "verdaagd")
     return { handelingen: [verstuur(zaak, "verdaagd", v.verzoeker, "We hebben meer tijd nodig", `We beslissen uiterlijk ${tijd.leesbaar(v.beslistermijn)}. ${v.verdagingsreden}`, i.nu)] };
   if (soort === "besloten") {

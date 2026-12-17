@@ -1,0 +1,120 @@
+{
+  "naam": "Wmo: het team verbetert wat de inwoner invulde; de inwoner en een ander team niet",
+  "personen": {
+    "karel": {
+      "rol": "inwoner"
+    },
+    "sara": {
+      "rol": "medewerker",
+      "team": "wmo"
+    },
+    "bram": {
+      "rol": "medewerker",
+      "team": "bezwaar"
+    }
+  },
+  "stappen": [
+    {
+      "nu": "2027-01-04T09:00:00Z"
+    },
+    {
+      "door": "karel",
+      "doe": "nl.vng.wmo.melding.gedaan",
+      "subject": "urn:wmo:3",
+      "data": {
+        "leefgebieden": [
+          "huishouden"
+        ],
+        "woonsituatie": "alleen",
+        "hulpvraag": "Hulp bij het huishouden.",
+        "voorWie": "mezelf",
+        "contact": {
+          "emailadres": "inwoner@example.nl",
+          "telefoonnummer": "0612345678"
+        }
+      }
+    },
+    {
+      "door": "bram",
+      "doe": "nl.vng.wmo.melding.gecorrigeerd",
+      "subject": "urn:wmo:3",
+      "data": {
+        "hulpvraag": "Iets anders."
+      },
+      "verwacht": "verboden"
+    },
+    {
+      "door": "karel",
+      "doe": "nl.vng.wmo.melding.gecorrigeerd",
+      "subject": "urn:wmo:3",
+      "data": {
+        "hulpvraag": "Iets anders."
+      },
+      "verwacht": "verboden"
+    },
+    {
+      "door": "sara",
+      "doe": "nl.vng.wmo.melding.gecorrigeerd",
+      "subject": "urn:wmo:3",
+      "data": {
+        "onderzoekTot": "2028-01-01T00:00:00Z"
+      },
+      "verwacht": "ongeldig"
+    },
+    {
+      "door": "sara",
+      "doe": "nl.vng.wmo.melding.gecorrigeerd",
+      "subject": "urn:wmo:3",
+      "data": {
+        "gegevens": {
+          "contact": {
+            "emailadres": "geen adres"
+          }
+        }
+      },
+      "verwacht": "ongeldig"
+    },
+    {
+      "door": "sara",
+      "doe": "nl.vng.wmo.melding.gecorrigeerd",
+      "subject": "urn:wmo:3",
+      "data": {
+        "gegevens": {
+          "contact": {
+            "emailadres": "nieuw@example.nl"
+          }
+        }
+      }
+    },
+    {
+      "stand": "urn:wmo:3",
+      "door": "sara",
+      "bevat": {
+        "status": "onderzoek",
+        "hulpvraag": "Hulp bij het huishouden.",
+        "gegevens": {
+          "woonsituatie": "alleen",
+          "contact": {
+            "emailadres": "nieuw@example.nl",
+            "telefoonnummer": "0612345678"
+          }
+        }
+      }
+    },
+    {
+      "door": "karel",
+      "doe": "nl.vng.wmo.melding.ingetrokken",
+      "subject": "urn:wmo:3",
+      "data": {}
+    },
+    {
+      "door": "sara",
+      "doe": "nl.vng.wmo.melding.gecorrigeerd",
+      "subject": "urn:wmo:3",
+      "data": {
+        "hulpvraag": "Na het einde."
+      },
+      "verwacht": "verboden"
+    }
+  ]
+}
