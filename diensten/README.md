@@ -105,7 +105,8 @@ nog niet gebouwd zijn.
 | Dienst | Module | Stappen |
 |---|---|---|
 | [Kwijtschelding gemeentelijke belastingen](kwijtschelding/) | `kwijtschelding` | 15, waarvan 1 nog niet gebouwd (administratief beroep) |
-| [Gehandicaptenparkeerkaart](gpk/) | `gpk` | 15, waarvan 1 nog niet gebouwd (bezwaar koppelen) |
+| [Gehandicaptenparkeerkaart](gpk/) | `gpk` | 17, waarvan enkele nog niet gebouwd (bezwaar koppelen) |
+| [Subsidie voor een activiteit](subsidie/) | `subsidie`, met gedeeld `toetsen`, `uitbetaling`, `betaling` | 23, waarvan 4 met een ontbrekende koppeling (Handelsregister, vergadersysteem, beschikking, bezwaar) |
 
 ## Bekijken in de app
 

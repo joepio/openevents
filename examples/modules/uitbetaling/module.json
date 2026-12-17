@@ -1,0 +1,10 @@
+{
+  "id": "uitbetaling",
+  "version": "0.1.0",
+  "title": "Uitbetalen: geld naar een inwoner of organisatie",
+  "description": "Een gedeelde module, de tegenhanger van betaling: een andere module vraagt een uitbetaling (voorschot, restant, toeslag), financiën krijgt een taak, voert die uit en wie erom vroeg reageert op uitbetaling.uitgevoerd. De ontvanger krijgt een bericht.",
+  "profile": "nl.vng.uitbetalingen",
+  "reageert": ["nl.vng.uitbetalingen.uitbetaling.uitgevoerd"],
+  "actor": "urn:openevents:module:uitbetaling",
+  "claims": { "rol": "systeem" }
+}

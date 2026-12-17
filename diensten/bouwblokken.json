@@ -1,5 +1,5 @@
 {
-  "versie": "0.3.0",
+  "versie": "0.4.0",
   "status": "Voorlopige lijst van Ontola/OpenEvents. Te vervangen of te mappen zodra we de serviceblokken van VNG (Joeri Diederen) en de procesbouwblokken van Rotterdam hebben.",
   "bouwblokken": [
     {
@@ -157,6 +157,36 @@
       "titel": "Evalueren en feedback",
       "omschrijving": "De inwoner geeft een oordeel of feedback.",
       "openevents": "Handeling beoordeeld (cijfer), zoals in openbareruimte."
+    },
+    {
+      "id": "toetsen",
+      "titel": "Toetsen door anderen",
+      "omschrijving": "Andere teams of partijen toetsen elk een eigen aspect (Bibob, juridisch, financieel) voordat er besloten wordt.",
+      "openevents": "Gedeelde module toetsen: een toets per team, elk team ziet alleen de eigen; de dienst reageert als alle toetsen klaar zijn."
+    },
+    {
+      "id": "uitbetalen",
+      "titel": "Uitbetalen",
+      "omschrijving": "De gemeente maakt geld over aan de aanvrager (voorschot, restant, toeslag).",
+      "openevents": "Gedeelde module uitbetaling: betaalopdracht en taak voor financiën; de dienst reageert op uitgevoerd."
+    },
+    {
+      "id": "wijzigen",
+      "titel": "Wijziging melden",
+      "omschrijving": "De aanvrager meldt een wijziging na het besluit; de behandelaar beoordeelt die.",
+      "openevents": "Twee handelingen van de dienst: melden en beoordelen."
+    },
+    {
+      "id": "verantwoorden",
+      "titel": "Verantwoorden",
+      "omschrijving": "Na afloop legt de aanvrager verantwoording af over wat er met het geld of de vergunning is gedaan.",
+      "openevents": "Een handeling met bijlagen; een wekker op de datum van de activiteit voor de herinnering en de termijn."
+    },
+    {
+      "id": "vaststellen",
+      "titel": "Vaststellen",
+      "omschrijving": "Het definitieve bedrag of besluit na verantwoording, met restant of terugvordering.",
+      "openevents": "Een handeling; het verschil gaat via uitbetaling of betaling."
     }
   ]
 }

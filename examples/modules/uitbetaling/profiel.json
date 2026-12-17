@@ -1,0 +1,70 @@
+{
+  "id": "nl.vng.uitbetalingen",
+  "version": "0.1.0",
+  "title": "Uitbetalingen",
+  "description": "Een betaalopdracht van de gemeente aan een inwoner of organisatie (voorschot, restant). De module uitbetaling beslist; andere modules vragen erom en reageren op uitgevoerd.",
+  "types": {
+    "nl.vng.uitbetalingen.uitbetaling": {
+      "title": "Uitbetaling",
+      "queryable": ["zaak", "aan", "kvk", "status", "door"],
+      "references": ["zaak"],
+      "schema": {
+        "type": "object",
+        "required": ["zaak", "aan", "bedrag", "omschrijving", "rekening", "status"],
+        "properties": {
+          "zaak": { "type": "string" },
+          "aan": { "type": "string", "x-persoonsgegeven": "identificerend" },
+          "kvk": { "type": "string", "description": "als de ontvanger een organisatie is" },
+          "door": { "type": "string", "description": "wie om de uitbetaling vroeg (meestal een module)" },
+          "bedrag": { "type": "integer", "minimum": 1, "description": "in centen" },
+          "omschrijving": { "type": "string" },
+          "rekening": { "type": "string", "x-persoonsgegeven": "financieel" },
+          "status": { "enum": ["opdracht", "uitgevoerd", "geannuleerd"] },
+          "uitgevoerdOp": { "type": "string" },
+          "kenmerk": { "type": "string" },
+          "taak": { "type": "string" }
+        }
+      },
+      "retention": { "from": "uitgevoerdOp", "keep": "P7Y" },
+      "rules": {
+        "read": "aan = actor() OR (kvk <> '' AND kvk = actor('kvk')) OR actor('team') = 'financien' OR actor('rol') IN ('systeem', 'medewerker', 'kcc')",
+        "create": "false",
+        "write": "false",
+        "mine": "aan = actor() OR kvk = actor('kvk')",
+        "fields": [
+          { "when": "actor('rol') = 'kcc'", "show": ["zaak", "bedrag", "omschrijving", "status", "uitgevoerdOp"] },
+          { "when": "actor('rol') = 'medewerker' AND actor('team') <> 'financien'", "show": ["zaak", "aan", "kvk", "bedrag", "omschrijving", "status", "uitgevoerdOp", "kenmerk"] }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.uitbetalingen.uitbetaling.gevraagd": {
+      "title": "Uitbetaling vragen",
+      "module": "uitbetaling",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": ["zaak", "aan", "bedrag", "omschrijving", "rekening"],
+        "properties": {
+          "zaak": { "type": "string" }, "aan": { "type": "string" }, "kvk": { "type": "string" },
+          "bedrag": { "type": "integer", "minimum": 1 }, "omschrijving": { "type": "string", "minLength": 1 },
+          "rekening": { "type": "string", "minLength": 1 }, "binnenDagen": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "nl.vng.uitbetalingen.uitbetaling.uitgevoerd": {
+      "title": "Uitbetaling uitgevoerd",
+      "module": "uitbetaling",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'financien' AND status = 'opdracht'",
+      "input": { "type": "object", "required": ["kenmerk"], "additionalProperties": false,
+        "properties": { "kenmerk": { "type": "string", "minLength": 1, "title": "Betaalkenmerk" } } }
+    },
+    "nl.vng.uitbetalingen.uitbetaling.geannuleerd": {
+      "title": "Uitbetaling annuleren",
+      "module": "uitbetaling",
+      "rule": "actor('rol') = 'systeem' AND status = 'opdracht'",
+      "input": { "type": "object", "properties": { "reden": { "type": "string" } } }
+    }
+  }
+}

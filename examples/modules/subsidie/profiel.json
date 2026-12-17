@@ -1,0 +1,754 @@
+{
+  "id": "nl.vng.subsidie",
+  "version": "0.1.0",
+  "title": "Subsidie voor een activiteit",
+  "description": "Subsidieaanvraag door een organisatie (eHerkenning) van quickscan tot vaststelling: volledigheid, ontvankelijkheid met budgetplafond, toetsen door andere teams, besluit in mandaat of door het college, verlening met voorschot, wijzigingen, verantwoording en vaststelling. Wie wat ziet volgt diensten/subsidie/doelbindingen.json.",
+  "types": {
+    "nl.vng.subsidie.aanvraag": {
+      "title": "Subsidieaanvraag",
+      "queryable": [
+        "kvk",
+        "status",
+        "regeling",
+        "jaar",
+        "contactpersoon",
+        "team",
+        "beslisTot"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "aanvrager",
+          "kvk",
+          "regeling",
+          "activiteit",
+          "bedrag",
+          "status"
+        ],
+        "properties": {
+          "aanvrager": {
+            "type": "string",
+            "description": "wie namens de organisatie indiende",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "kvk": {
+            "type": "string"
+          },
+          "organisatie": {
+            "type": "string"
+          },
+          "regeling": {
+            "enum": [
+              "sportevenement"
+            ]
+          },
+          "activiteit": {
+            "type": "object",
+            "required": [
+              "titel",
+              "datum"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "titel": {
+                "type": "string",
+                "minLength": 1,
+                "title": "Naam van de activiteit"
+              },
+              "datum": {
+                "type": "string",
+                "format": "date",
+                "title": "Datum"
+              },
+              "locatie": {
+                "type": "string",
+                "title": "Locatie"
+              },
+              "bezoekers": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Verwachte bezoekers"
+              }
+            }
+          },
+          "jaar": {
+            "type": "integer"
+          },
+          "bedrag": {
+            "type": "integer",
+            "description": "aangevraagd, in centen"
+          },
+          "begroting": {
+            "type": "integer",
+            "description": "totale kosten, in centen"
+          },
+          "onderbouwing": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "rekening": {
+            "type": "string",
+            "x-persoonsgegeven": "financieel"
+          },
+          "bijlagen": {
+            "type": "object"
+          },
+          "vorige": {
+            "type": "string"
+          },
+          "ontvankelijkheid": {
+            "type": "object",
+            "description": "automatische check: op tijd en budget"
+          },
+          "status": {
+            "enum": [
+              "volledigheid",
+              "aanvullen",
+              "toetsen",
+              "voorstel",
+              "besluiten",
+              "college",
+              "verleend",
+              "vaststellen",
+              "vastgesteld",
+              "afgewezen",
+              "buiten-behandeling",
+              "ingetrokken"
+            ]
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "contactpersoon": {
+            "type": "string"
+          },
+          "contactpersoonNaam": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aanvulling": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "reden": {
+            "type": "string"
+          },
+          "ontvankelijkOp": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "toetsen": {
+            "type": "object"
+          },
+          "voorstel": {
+            "type": "object"
+          },
+          "voorgesteldDoor": {
+            "type": "string"
+          },
+          "collegeDatum": {
+            "type": "string"
+          },
+          "besloten": {
+            "type": "string"
+          },
+          "beslotenDoor": {
+            "type": "string"
+          },
+          "besluitorgaan": {
+            "enum": [
+              "mandaat",
+              "college"
+            ]
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "verleend": {
+            "type": "integer"
+          },
+          "voorschot": {
+            "type": "integer"
+          },
+          "uitbetaald": {
+            "type": "integer"
+          },
+          "verantwoordenVoor": {
+            "type": "string"
+          },
+          "wijziging": {
+            "type": "object"
+          },
+          "verantwoording": {
+            "type": "object"
+          },
+          "vastgesteldBedrag": {
+            "type": "integer"
+          },
+          "vastgesteldDoor": {
+            "type": "string"
+          },
+          "vaststellingMotivering": {
+            "type": "string"
+          },
+          "feedback": {
+            "type": "object"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P10Y"
+      },
+      "rules": {
+        "read": "kvk = actor('kvk') OR actor('team') IN ('subsidies','bestuursondersteuning') OR actor('rol') IN ('systeem','kcc') OR (actor('team') IN ('bibob','juridisch','financien') AND status IN ('toetsen','voorstel','besluiten','college','verleend','vaststellen','vastgesteld'))",
+        "create": "false",
+        "write": "false",
+        "mine": "kvk = actor('kvk')",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "organisatie",
+              "regeling",
+              "activiteit",
+              "status",
+              "ingediend",
+              "beslisTot",
+              "contactpersoonNaam",
+              "collegeDatum",
+              "verantwoordenVoor"
+            ]
+          },
+          {
+            "when": "actor('team') IN ('bibob','juridisch','financien')",
+            "show": [
+              "organisatie",
+              "kvk",
+              "regeling",
+              "activiteit",
+              "bedrag",
+              "begroting",
+              "onderbouwing",
+              "bijlagen",
+              "status"
+            ]
+          },
+          {
+            "when": "actor('team') = 'bestuursondersteuning'",
+            "show": [
+              "organisatie",
+              "kvk",
+              "regeling",
+              "activiteit",
+              "bedrag",
+              "begroting",
+              "onderbouwing",
+              "bijlagen",
+              "status",
+              "toetsen",
+              "voorstel",
+              "voorgesteldDoor",
+              "collegeDatum",
+              "besloten",
+              "besluitorgaan"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.subsidie.aanvraag.ingediend": {
+      "title": "Subsidie aanvragen",
+      "module": "subsidie",
+      "rule": "actor('rol') = 'organisatie'",
+      "input": {
+        "type": "object",
+        "required": [
+          "regeling",
+          "activiteit",
+          "bedrag",
+          "begroting",
+          "onderbouwing",
+          "rekening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "regeling": {
+            "enum": [
+              "sportevenement"
+            ],
+            "title": "Regeling"
+          },
+          "activiteit": {
+            "type": "object",
+            "required": [
+              "titel",
+              "datum"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "titel": {
+                "type": "string",
+                "minLength": 1,
+                "title": "Naam van de activiteit"
+              },
+              "datum": {
+                "type": "string",
+                "format": "date",
+                "title": "Datum"
+              },
+              "locatie": {
+                "type": "string",
+                "title": "Locatie"
+              },
+              "bezoekers": {
+                "type": "integer",
+                "minimum": 0,
+                "title": "Verwachte bezoekers"
+              }
+            }
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Gevraagd bedrag (in centen)"
+          },
+          "begroting": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Totale kosten (in centen)"
+          },
+          "onderbouwing": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waarom past de activiteit bij de doelen van de regeling?"
+          },
+          "rekening": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Rekeningnummer (IBAN) van de organisatie"
+          },
+          "bijlagen": {
+            "type": "object",
+            "title": "Bijlagen",
+            "additionalProperties": false,
+            "properties": {
+              "activiteitenplan": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Activiteitenplan"
+              },
+              "begroting": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Begroting"
+              },
+              "statuten": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Statuten"
+              },
+              "jaarverslag": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Jaarverslag"
+              },
+              "kvkUittreksel": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Uittreksel KvK"
+              },
+              "andereSubsidies": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Overzicht andere subsidies"
+              }
+            }
+          },
+          "vorige": {
+            "type": "string",
+            "title": "Vorige aanvraag om gegevens van over te nemen"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.opgepakt": {
+      "title": "Oppakken en contactpersoon worden",
+      "module": "subsidie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'subsidies' AND status = 'volledigheid' AND contactpersoon IS NULL",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.subsidie.aanvraag.aanvulling-gevraagd": {
+      "title": "Om aanvulling vragen",
+      "module": "subsidie",
+      "rule": "contactpersoon = actor() AND status = 'volledigheid'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Wat ontbreekt"
+          },
+          "termijnDagen": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 42,
+            "title": "Termijn (dagen)"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.aangevuld": {
+      "title": "Aanvraag aanvullen",
+      "module": "subsidie",
+      "rule": "kvk = actor('kvk') AND status = 'aanvullen'",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "bijlagen": {
+            "type": "object",
+            "title": "Bijlagen",
+            "additionalProperties": false,
+            "properties": {
+              "activiteitenplan": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Activiteitenplan"
+              },
+              "begroting": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Begroting"
+              },
+              "statuten": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Statuten"
+              },
+              "jaarverslag": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Jaarverslag"
+              },
+              "kvkUittreksel": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Uittreksel KvK"
+              },
+              "andereSubsidies": {
+                "type": "string",
+                "description": "verwijzing naar een bijlage (/bijlagen/...)",
+                "title": "Overzicht andere subsidies"
+              }
+            }
+          },
+          "toelichting": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.buiten-behandeling": {
+      "title": "Niet in behandeling nemen",
+      "module": "subsidie",
+      "rule": "(contactpersoon = actor() OR actor('rol') = 'systeem') AND status IN ('volledigheid','aanvullen')",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "properties": {
+          "reden": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.ontvankelijk": {
+      "title": "Volledig en ontvankelijk verklaren",
+      "module": "subsidie",
+      "rule": "contactpersoon = actor() AND status = 'volledigheid'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.subsidie.aanvraag.getoetst": {
+      "title": "Alle toetsen afgerond",
+      "module": "subsidie",
+      "rule": "actor('rol') = 'systeem' AND status = 'toetsen'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "toetsen": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.voorgesteld": {
+      "title": "Besluit voorstellen",
+      "module": "subsidie",
+      "rule": "contactpersoon = actor() AND status = 'voorstel'",
+      "input": {
+        "type": "object",
+        "required": [
+          "besluit",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "besluit": {
+            "enum": [
+              "verlenen",
+              "afwijzen"
+            ],
+            "title": "Voorstel"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Te verlenen bedrag (in centen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Motivering"
+          },
+          "voorwaarden": {
+            "type": "string",
+            "title": "Voorwaarden"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.geagendeerd": {
+      "title": "Agenderen voor het college",
+      "module": "subsidie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'bestuursondersteuning' AND status = 'college' AND collegeDatum IS NULL",
+      "input": {
+        "type": "object",
+        "required": [
+          "vergadering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "vergadering": {
+            "type": "string",
+            "format": "date",
+            "title": "Collegevergadering"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.besloten": {
+      "title": "Besluit vastleggen",
+      "module": "subsidie",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = 'subsidies' AND status = 'besluiten' AND voorgesteldDoor <> actor()) OR (actor('rol') = 'medewerker' AND actor('team') = 'bestuursondersteuning' AND status = 'college' AND collegeDatum IS NOT NULL)",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "conform",
+              "anders"
+            ],
+            "title": "Besluit conform het voorstel?"
+          },
+          "motivering": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.uitbetaling-geboekt": {
+      "title": "Uitbetaling geboekt",
+      "module": "subsidie",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag"
+        ],
+        "properties": {
+          "bedrag": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.wijziging-gemeld": {
+      "title": "Wijziging in de activiteit melden",
+      "module": "subsidie",
+      "rule": "kvk = actor('kvk') AND status = 'verleend'",
+      "input": {
+        "type": "object",
+        "required": [
+          "omschrijving"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "omschrijving": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Wat verandert er?"
+          },
+          "nieuweDatum": {
+            "type": "string",
+            "format": "date",
+            "title": "Nieuwe datum (als die verandert)"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.wijziging-beoordeld": {
+      "title": "Wijziging beoordelen",
+      "module": "subsidie",
+      "rule": "contactpersoon = actor() AND status = 'verleend'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "akkoord",
+              "niet-akkoord"
+            ]
+          },
+          "toelichting": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.verantwoord": {
+      "title": "Verantwoording afleggen",
+      "module": "subsidie",
+      "rule": "kvk = actor('kvk') AND status = 'verleend'",
+      "input": {
+        "type": "object",
+        "required": [
+          "kosten",
+          "opbrengsten",
+          "verslag",
+          "financieelVerslag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kosten": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Werkelijke kosten (in centen)"
+          },
+          "opbrengsten": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Opbrengsten (in centen)"
+          },
+          "verslag": {
+            "type": "string",
+            "description": "verwijzing naar een bijlage (/bijlagen/...)",
+            "title": "Inhoudelijk verslag"
+          },
+          "financieelVerslag": {
+            "type": "string",
+            "description": "verwijzing naar een bijlage (/bijlagen/...)",
+            "title": "Financieel verslag"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.vastgesteld": {
+      "title": "Subsidie vaststellen",
+      "module": "subsidie",
+      "rule": "contactpersoon = actor() AND status = 'vaststellen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Vast te stellen bedrag (in centen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.feedback-gegeven": {
+      "title": "Laat weten hoe het ging",
+      "module": "subsidie",
+      "rule": "kvk = actor('kvk') AND status IN ('vastgesteld','afgewezen','buiten-behandeling')",
+      "input": {
+        "type": "object",
+        "required": [
+          "score"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "score": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "title": "Hoe tevreden bent u? (1 tot 5)"
+          },
+          "opmerking": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Wat kan beter?"
+          }
+        }
+      }
+    },
+    "nl.vng.subsidie.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "subsidie",
+      "rule": "kvk = actor('kvk') AND status IN ('volledigheid','aanvullen','toetsen','voorstel','besluiten')",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  }
+}

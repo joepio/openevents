@@ -1,0 +1,69 @@
+{
+  "id": "nl.vng.toetsen",
+  "version": "0.1.0",
+  "title": "Toetsen",
+  "description": "Een toets bij een zaak door één team, met akkoord of niet-akkoord en een toelichting. Het team dat de zaak behandelt (eigenaar) ziet alle toetsen; een toetsend team alleen de eigen.",
+  "types": {
+    "nl.vng.toetsen.toets": {
+      "title": "Toets",
+      "queryable": ["zaak", "team", "eigenaar", "status", "door", "soort"],
+      "references": ["zaak"],
+      "schema": {
+        "type": "object",
+        "required": ["zaak", "soort", "titel", "team", "eigenaar", "status"],
+        "properties": {
+          "zaak": { "type": "string" },
+          "soort": { "type": "string" },
+          "titel": { "type": "string" },
+          "team": { "type": "string", "description": "het team dat toetst" },
+          "eigenaar": { "type": "string", "description": "het team dat de zaak behandelt" },
+          "door": { "type": "string", "description": "wie de toets vroeg (meestal een module)" },
+          "status": { "enum": ["open", "akkoord", "niet-akkoord", "vervallen"] },
+          "toelichting": { "type": "string", "x-vrijeTekst": true },
+          "uitgevoerdDoor": { "type": "string" },
+          "uitgevoerdOp": { "type": "string" },
+          "deadline": { "type": "string" }
+        }
+      },
+      "retention": { "from": "uitgevoerdOp", "keep": "P7Y" },
+      "rules": {
+        "read": "actor('team') = team OR actor('team') = eigenaar OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.toetsen.toets.gevraagd": {
+      "title": "Toets vragen",
+      "module": "toetsen",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": ["zaak", "soort", "titel", "team", "eigenaar"],
+        "properties": {
+          "zaak": { "type": "string" }, "soort": { "type": "string" }, "titel": { "type": "string" },
+          "team": { "type": "string" }, "eigenaar": { "type": "string" }, "werkdagen": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "nl.vng.toetsen.toets.uitgevoerd": {
+      "title": "Toets afronden",
+      "module": "toetsen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = team AND status = 'open'",
+      "input": {
+        "type": "object", "required": ["uitkomst"], "additionalProperties": false,
+        "properties": {
+          "uitkomst": { "enum": ["akkoord", "niet-akkoord"], "title": "Uitkomst" },
+          "toelichting": { "type": "string", "maxLength": 2000, "title": "Toelichting (verplicht bij niet-akkoord)" }
+        }
+      }
+    },
+    "nl.vng.toetsen.toets.vervallen": {
+      "title": "Toets laten vervallen",
+      "module": "toetsen",
+      "rule": "actor('rol') = 'systeem' AND status = 'open'",
+      "input": { "type": "object", "properties": {} }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "subsidie",
+  "version": "0.1.0",
+  "title": "Subsidie voor een activiteit",
+  "description": "Van quickscan tot vaststelling, voor een organisatie. Gebruikt de gedeelde modules toetsen (Bibob, staatssteun, financieel), uitbetaling (voorschot en restant) en betaling (terugvordering). Plafond, termijnen en drempels zijn demowaarden. De dienst staat in diensten/subsidie.",
+  "profile": "nl.vng.subsidie",
+  "reageert": [
+    "nl.vng.subsidie.",
+    "nl.vng.toetsen.toets.uitgevoerd",
+    "nl.vng.uitbetalingen.uitbetaling.uitgevoerd"
+  ],
+  "actor": "urn:openevents:module:subsidie",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "quickscan": {
+      "title": "Zou ik in aanmerking kunnen komen?",
+      "description": "Op tijd, budget, wie besluit en welke stukken nodig zijn. Slaat niets op; geen garantie.",
+      "input": {
+        "type": "object",
+        "required": [
+          "regeling",
+          "datum",
+          "bedrag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "regeling": {
+            "enum": [
+              "sportevenement"
+            ]
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum van de activiteit"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Gewenst bedrag (in centen)"
+          },
+          "doelPast": {
+            "type": "boolean",
+            "title": "Past de activiteit bij sport en bewegen in de gemeente?"
+          }
+        }
+      }
+    }
+  }
+}

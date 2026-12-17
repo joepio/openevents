@@ -1,0 +1,632 @@
+{
+  "dienst": "subsidie",
+  "titel": "Subsidie aanvragen voor een activiteit (boven 50.000 euro)",
+  "versie": "0.1.0",
+  "status": "Concept. Volgorde en lagen getoetst aan een service blueprint van een gemeente (wensbeeld); generiek gemaakt, zonder gemeentelijke namen. Plafond, termijnen, drempel en voorschot zijn demowaarden.",
+  "module": "subsidie",
+  "profiel": "nl.vng.subsidie",
+  "lanes": {
+    "klant": "Wat de aanvrager (een organisatie) doet en denkt",
+    "frontstage": "Wat de aanvrager van de gemeente ziet",
+    "backstage": "Wat medewerkers doen zonder dat de aanvrager het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "lagen": {
+    "kpis": "Wat de gemeente meet om de stap te verbeteren",
+    "systemen": "Welke voorzieningen de stap nodig heeft",
+    "gegevens": "Welke gegevens in de stap worden verwerkt"
+  },
+  "fasen": [
+    "oriënteren",
+    "aanvragen",
+    "behandelen",
+    "besluiten",
+    "uitvoeren",
+    "verantwoorden",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "vinden",
+      "fase": "oriënteren",
+      "bouwblok": "orienteren",
+      "klant": "Zoekt een half jaar vooraf hoe hij subsidie aanvraagt",
+      "frontstage": "Chat of zoekfunctie leidt naar de juiste regeling; tip over een evenementenvergunning",
+      "backstage": "",
+      "ondersteunend": "Productcatalogus, kennisbank",
+      "handelingen": [],
+      "werkstap": null,
+      "kanalen": [
+        "website",
+        "chat"
+      ],
+      "kpis": [
+        "% dat direct de juiste regeling vindt",
+        "aantal vragen over subsidies"
+      ],
+      "systemen": [
+        "website",
+        "chatbot",
+        "productcatalogus"
+      ],
+      "gegevens": [
+        "zoekvraag"
+      ]
+    },
+    {
+      "id": "quickscan",
+      "fase": "oriënteren",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Wil weten of een aanvraag zin heeft",
+      "frontstage": "Vier of vijf vragen; advies, doorlooptijd, nodige stukken en 'geen garantie'",
+      "backstage": "",
+      "ondersteunend": "Module rekent met de regels van de ontvankelijkheidstoets, zonder iets op te slaan",
+      "handelingen": [],
+      "werkstap": null,
+      "kanalen": [
+        "website"
+      ],
+      "kpis": [
+        "% dat de scan afmaakt",
+        "% kansrijk dat ook wordt toegekend"
+      ],
+      "systemen": [
+        "vraag aan de module"
+      ],
+      "gegevens": [
+        "datum, bedrag (niet bewaard)"
+      ],
+      "vragen": [
+        "subsidie/quickscan"
+      ]
+    },
+    {
+      "id": "aanvragen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Logt in namens de stichting en vult de aanvraag in",
+      "frontstage": "Formulier met gegevens uit het KvK-register vooringevuld; opslaan en later verder",
+      "backstage": "",
+      "ondersteunend": "eHerkenning: kvk en organisatie uit het token",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ingediend"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% dat het formulier afmaakt",
+        "invultijd"
+      ],
+      "systemen": [
+        "eHerkenning",
+        "formulieren",
+        "KvK"
+      ],
+      "gegevens": [
+        "organisatie",
+        "activiteit",
+        "bedrag",
+        "onderbouwing",
+        "rekening"
+      ],
+      "ontbreekt": "Voorinvullen uit het Handelsregister is nog niet gekoppeld."
+    },
+    {
+      "id": "bijlagen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvullen",
+      "klant": "Uploadt plan, begroting, statuten en jaarverslag",
+      "frontstage": "Uitleg per document en een automatische check op het formaat",
+      "backstage": "",
+      "ondersteunend": "Bijlagen",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ingediend",
+        "nl.vng.subsidie.aanvraag.aangevuld"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% aanvragen dat in één keer volledig is"
+      ],
+      "systemen": [
+        "bijlagenopslag"
+      ],
+      "gegevens": [
+        "bijlagen"
+      ]
+    },
+    {
+      "id": "ontvangst",
+      "fase": "aanvragen",
+      "bouwblok": "ontvangst-bevestigen",
+      "klant": "Weet dat de aanvraag binnen is en wat er gebeurt",
+      "frontstage": "Bevestiging met vervolgstappen en looptijd, volgen in de zaak",
+      "backstage": "",
+      "ondersteunend": "Module stuurt het bericht",
+      "handelingen": [
+        "openevents.bericht.verstuurd"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid",
+        "e-mail"
+      ],
+      "kpis": [
+        "% dat de bevestiging leest"
+      ],
+      "systemen": [
+        "berichtenbox"
+      ],
+      "gegevens": [
+        "kenmerk"
+      ]
+    },
+    {
+      "id": "oppakken",
+      "fase": "behandelen",
+      "bouwblok": "overdragen",
+      "klant": "Krijgt een vaste contactpersoon",
+      "frontstage": "Bericht met naam van de contactpersoon",
+      "backstage": "Behandelaar pakt de aanvraag op uit de werkvoorraad van team subsidies",
+      "ondersteunend": "Werkvoorraad op team en kenmerk",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.opgepakt"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "tijd tot oppakken (doel 2 werkdagen)"
+      ],
+      "systemen": [
+        "OpenEvents werkplek"
+      ],
+      "gegevens": [
+        "contactpersoon"
+      ]
+    },
+    {
+      "id": "volledigheid",
+      "fase": "behandelen",
+      "bouwblok": "aanvullen",
+      "klant": "Vult zo nodig aan",
+      "frontstage": "Bericht met wat ontbreekt en de termijn",
+      "backstage": "Behandelaar toetst volledigheid; niet aangevuld is buiten behandeling",
+      "ondersteunend": "Wekker op de termijn",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.aanvulling-gevraagd",
+        "nl.vng.subsidie.aanvraag.aangevuld",
+        "nl.vng.subsidie.aanvraag.buiten-behandeling"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% met aanvulling",
+        "% buiten behandeling"
+      ],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": [
+        "wat ontbreekt"
+      ]
+    },
+    {
+      "id": "ontvankelijk",
+      "fase": "behandelen",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "Bericht dat de aanvraag volledig is",
+      "backstage": "Behandelaar verklaart ontvankelijk",
+      "ondersteunend": "Automatische check: op tijd en binnen het budgetplafond",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ontvankelijk"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [],
+      "kpis": [
+        "% niet op tijd",
+        "budget benut"
+      ],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": [
+        "ontvankelijkheid",
+        "budget"
+      ]
+    },
+    {
+      "id": "toetsen",
+      "fase": "behandelen",
+      "bouwblok": "toetsen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Bibob, staatssteun en financiële toets, elk door een eigen team",
+      "ondersteunend": "Gedeelde module toetsen: elk team ziet alleen de eigen toets",
+      "handelingen": [
+        "nl.vng.toetsen.toets.gevraagd",
+        "nl.vng.toetsen.toets.uitgevoerd",
+        "nl.vng.subsidie.aanvraag.getoetst"
+      ],
+      "werkstap": "toetsen",
+      "kanalen": [],
+      "kpis": [
+        "doorlooptijd per toets",
+        "% niet-akkoord"
+      ],
+      "systemen": [
+        "OpenEvents (module toetsen)"
+      ],
+      "gegevens": [
+        "uitkomst en toelichting per toets"
+      ]
+    },
+    {
+      "id": "status",
+      "fase": "behandelen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status, contactpersoon en termijn",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact",
+      "kanalen": [
+        "telefoon"
+      ],
+      "kpis": [
+        "% vragen dat het KCC zelf beantwoordt"
+      ],
+      "systemen": [
+        "KCC-systeem"
+      ],
+      "gegevens": [
+        "status",
+        "contactpersoon"
+      ]
+    },
+    {
+      "id": "voorstel",
+      "fase": "besluiten",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Contactpersoon stelt het besluit voor, met bedrag en voorwaarden",
+      "ondersteunend": "Budget opnieuw gecheckt",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.voorgesteld"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [],
+      "kpis": [
+        "doorlooptijd tot voorstel"
+      ],
+      "systemen": [
+        "OpenEvents",
+        "documentgenerator"
+      ],
+      "gegevens": [
+        "voorstel",
+        "motivering"
+      ]
+    },
+    {
+      "id": "college",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Hoort wanneer het college beslist en kan zijn bestuur informeren",
+      "frontstage": "Bericht met de datum van de collegevergadering",
+      "backstage": "Bestuursondersteuning agendeert en legt het collegebesluit vast",
+      "ondersteunend": "Vanaf het drempelbedrag; vergadersysteem",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.geagendeerd",
+        "nl.vng.subsidie.aanvraag.besloten"
+      ],
+      "werkstap": "college",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "tijd tussen voorstel en collegebesluit"
+      ],
+      "systemen": [
+        "vergadersysteem"
+      ],
+      "gegevens": [
+        "collegedatum",
+        "besluit"
+      ],
+      "ontbreekt": "Koppeling met het vergadersysteem: agenderen is nu een handeling."
+    },
+    {
+      "id": "mandaat",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Onder de drempel besluit een tweede medewerker van het team (vier ogen)",
+      "ondersteunend": "Regel in het profiel: wie voorstelt, besluit niet",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.besloten"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [],
+      "kpis": [
+        "doorlooptijd aanvraag tot besluit"
+      ],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": [
+        "besluit"
+      ]
+    },
+    {
+      "id": "beschikking",
+      "fase": "besluiten",
+      "bouwblok": "informeren",
+      "klant": "Leest het besluit, het bedrag en wat hij moet doen",
+      "frontstage": "Verleningsbeschikking in de zaak, met instructie voor verantwoording en wijzigingen",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "openevents.bericht.verstuurd"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% bezwaren"
+      ],
+      "systemen": [
+        "berichtenbox",
+        "documentgenerator"
+      ],
+      "gegevens": [
+        "verleend bedrag",
+        "voorschot"
+      ],
+      "ontbreekt": "De beschikking als document (sjabloon) ontbreekt; nu een bericht."
+    },
+    {
+      "id": "voorschot",
+      "fase": "uitvoeren",
+      "bouwblok": "uitbetalen",
+      "klant": "Ziet dat het voorschot is overgemaakt",
+      "frontstage": "Bericht met bedrag en kenmerk",
+      "backstage": "Financiën voert de betaalopdracht uit",
+      "ondersteunend": "Gedeelde module uitbetaling; financiële administratie",
+      "handelingen": [
+        "nl.vng.uitbetalingen.uitbetaling.gevraagd",
+        "nl.vng.uitbetalingen.uitbetaling.uitgevoerd",
+        "nl.vng.subsidie.aanvraag.uitbetaling-geboekt"
+      ],
+      "werkstap": "uitbetalen",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "dagen tussen besluit en betaling"
+      ],
+      "systemen": [
+        "financiële administratie"
+      ],
+      "gegevens": [
+        "bedrag",
+        "rekening"
+      ]
+    },
+    {
+      "id": "wijziging",
+      "fase": "uitvoeren",
+      "bouwblok": "wijzigen",
+      "klant": "Meldt dat er iets verandert aan de activiteit",
+      "frontstage": "Formulier in de zaak; antwoord van de contactpersoon",
+      "backstage": "Contactpersoon beoordeelt; een nieuwe datum verschuift de verantwoordingstermijn",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.wijziging-gemeld",
+        "nl.vng.subsidie.aanvraag.wijziging-beoordeld"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "aantal wijzigingen"
+      ],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": [
+        "wijziging"
+      ]
+    },
+    {
+      "id": "herinnering",
+      "fase": "verantwoorden",
+      "bouwblok": "informeren",
+      "klant": "Krijgt de dag na de activiteit een herinnering",
+      "frontstage": "Bericht met termijn en formulier",
+      "backstage": "",
+      "ondersteunend": "Wekker op de datum van de activiteit",
+      "handelingen": [
+        "openevents.bericht.verstuurd"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid",
+        "e-mail"
+      ],
+      "kpis": [
+        "% op tijd verantwoord"
+      ],
+      "systemen": [
+        "berichtenbox"
+      ],
+      "gegevens": [
+        "datum activiteit"
+      ]
+    },
+    {
+      "id": "verantwoorden",
+      "fase": "verantwoorden",
+      "bouwblok": "verantwoorden",
+      "klant": "Levert inhoudelijk en financieel verslag aan",
+      "frontstage": "Verantwoordingsformulier en format voor het financieel verslag",
+      "backstage": "Team krijgt een signaal als de termijn verstrijkt",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.verantwoord"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% op tijd",
+        "% met vragen"
+      ],
+      "systemen": [
+        "formulieren",
+        "bijlagenopslag"
+      ],
+      "gegevens": [
+        "kosten",
+        "opbrengsten",
+        "verslagen"
+      ]
+    },
+    {
+      "id": "vaststellen",
+      "fase": "afronden",
+      "bouwblok": "vaststellen",
+      "klant": "Hoort dat alles akkoord is, of wat hij terug moet betalen",
+      "frontstage": "Vaststellingsbericht; restant of betaaltaak in de zaak",
+      "backstage": "Contactpersoon stelt vast; restant via uitbetaling, te veel via betaling",
+      "ondersteunend": "Gedeelde modules uitbetaling en betaling",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.vastgesteld",
+        "nl.vng.uitbetalingen.uitbetaling.gevraagd",
+        "nl.vng.betalingen.betaling.gevraagd",
+        "nl.vng.betalingen.betaling.voldaan"
+      ],
+      "werkstap": "subsidie-behandelen",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% terugvordering",
+        "doorlooptijd vaststelling"
+      ],
+      "systemen": [
+        "OpenEvents",
+        "financiële administratie"
+      ],
+      "gegevens": [
+        "vastgesteld bedrag"
+      ]
+    },
+    {
+      "id": "feedback",
+      "fase": "afronden",
+      "bouwblok": "evalueren",
+      "klant": "Laat weten hoe het ging",
+      "frontstage": "Korte vraag in de zaak",
+      "backstage": "Team subsidies gebruikt de antwoorden om te verbeteren",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.feedback-gegeven"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "klanttevredenheid"
+      ],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": [
+        "score",
+        "opmerking"
+      ]
+    },
+    {
+      "id": "volgend-jaar",
+      "fase": "afronden",
+      "bouwblok": "verlengen",
+      "klant": "Organiseert het volgend jaar weer",
+      "frontstage": "Bericht een half jaar vooraf; vorige aanvraag als basis",
+      "backstage": "",
+      "ondersteunend": "Statuten en jaarverslag worden overgenomen",
+      "handelingen": [
+        "openevents.bericht.verstuurd"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [
+        "% herhaalaanvragen"
+      ],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": [
+        "vorige aanvraag"
+      ]
+    },
+    {
+      "id": "bezwaar",
+      "fase": "afronden",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Maakt bezwaar tegen afwijzing of vaststelling",
+      "frontstage": "",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": null,
+      "kanalen": [],
+      "kpis": [
+        "% bezwaren"
+      ],
+      "systemen": [
+        "bezwaarmodule"
+      ],
+      "gegevens": [],
+      "ontbreekt": "Bezwaar is nog niet gekoppeld aan de subsidiebesluiten."
+    },
+    {
+      "id": "intrekken",
+      "fase": "aanvragen",
+      "bouwblok": "intrekken",
+      "klant": "Trekt de aanvraag in",
+      "frontstage": "Knop in de zaak",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken",
+      "kanalen": [
+        "mijnoverheid"
+      ],
+      "kpis": [],
+      "systemen": [
+        "OpenEvents"
+      ],
+      "gegevens": []
+    }
+  ]
+}

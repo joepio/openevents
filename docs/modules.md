@@ -4,7 +4,7 @@ Een module is een klein, open pakket met de logica van één domein: bezwaar, me
 
 ## Wat er nu werkt (december 2026)
 
-Twaalf modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
+Vijftien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
 
 | Module | Profiel | Wat erin zit |
 |---|---|---|
@@ -20,6 +20,9 @@ Twaalf modules draaien, elk met scenariotests. Ze wijken op een paar punten af v
 | `woo` | `nl.vng.woo` | verzoek, beoordeling per document, zienswijze van derden met opschorting, verdagen, besluit en openbare publicatie |
 | `kwijtschelding` | `nl.vng.kwijtschelding` | verzoek per aanslag, geautomatiseerde toets (Inlichtingenbureau), betalingscapaciteit en vermogen, aanvullen met hersteltermijn, invordering stil tijdens behandeling, restant via betaling; de dienst (blueprint en doelbindingen) staat in [diensten/kwijtschelding](../diensten/kwijtschelding/) |
 | `gpk` | `nl.vng.gpk` | gehandicaptenparkeerkaart: vraag `check`, aanvraag met afspraak bij de keuringsarts, eerst betalen (onbetaald vervalt), keuringsarts geeft alleen de uitslag door (invoer dicht) en het besluit volgt die, kaart aan de balie, geldige keuring hergebruiken, instellingskaart met vier ogen (`voorgesteldDoor <> actor()`), BOA ziet alleen de kaart, feedback; de dienst met privacyoverzicht staat in [diensten/gpk](../diensten/gpk/) |
+| `toetsen` | `nl.vng.toetsen` | gedeeld: een toets (Bibob, staatssteun, financieel) door een ander team, met taak, akkoord of niet-akkoord met toelichting; de vragende module reageert op de uitkomst |
+| `uitbetaling` | `nl.vng.uitbetalingen` | gedeeld: betaalopdracht aan een inwoner of organisatie, uitgevoerd door team financiën; rekeningnummer alleen zichtbaar voor financiën |
+| `subsidie` | `nl.vng.subsidie` | subsidie voor een activiteit door een organisatie: vraag `quickscan`, ontvankelijkheid met plafond, toetsen via `toetsen`, mandaat met vier ogen of college, voorschot via `uitbetaling`, wijziging, verantwoording na de activiteit, vaststelling met restant of terugvordering via `betaling`; de dienst staat in [diensten/subsidie](../diensten/subsidie/) |
 
 Een module is een map:
 

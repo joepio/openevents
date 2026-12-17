@@ -27,6 +27,12 @@ for (const m of readdirSync(modulesDir)) {
   if (existsSync(pf)) for (const a of Object.keys(lees(pf).actions || {})) handelingen.set(a, m);
 }
 const bestaatHandeling = (t) => handelingen.has(t) || t.startsWith("openevents.");
+// Types uit alle modules: een dienst gebruikt ook gedeelde modules (toetsen, uitbetaling).
+const alleTypes = new Map();
+for (const m of readdirSync(modulesDir)) {
+  const pf = join(modulesDir, m, "profiel.json");
+  if (existsSync(pf)) for (const [t, def] of Object.entries(lees(pf).types || {})) alleTypes.set(t, def);
+}
 
 function tabel(b) {
   const regels = ["| Fase | Stap | Bouwblok | Inwoner | Frontstage | Backstage | Ondersteunend | Handeling | Werkstap |", "|---|---|---|---|---|---|---|---|---|"];
@@ -79,7 +85,7 @@ function controleer(dienst) {
   const filters = [];
   for (const p of db.purposes) {
     for (const [type, acc] of Object.entries(p.access)) {
-      const t = profiel.types[type];
+      const t = profiel.types[type] || alleTypes.get(type);
       if (!t) { fout.push(`${p.title}: type ${type} niet in profiel`); continue; }
       const props = Object.keys(t.schema.properties || {});
       if (acc.fields !== "*") for (const f of acc.fields) if (!props.includes(f)) fout.push(`${p.title}: veld ${f} niet in ${type}`);
@@ -111,7 +117,7 @@ function controleer(dienst) {
   for (const p of db.purposes) {
     const art9 = (p.legalBasis || []).filter((g) => g.type === "art9");
     for (const [type, acc] of Object.entries(p.access)) {
-      const props = profiel.types[type]?.schema.properties || {};
+      const props = (profiel.types[type] || alleTypes.get(type))?.schema.properties || {};
       const velden = acc.fields === "*" ? Object.keys(props) : acc.fields;
       const bijzonder = velden.filter((f) => categorieen.get(props[f]?.["x-persoonsgegeven"])?.art9);
       if (!bijzonder.length) continue;

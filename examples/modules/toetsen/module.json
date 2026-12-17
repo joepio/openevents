@@ -1,0 +1,10 @@
+{
+  "id": "toetsen",
+  "version": "0.1.0",
+  "title": "Toetsen door verschillende teams",
+  "description": "Een gedeelde module: een andere module vraagt toetsen (bijvoorbeeld Bibob, juridisch, financieel) bij een zaak. Elk team krijgt een taak en vinkt alleen de eigen toets af; wie vroeg, reageert op toets.uitgevoerd en kijkt of alle toetsen klaar zijn. De uitkomst is een advies, geen besluit.",
+  "profile": "nl.vng.toetsen",
+  "reageert": [],
+  "actor": "urn:openevents:module:toetsen",
+  "claims": { "rol": "systeem" }
+}
