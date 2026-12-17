@@ -12,11 +12,21 @@ use axum::{
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use chrono::Utc;
+use openevents_core::{tekst, SearchRequest};
 use ring::digest::{digest, SHA256};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{env, path::PathBuf, sync::LazyLock, time::Duration};
-use tokio::{fs, sync::Mutex};
+use std::{
+    collections::{BTreeSet, HashMap},
+    env,
+    path::PathBuf,
+    sync::LazyLock,
+    time::Duration,
+};
+use tokio::{
+    fs,
+    sync::{Mutex, RwLock},
+};
 
 const DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const LIMIT: usize = 1024 * 1024;
@@ -453,10 +463,11 @@ fn hash(b: &[u8]) -> String {
         .map(|b| format!("{b:02x}"))
         .collect()
 }
+fn opslag() -> PathBuf {
+    PathBuf::from(env::var("OPENEVENTS_DATA").unwrap_or_else(|_| "data".into())).join("briefproef")
+}
 fn dir(id: &str) -> PathBuf {
-    PathBuf::from(env::var("OPENEVENTS_DATA").unwrap_or_else(|_| "data".into()))
-        .join("briefproef")
-        .join(hash(id.as_bytes()))
+    opslag().join(hash(id.as_bytes()))
 }
 /// Where a letter lives: the invitation under the case, as before there were others.
 fn briefid(zaak: &str, brief: &str) -> String {
@@ -482,6 +493,11 @@ fn uitnodiging() -> String {
 
 #[derive(Default, Serialize, Deserialize)]
 struct Stand {
+    /// Which letter this is, for search: the folder name is a hash.
+    #[serde(default)]
+    zaak: String,
+    #[serde(default)]
+    brief: String,
     versies: Vec<Versie>,
     akkoord: Option<String>,
     #[serde(default)]
@@ -973,8 +989,152 @@ async fn change(
         "type":event, "op":Utc::now(), "door":who, "versie":stand.versies.len(),
         "sha256":stand.versies.last().map(|v|&v.sha256)
     }));
+    stand.zaak = id;
+    stand.brief = brief.id;
     save(&opslag, &stand).await?;
+    let map = dir(&opslag);
+    if let Some(index) = INDEX.write().await.as_mut() {
+        index.insert(map.clone(), doorzoekbaar(&map, &stand).await);
+    }
     Ok(Json(stand))
+}
+
+// ---------- search ----------
+
+/// The text of one version, as it is in the letter.
+struct Tekst {
+    versie: usize,
+    tekst: Value,
+    woorden: BTreeSet<String>,
+}
+struct Doorzoekbaar {
+    zaak: String,
+    brief: String,
+    gemaakt: String,
+    /// What the caseworker reads, and what the one who filed the objection reads.
+    laatste: Option<Tekst>,
+    verzonden: Option<Tekst>,
+}
+/// The letters are files, not resources, so the index of the register does not have them.
+/// Filled at the first search, kept up to date by `change`.
+static INDEX: RwLock<Option<HashMap<PathBuf, Doorzoekbaar>>> = RwLock::const_new(None);
+
+/// One line per paragraph.
+fn platte_tekst(node: &Value, uit: &mut String) {
+    if let Some(t) = node["text"].as_str() {
+        uit.push_str(t);
+    }
+    if node["type"] == "hardBreak" {
+        uit.push('\n');
+    }
+    if let Some(kinderen) = node["content"].as_array() {
+        kinderen.iter().for_each(|k| platte_tekst(k, uit));
+        if !uit.ends_with('\n') {
+            uit.push('\n');
+        }
+    }
+}
+async fn doorzoekbaar(map: &std::path::Path, stand: &Stand) -> Doorzoekbaar {
+    // Versions from before the editor have no text here; they follow with the next version.
+    let lees = |n: usize| async move {
+        let b = fs::read(map.join(format!("{n}.json"))).await.ok()?;
+        let mut t = String::new();
+        platte_tekst(&serde_json::from_slice(&b).ok()?, &mut t);
+        let tekst = json!({ "tekst": t });
+        Some(Tekst {
+            versie: n,
+            woorden: tekst::word_set(&tekst),
+            tekst,
+        })
+    };
+    Doorzoekbaar {
+        zaak: stand.zaak.clone(),
+        brief: stand.brief.clone(),
+        gemaakt: stand
+            .versies
+            .last()
+            .map(|v| v.gemaakt.clone())
+            .unwrap_or_default(),
+        laatste: lees(stand.versies.len()).await,
+        verzonden: match &stand.verzending {
+            Some(v) => lees(v.versie).await,
+            None => None,
+        },
+    }
+}
+async fn bouw_index() -> HashMap<PathBuf, Doorzoekbaar> {
+    let mut uit = HashMap::new();
+    let Ok(mut mappen) = fs::read_dir(opslag()).await else {
+        return uit;
+    };
+    while let Ok(Some(m)) = mappen.next_entry().await {
+        let map = m.path();
+        let stand = fs::read(map.join("stand.json"))
+            .await
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Stand>(&b).ok());
+        if let Some(stand) = stand.filter(|s| !s.zaak.is_empty()) {
+            uit.insert(map.clone(), doorzoekbaar(&map, &stand).await);
+        }
+    }
+    uit
+}
+/// Adds the letters to what the register found. Who may read a letter is decided by the
+/// same checks as opening it, for each hit.
+pub async fn zoek(s: &AppState, h: &HeaderMap, req: &SearchRequest, gevonden: &mut Value) {
+    if proef(s.auth.dev_auth).is_none() {
+        return;
+    }
+    let Ok(who) = actor(s, h).await else { return };
+    if INDEX.read().await.is_none() {
+        let mut index = INDEX.write().await;
+        if index.is_none() {
+            *index = Some(bouw_index().await);
+        }
+    }
+    let vraag: Vec<String> = tekst::words(&req.tekst).take(10).collect();
+    let index = INDEX.read().await;
+    let mut uit = vec![];
+    for d in index.iter().flat_map(|i| i.values()) {
+        let raak = |t: &&Tekst| tekst::has_all(&t.woorden, &vraag);
+        let (laatste, verzonden) = (
+            d.laatste.as_ref().filter(raak),
+            d.verzonden.as_ref().filter(raak),
+        );
+        if laatste.is_none() && verzonden.is_none() {
+            continue;
+        }
+        let Ok(z) = s.register.get_subject(&who, &d.zaak) else {
+            continue;
+        };
+        let t = if z["indiener"] == *who.id {
+            verzonden
+        } else if access(s, h, &d.zaak).await.is_ok() {
+            laatste.or(verzonden)
+        } else {
+            None
+        };
+        let Some(t) = t else { continue };
+        let titel = match d.brief.as_str() {
+            "uitnodiging" => "Uitnodiging hoorzitting",
+            _ => "Beslissing op bezwaar",
+        };
+        let fragment = tekst::fragment(&t.tekst, &vraag, 60).unwrap_or_default().1;
+        uit.push(
+            json!({ "subject": briefid(&d.zaak, &d.brief), "type": "openevents.brief",
+            "titel": titel, "versie": t.versie, "zaak": d.zaak, "zaaktype": z["_meta"]["type"],
+            "veld": "tekst", "fragment": fragment, "updated": d.gemaakt }),
+        );
+    }
+    if let Some(l) = gevonden["results"].as_array_mut() {
+        l.append(&mut uit);
+        l.sort_by(|a, b| b["updated"].as_str().cmp(&a["updated"].as_str()));
+        let page = req.page_size.unwrap_or(50).clamp(1, 100);
+        if l.len() > page {
+            l.truncate(page);
+            gevonden["volledig"] = json!(false);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -25,6 +25,14 @@ procesbackend en de publiekskant van een melding verandert niet.
   de rechten op andere API's en vormt geen algemene aanscherping van KCC-profielen.
   De afzonderlijke brief-API controleert ook bij ieder bestand het dossier en het team.
 
+## Zoeken in brieven
+
+`POST /zoeken` vindt ook de tekst van brieven (`type: openevents.brief`). Voor elke vondst
+geldt dezelfde controle als voor het openen van de brief: het team vindt de laatste en de
+verzonden versie, de indiener alleen de verzonden versie, een ander niets. De woorden staan in
+het geheugen en worden bij de eerste zoekopdracht na een start uit de bestanden gelezen. Een
+brief van voor deze functie wordt vindbaar zodra er iets aan verandert.
+
 ## Bouwen
 
 Gebruik Node 24. Vanuit de repository:

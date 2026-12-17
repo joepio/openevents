@@ -1262,17 +1262,7 @@ impl Register {
             let Some((r, state, mut part)) = visible(subject)? else {
                 continue;
             };
-            let words = tekst::word_set(&state);
-            let found = query.iter().all(|q| {
-                words
-                    .range::<str, _>((
-                        std::ops::Bound::Included(q.as_str()),
-                        std::ops::Bound::Unbounded,
-                    ))
-                    .next()
-                    .is_some_and(|w| w.starts_with(q))
-            });
-            if !found {
+            if !tekst::has_all(&tekst::word_set(&state), &query) {
                 continue;
             }
             // Up to the resource this belongs to: a bijdrage in a gesprek in a zaak.

@@ -689,7 +689,10 @@ async fn post_zoeken(
         }
     };
     match state.register.search(&actor, &req) {
-        Ok(v) => Json(v).into_response(),
+        Ok(mut v) => {
+            brieven::zoek(&state, &headers, &req, &mut v).await;
+            Json(v).into_response()
+        }
         Err(e) => error_response(e),
     }
 }

@@ -204,7 +204,7 @@ pub fn for_profile(p: &Value) -> Value {
                             "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
                         }
                     } } } },
-                    "responses": { "200": { "description": "results (subject, type, zaak, zaaktype, veld, fragment, updated), volledig" }, "422": problem("No word of two characters or more") }
+                    "responses": { "200": { "description": "results (subject, type, zaak, zaaktype, veld, fragment, updated), volledig. A letter has type openevents.brief, a titel and a versie, and is not a resource" }, "422": problem("No word of two characters or more") }
                 }
             }
         },

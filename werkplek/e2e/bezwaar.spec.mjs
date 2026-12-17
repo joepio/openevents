@@ -88,6 +88,9 @@ const ziet=(jan,onderwerp)=>expect(jan.page.locator('details.brief summary').fil
 
 // ---------- the flows ----------
 
+const BRAM='bram|rol=medewerker|team=bezwaar';
+const vindt=async(api,wie,tekst)=>(await (await api(wie,'/zoeken',{tekst})).json()).results.filter(r=>r.type==='openevents.brief').map(r=>r.zaak);
+
 test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,omgeving,api})=>{
   const {dienst}=omgeving;
   const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
@@ -128,6 +131,8 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     await bram.knop('Ophalen uit de BRP').click();
     await expect(bram.page.getByRole('region',{name:'Gegevens uit de BRP'})).toContainText('J. Jansen');
     const b=await maakDefinitief(bram,'Uitnodiging hoorzitting',{sjabloon:'Uitnodiging bezwaar',aanpassing:'De lift is die dag buiten gebruik.'});
+    expect(await vindt(api,BRAM,'lift buiten gebruik'),'het team vindt de definitieve versie').toEqual([zaak]);
+    expect(await vindt(api,'jan|rol=inwoner','lift buiten gebruik'),'nog niet verzonden').toEqual([]);
     // Not sent yet, so Jan has nothing and cannot guess the address of the PDF either.
     expect((await (await api('jan|rol=inwoner','/werkplek/brievenlijst/'+encodeURIComponent(zaak))).json()).post).toEqual([]);
     expect((await api('jan|rol=inwoner',`/werkplek/brieven/${encodeURIComponent(zaak)}/2/pdf`)).status()).toBe(404);
@@ -140,6 +145,7 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     await verstuur(bram,b);
     expect(dienst.verzonden).toHaveLength(1);
     expect(dienst.verzonden[0]).toMatchObject({zaak,brief:'uitnodiging',versie:2,bestemming:'urn:demo:postvak:jan'});
+    expect(await vindt(api,'jan|rol=inwoner','lift buiten gebruik'),'nu wel').toEqual([zaak]);
   });
   await test.step('Jan leest de uitnodiging',async()=>{
     await naarZaak(jan,zaak);
@@ -175,6 +181,17 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     // Only the template for this letter is on offer.
     await expect(brief(bram,'Beslissing op bezwaar').getByLabel('Sjabloon',{exact:true}).locator('option')).toHaveText(['Beslissing deels gegrond']);
     await verstuur(bram,await maakDefinitief(bram,'Beslissing op bezwaar'));
+  });
+  await test.step('Bram vindt de zaak vanaf een ander scherm terug op de tekst van de brief',async()=>{
+    const p=bram.page, zoek=p.getByLabel('Zoeken in zaken'), rijen=p.locator('tr[data-zaak]');
+    await zoek.fill('geldig identiteitsbewijs');
+    await expect(bram.page.locator('#status')).toBeVisible();
+    await zoek.press('Enter');
+    await expect(rijen).toHaveCount(1);
+    await expect(rijen.locator('.vondst')).toContainText('Uitnodiging hoorzitting: ');
+    await expect(rijen.locator('mark')).toHaveText(['geldig','identiteitsbewijs']);
+    await zoek.fill('');
+    await expect(rijen.locator('.vondst')).toHaveCount(0);
   });
   await test.step('Jan leest de beslissing en weet wat hij nog kan doen',async()=>{
     await naarZaak(jan,zaak);
@@ -350,6 +367,9 @@ test('wie er niets mee te maken heeft, komt er niet bij',async({wie,api})=>{
     expect((await api('els|rol=inwoner','/subjects/'+pad)).ok()).toBe(false);
     expect((await api('els|rol=inwoner','/werkplek/brievenlijst/'+pad)).ok()).toBe(false);
     expect((await api('els|rol=inwoner',`/werkplek/brieven/${pad}/1/pdf`)).ok()).toBe(false);
+    expect(await vindt(api,BRAM,'hoorzitting')).toEqual([zaak]);
+    for(const ander of ['els|rol=inwoner','ahmed|rol=medewerker|team=buitenruimte-noord','kim|rol=kcc'])
+      expect(await vindt(api,ander,'hoorzitting'),ander).toEqual([]);
   });
   await test.step('Een collega van een ander team kan geen brief lezen of maken',async()=>{
     const ahmed='ahmed|rol=medewerker|team=buitenruimte-noord';

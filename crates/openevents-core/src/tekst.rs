@@ -1,7 +1,7 @@
 //! Words for full-text search: what a resource says, as folded words.
 
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, ops::Bound};
 
 const MAX_WORD: usize = 40;
 /// More different words than this in one resource are not indexed.
@@ -58,7 +58,11 @@ fn is_text(s: &str) -> bool {
             _ => c.is_ascii_digit(),
         })
         && (b.len() == 10 || b[10] == b'T');
+    // The type of an action, such as `nl.vng.bezwaar.bezwaar.beslist` in a task.
+    let code = !s.contains(char::is_whitespace)
+        && ["nl.vng.", "openevents."].iter().any(|p| s.starts_with(p));
     !moment
+        && !code
         && !["urn:", "http://", "https://", "data:", "/bijlagen/"]
             .iter()
             .any(|p| s.starts_with(p))
@@ -90,6 +94,16 @@ pub fn word_set(state: &Value) -> BTreeSet<String> {
         out.insert(w);
     }
     out
+}
+
+/// Is each word of `query` the start of one of `words`?
+pub fn has_all(words: &BTreeSet<String>, query: &[String]) -> bool {
+    query.iter().all(|q| {
+        words
+            .range::<str, _>((Bound::Included(q.as_str()), Bound::Unbounded))
+            .next()
+            .is_some_and(|w| w.starts_with(q))
+    })
 }
 
 /// About `around` characters on both sides of the first hit, with the field it is in. From
@@ -155,7 +169,7 @@ mod tests {
     #[test]
     fn ids_links_and_moments_are_not_text() {
         let s = json!({ "a": "urn:x:geheim", "b": "2026-12-16T10:00:00Z", "c": "https://x.nl/jan",
-            "d": { "e": ["dakkapel"] }, "f": 3, "g": "2026-12-16" });
+            "d": { "e": ["dakkapel"] }, "f": 3, "g": "2026-12-16", "h": "nl.vng.bezwaar.beslist" });
         assert_eq!(word_set(&s).into_iter().collect::<Vec<_>>(), ["dakkapel"]);
     }
 

@@ -19,6 +19,7 @@ header { background: var(--brand); color: #fff; }
 .bar .brand { font-weight: 700; font-size: 20px; }
 .bar nav { display: flex; gap: 16px; flex: 1; }
 .bar nav a.on { text-decoration: underline; text-underline-offset: 6px; }
+#zoek { flex: 0 1 340px; min-width: 200px; } #zoek input { width: 100%; background: #fff; color: #1b1b1b; border: 0; border-radius: 4px; padding: 5px 10px; } @media (max-width: 700px) { #zoek { flex: 1 1 100%; order: 9; } }
 .bar select { background: #fff; color: #1b1b1b; border-radius: 4px; border: 0; padding: 4px 6px; }
 main { max-width: 1300px; margin: 0 auto; padding: 8px 16px 48px; }
 h1 { font-size: 26px; margin: 16px 0 4px; } h2 { font-size: 18px; margin: 24px 0 8px; }
@@ -101,6 +102,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 <header><div class="bar">
   <a class="brand" href="#">OpenEvents</a>
   <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a><a href="#diensten" id="nav-diensten">Diensten</a></nav>
+  <form id="zoek" role="search" hidden><input id="f-zoek" type="search" placeholder="Zoeken in zaken, berichten en brieven" aria-label="Zoeken in zaken" autocomplete="off"></form>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
@@ -240,6 +242,19 @@ function gemarkeerd(tekst, zoek) {
   return tekst.split(/([\p{L}\p{N}\p{M}]+)/u).map((d, i) => i % 2 && woorden.some((w) => plat(d).startsWith(w)) ? `<mark>${esc(d)}</mark>` : esc(d)).join("");
 }
 
+// Het zoekveld staat boven elk scherm. Op de lijst zoekt het tijdens het typen; elders pas
+// bij Enter, want daar kan iets half ingevuld staan. Dan telt alles, niet alleen mijn werk.
+$("f-zoek").oninput = (e) => {
+  if (!$("f-bak")) return;
+  F.zoek = e.target.value; bewaarFilter(); toonZaken(); clearTimeout(S.zoekStraks); S.zoekStraks = setTimeout(zoekOveral, 250);
+};
+$("zoek").onsubmit = (e) => {
+  e.preventDefault();
+  if ($("f-bak")) return;
+  F = { ...standaard, sort: F.sort, bak: "alle", zoek: $("f-zoek").value }; bewaarFilter();
+  location.hash = "zaken";
+};
+
 async function zaken(vanzelf) {
   const { zaak, overig } = soorten();
   if (![...zaak, ...overig].includes(F.soort)) F.soort = "";
@@ -248,7 +263,6 @@ async function zaken(vanzelf) {
     $("view").innerHTML = `<div class="kopregel"><h1>Zaken</h1><span class="weergave rechts" role="group" aria-label="Weergave"><button type="button" id="w-lijst">Lijst</button><button type="button" id="w-kaart">Kaart</button></span><a class="knop" href="#nieuw">Nieuwe zaak</a></div>
       <div id="f-bak" class="bakken" role="group" aria-label="Welke zaken">${Object.entries(BAK).map(([k, l]) => `<button type="button" data-bak="${k}">${l} <span class="tel"></span></button>`).join("")}</div>
       <div class="filters">
-        <input id="f-zoek" type="search" placeholder="Zoeken, ook in notities en berichten" aria-label="Zoeken in zaken" value="${esc(F.zoek)}">
         <select id="f-soort" class="veld" aria-label="Soort"><option value="">Alle soorten</option>${keuzes(zaak)}${overig.length ? `<optgroup label="Andere gegevens">${keuzes(overig)}</optgroup>` : ""}</select>
         <select id="f-prioriteit" class="veld" aria-label="Prioriteit"><option value="">Elke prioriteit</option><option>hoog</option><option>normaal</option><option>laag</option></select>
         <select id="f-termijn" class="veld" aria-label="Deadline"><option value="">Elke deadline</option><option value="laat">Te laat</option><option value="week">Binnen 7 dagen</option></select>
@@ -265,7 +279,7 @@ async function zaken(vanzelf) {
       F.soort = e.target.value; bewaarFilter();
       if (ander) zaken(); else toonZaken();
     };
-    $("f-zoek").oninput = (e) => { F.zoek = e.target.value; bewaarFilter(); toonZaken(); clearTimeout(S.zoekStraks); S.zoekStraks = setTimeout(zoekOveral, 250); };
+    $("f-zoek").value = F.zoek;
     for (const b of $("f-bak").children) b.onclick = () => { F.bak = b.dataset.bak; bewaarFilter(); toonZaken(); };
     for (const k of ["lijst", "kaart"]) $("w-" + k).onclick = () => { store("werkplek-zaken-weergave", k); toonZaken(); };
     $("f-weergave").onchange = (e) => {
@@ -336,7 +350,7 @@ function toonZaken() {
   // Waarom deze zaak erbij staat, als dat niet aan de rij zelf te zien is.
   const waarom = (r) => {
     const v = zoek && !inBeeld(r) && vondst?.per.get(r.subject);
-    return v && v.fragment ? `<div class="vondst">${esc(v.type === r.soort ? veldTitel(v.type, v.veld) : typeTitel(v.type))}: ${gemarkeerd(v.fragment, zoek)}</div>` : "";
+    return v && v.fragment ? `<div class="vondst">${esc(v.titel || (v.type === r.soort ? veldTitel(v.type, v.veld) : typeTitel(v.type)))}: ${gemarkeerd(v.fragment, zoek)}</div>` : "";
   };
   const gefilterd = F.zoek || F.soort || F.prioriteit || F.termijn;
   const niets = fouten.length ? "" : `<p class="muted">${bak === "alle" ? "Geen zaken die u mag zien" : { mijn: "U hebt geen open taken", team: "Uw team heeft geen open taken", vrij: "Alles is opgepakt" }[bak]}${gefilterd ? " met deze filters" : ""}.${gefilterd ? ` <button type="button" class="knop klein" id="f-wis">Filters wissen</button>` : ""}</p>`;
@@ -952,6 +966,7 @@ async function render(vanzelf) {
   for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"], ["nav-diensten", /^diensten(\/|$)/.test(h)]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
+  $("zoek").hidden = false;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
     else if (/^diensten(\/|$)/.test(h) && window.Werkplek?.diensten) Werkplek.diensten($("view"), { id: h.slice(9) || undefined, request: async (path, opts) => { await fresh(); return fetch(path, { ...opts, headers: { ...opts?.headers, authorization: "Bearer " + S.token } }); } });
