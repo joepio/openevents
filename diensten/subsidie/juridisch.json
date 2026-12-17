@@ -1,0 +1,377 @@
+{
+  "dienst": "subsidie",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 17 december 2026, artikelnummers nog niet nagekeken. Niet juridisch beoordeeld. Plafond, termijnen, drempel en voorschot zijn demowaarden; elke gemeente regelt die in de eigen subsidieverordening.",
+  "doelgroepen": {
+    "mijn-zaken": "aanvrager",
+    "subsidie-behandelen": "behandelaar",
+    "toetsen": "toetser",
+    "college": "bestuursondersteuning",
+    "uitbetalen": "financien",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "awb-4-21",
+      "titel": "Awb art. 4:21: wat een subsidie is",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:21",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-23",
+      "titel": "Awb art. 4:23: subsidie alleen op grond van een wettelijk voorschrift (de subsidieverordening)",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:23",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-25",
+      "titel": "Awb art. 4:25: subsidieplafond; weigeren als het plafond bereikt is",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:25",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-35",
+      "titel": "Awb art. 4:35: weigeringsgronden",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:35",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-46",
+      "titel": "Awb art. 4:46: vaststelling van de subsidie",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:46",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-57",
+      "titel": "Awb art. 4:57: terugvordering van onverschuldigd betaalde subsidie",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:57",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-95",
+      "titel": "Awb art. 4:95: voorschotten",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:95",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-5",
+      "titel": "Awb art. 4:5: aanvraag aanvullen binnen een termijn, anders buiten behandeling",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:5",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "awb-4-13",
+      "titel": "Awb art. 4:13: beslissen binnen de wettelijke of een redelijke termijn, uiterlijk acht weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:13",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "2026-12-16"
+    },
+    {
+      "id": "wet-bibob",
+      "titel": "Wet Bibob: integriteitsbeoordeling bij subsidies",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/BWBR0013797",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "de-minimis",
+      "titel": "Verordening (EU) 2023/2831: de-minimissteun",
+      "soort": "eu-verordening",
+      "url": "https://eur-lex.europa.eu/eli/reg/2023/2831/oj",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "asv-voorbeeld",
+      "titel": "Algemene subsidieverordening van een gemeente (voorbeeld; per gemeente anders)",
+      "soort": "lokaal-beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/",
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "Zoek de eigen ASV op lokaleregelgeving.overheid.nl."
+    }
+  ],
+  "regels": [
+    {
+      "id": "SUB-GRONDSLAG",
+      "tekst": "Subsidie kan alleen op grond van een regeling in de subsidieverordening; de aanvraag moet passen bij de doelen ervan.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-21",
+        "awb-4-23",
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "quickscan",
+        "aanvragen",
+        "voorstel"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ingediend",
+        "nl.vng.subsidie.aanvraag.voorgesteld"
+      ],
+      "uitleg": {
+        "aanvrager": "U kunt subsidie krijgen als uw activiteit past bij de doelen van de regeling. De quickscan geeft een inschatting, geen garantie.",
+        "kcc": "Alleen voor activiteiten die passen bij een regeling. Verwijs voor de inhoud naar de contactpersoon.",
+        "behandelaar": "Toets de onderbouwing aan de doelen van de regeling."
+      }
+    },
+    {
+      "id": "SUB-TIJDIG",
+      "tekst": "Aanvragen minstens twaalf weken voor de activiteit.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "quickscan",
+        "ontvankelijk"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ontvankelijk"
+      ],
+      "uitleg": {
+        "aanvrager": "Vraag minstens twaalf weken voor de activiteit aan.",
+        "kcc": "Minimaal twaalf weken vooraf (demo). Te laat? De behandelaar beslist; meestal buiten behandeling.",
+        "behandelaar": "Te laat ingediend: niet ontvankelijk verklaren."
+      },
+      "parameters": {
+        "minimaalWekenVooraf": 12
+      }
+    },
+    {
+      "id": "SUB-PLAFOND",
+      "tekst": "Per regeling en per jaar is er een subsidieplafond. Is het bereikt, dan wordt de aanvraag geweigerd.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-25",
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "quickscan",
+        "ontvankelijk",
+        "voorstel"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.ontvankelijk",
+        "nl.vng.subsidie.aanvraag.voorgesteld"
+      ],
+      "uitleg": {
+        "aanvrager": "Er is per jaar een vast budget. Als dat op is, kunnen we geen subsidie meer geven.",
+        "kcc": "Budget per jaar; de quickscan laat zien hoeveel er nog is.",
+        "behandelaar": "Het systeem controleert het plafond bij ontvankelijkheid en bij het voorstel."
+      },
+      "parameters": {
+        "plafondCent": 25000000
+      }
+    },
+    {
+      "id": "SUB-AANVULLEN",
+      "tekst": "Ontbreekt er iets, dan krijgt de aanvrager een termijn om aan te vullen. Daarna kan de aanvraag buiten behandeling blijven.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-5"
+      ],
+      "stappen": [
+        "volledigheid",
+        "bijlagen"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.aanvulling-gevraagd",
+        "nl.vng.subsidie.aanvraag.buiten-behandeling"
+      ],
+      "uitleg": {
+        "aanvrager": "Mist er iets? U krijgt bericht met wat en voor wanneer.",
+        "kcc": "Termijn staat in het bericht aan de aanvrager.",
+        "behandelaar": "Noem precies wat ontbreekt en geef een redelijke termijn."
+      }
+    },
+    {
+      "id": "SUB-TOETSEN",
+      "tekst": "Voor het besluit toetsen Bibob, juridisch (staatssteun) en financiën elk hun deel.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "wet-bibob",
+        "de-minimis",
+        "awb-4-35"
+      ],
+      "stappen": [
+        "toetsen"
+      ],
+      "handelingen": [
+        "nl.vng.toetsen.toets.uitgevoerd"
+      ],
+      "uitleg": {
+        "toetser": "U ziet alleen uw eigen toets en de gegevens die u daarvoor nodig heeft. Licht een niet-akkoord toe.",
+        "behandelaar": "Een niet-akkoord is een advies; neem het mee in de motivering.",
+        "kcc": "Over toetsen geeft het KCC geen informatie."
+      }
+    },
+    {
+      "id": "SUB-TERMIJN",
+      "tekst": "Beslissen binnen dertien weken na ontvankelijkheid (demo).",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "awb-4-13",
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "ontvankelijk",
+        "college",
+        "mandaat"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "aanvrager": "U hoort binnen dertien weken na de bevestiging dat uw aanvraag volledig is.",
+        "kcc": "De datum staat bij de aanvraag (beslisTot).",
+        "behandelaar": "Na de termijn krijgt het team een signaal."
+      },
+      "parameters": {
+        "beslisWeken": 13
+      }
+    },
+    {
+      "id": "SUB-MANDAAT",
+      "tekst": "Vanaf 50.000 euro besluit het college; daaronder een medewerker in mandaat, nooit dezelfde als wie voorstelde.",
+      "soort": "organisatie-eis",
+      "bronnen": [
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "college",
+        "mandaat",
+        "voorstel"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.voorgesteld",
+        "nl.vng.subsidie.aanvraag.geagendeerd",
+        "nl.vng.subsidie.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "aanvrager": "Bij grote bedragen beslist het college. U hoort vooraf wanneer.",
+        "behandelaar": "Boven de drempel gaat het voorstel naar bestuursondersteuning; daaronder besluit een collega.",
+        "bestuursondersteuning": "Agendeer en leg het collegebesluit vast na de vergadering."
+      },
+      "parameters": {
+        "collegeVanafCent": 5000000
+      },
+      "status": "Drempel en mandaat verschillen per gemeente (mandaatregister)."
+    },
+    {
+      "id": "SUB-VOORSCHOT",
+      "tekst": "Bij verlening krijgt de aanvrager 80 procent als voorschot.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-95",
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "voorschot",
+        "beschikking"
+      ],
+      "handelingen": [
+        "nl.vng.uitbetalingen.uitbetaling.gevraagd"
+      ],
+      "uitleg": {
+        "aanvrager": "U krijgt het grootste deel vooraf. De rest volgt na de verantwoording.",
+        "financien": "Betaal het voorschot uit op het rekeningnummer in de opdracht."
+      },
+      "parameters": {
+        "voorschotProcent": 80
+      }
+    },
+    {
+      "id": "SUB-WIJZIGING",
+      "tekst": "Een wijziging in de activiteit meldt de aanvrager direct; de behandelaar beoordeelt of de subsidie nog past.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "wijziging"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.wijziging-gemeld",
+        "nl.vng.subsidie.aanvraag.wijziging-beoordeld"
+      ],
+      "uitleg": {
+        "aanvrager": "Verandert er iets, zoals de datum? Meld het in uw zaak.",
+        "behandelaar": "Een nieuwe datum verschuift de verantwoordingstermijn. Grote wijzigingen kunnen opnieuw naar het besluitorgaan."
+      }
+    },
+    {
+      "id": "SUB-VERANTWOORDING",
+      "tekst": "Binnen twaalf weken na de activiteit legt de aanvrager verantwoording af met een inhoudelijk en financieel verslag.",
+      "soort": "lokaal-beleid",
+      "bronnen": [
+        "asv-voorbeeld"
+      ],
+      "stappen": [
+        "herinnering",
+        "verantwoorden"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.verantwoord"
+      ],
+      "uitleg": {
+        "aanvrager": "Na de activiteit stuurt u binnen twaalf weken een inhoudelijk en een financieel verslag.",
+        "kcc": "De datum staat bij de aanvraag (verantwoordenVoor)."
+      },
+      "parameters": {
+        "verantwoordenWeken": 12
+      }
+    },
+    {
+      "id": "SUB-VASTSTELLING",
+      "tekst": "Na de verantwoording wordt de subsidie vastgesteld. Is er te veel voorgeschoten, dan wordt dat teruggevorderd.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-46",
+        "awb-4-57"
+      ],
+      "stappen": [
+        "vaststellen"
+      ],
+      "handelingen": [
+        "nl.vng.subsidie.aanvraag.vastgesteld"
+      ],
+      "uitleg": {
+        "aanvrager": "Daarna hoort u het definitieve bedrag. Heeft u te veel gekregen, dan betaalt u het verschil terug.",
+        "behandelaar": "Stel vast op de werkelijke kosten; het systeem regelt restant of terugvordering.",
+        "financien": "Restant via een betaalopdracht; terugvordering via een betaaltaak voor de aanvrager."
+      }
+    },
+    {
+      "id": "SUB-BEZWAAR",
+      "tekst": "Tegen een besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar",
+        "beschikking"
+      ],
+      "handelingen": [],
+      "uitleg": {
+        "aanvrager": "Niet eens met het besluit? Maak binnen zes weken bezwaar.",
+        "kcc": "Bezwaar binnen zes weken na het besluit."
+      }
+    }
+  ]
+}

@@ -1,0 +1,477 @@
+{
+  "naam": "Subsidie in mandaat met vier ogen, budgetplafond, niet aangevuld is buiten behandeling, afwijzing, terugvordering bij minder kosten",
+  "personen": {
+    "club": {
+      "rol": "organisatie",
+      "kvk": "90000011",
+      "organisatie": "Korfbalclub Demodam"
+    },
+    "zwem": {
+      "rol": "organisatie",
+      "kvk": "90000012",
+      "organisatie": "Zwemvereniging"
+    },
+    "groot": {
+      "rol": "organisatie",
+      "kvk": "90000013",
+      "organisatie": "Wielerronde"
+    },
+    "maaike": {
+      "rol": "medewerker",
+      "team": "subsidies"
+    },
+    "piet": {
+      "rol": "medewerker",
+      "team": "subsidies"
+    },
+    "bram": {
+      "rol": "medewerker",
+      "team": "bibob"
+    },
+    "jules": {
+      "rol": "medewerker",
+      "team": "juridisch"
+    },
+    "fien": {
+      "rol": "medewerker",
+      "team": "financien"
+    },
+    "psp": {
+      "rol": "psp",
+      "id": "urn:psp:demo"
+    },
+    "bo": {
+      "rol": "medewerker",
+      "team": "bestuursondersteuning"
+    }
+  },
+  "stappen": [
+    {
+      "nu": "2027-03-01T09:00:00Z"
+    },
+    {
+      "door": "groot",
+      "doe": "nl.vng.subsidie.aanvraag.ingediend",
+      "subject": "urn:sub:g",
+      "data": {
+        "regeling": "sportevenement",
+        "activiteit": {
+          "titel": "Wielerronde",
+          "datum": "2027-08-01"
+        },
+        "bedrag": 24000000,
+        "begroting": 40000000,
+        "onderbouwing": "Groot evenement.",
+        "rekening": "NL00DEMO0000000013",
+        "bijlagen": {
+          "activiteitenplan": "/b/1",
+          "begroting": "/b/2",
+          "statuten": "/b/3",
+          "jaarverslag": "/b/4"
+        }
+      }
+    },
+    {
+      "door": "piet",
+      "doe": "nl.vng.subsidie.aanvraag.opgepakt",
+      "subject": "urn:sub:g"
+    },
+    {
+      "door": "piet",
+      "doe": "nl.vng.subsidie.aanvraag.ontvankelijk",
+      "subject": "urn:sub:g"
+    },
+    {
+      "door": "bram",
+      "doe": "nl.vng.toetsen.toets.uitgevoerd",
+      "subject": "urn:sub:g/toets/bibob",
+      "data": {
+        "uitkomst": "akkoord"
+      }
+    },
+    {
+      "door": "jules",
+      "doe": "nl.vng.toetsen.toets.uitgevoerd",
+      "subject": "urn:sub:g/toets/staatssteun",
+      "data": {
+        "uitkomst": "akkoord"
+      }
+    },
+    {
+      "door": "fien",
+      "doe": "nl.vng.toetsen.toets.uitgevoerd",
+      "subject": "urn:sub:g/toets/financieel",
+      "data": {
+        "uitkomst": "akkoord"
+      }
+    },
+    {
+      "door": "piet",
+      "doe": "nl.vng.subsidie.aanvraag.voorgesteld",
+      "subject": "urn:sub:g",
+      "data": {
+        "besluit": "verlenen",
+        "bedrag": 24000000,
+        "motivering": "Past."
+      }
+    },
+    {
+      "stand": "urn:sub:g",
+      "door": "piet",
+      "bevat": {
+        "status": "college"
+      }
+    },
+    {
+      "door": "bo",
+      "doe": "nl.vng.subsidie.aanvraag.geagendeerd",
+      "subject": "urn:sub:g",
+      "data": {
+        "vergadering": "2027-03-09"
+      }
+    },
+    {
+      "door": "club",
+      "doe": "nl.vng.subsidie.aanvraag.ingediend",
+      "subject": "urn:sub:c",
+      "data": {
+        "regeling": "sportevenement",
+        "activiteit": {
+          "titel": "Korfbaltoernooi",
+          "datum": "2027-07-03"
+        },
+        "bedrag": 800000,
+        "begroting": 2000000,
+        "onderbouwing": "Jeugdtoernooi met 40 teams.",
+        "rekening": "NL00DEMO0000000011",
+        "bijlagen": {
+          "activiteitenplan": "/b/c1",
+          "begroting": "/b/c2",
+          "statuten": "/b/c3",
+          "jaarverslag": "/b/c4"
+        }
+      }
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.opgepakt",
+      "subject": "urn:sub:c"
+    },
+    {
+      "door": "piet",
+      "doe": "nl.vng.subsidie.aanvraag.opgepakt",
+      "subject": "urn:sub:c",
+      "verwacht": "verboden"
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.ontvankelijk",
+      "subject": "urn:sub:c"
+    },
+    {
+      "door": "bram",
+      "doe": "nl.vng.toetsen.toets.uitgevoerd",
+      "subject": "urn:sub:c/toets/bibob",
+      "data": {
+        "uitkomst": "akkoord"
+      }
+    },
+    {
+      "door": "jules",
+      "doe": "nl.vng.toetsen.toets.uitgevoerd",
+      "subject": "urn:sub:c/toets/staatssteun",
+      "data": {
+        "uitkomst": "akkoord"
+      }
+    },
+    {
+      "door": "fien",
+      "doe": "nl.vng.toetsen.toets.uitgevoerd",
+      "subject": "urn:sub:c/toets/financieel",
+      "data": {
+        "uitkomst": "niet-akkoord",
+        "toelichting": "Begroting sluit niet; maximaal 6.000 euro."
+      }
+    },
+    {
+      "stand": "urn:sub:c",
+      "door": "maaike",
+      "bevat": {
+        "status": "voorstel",
+        "toetsen": {
+          "financieel": "niet-akkoord"
+        }
+      }
+    },
+    {
+      "stand": "urn:sub:c/toets/financieel",
+      "door": "maaike",
+      "bevat": {
+        "toelichting": "~Begroting sluit niet"
+      }
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.voorgesteld",
+      "subject": "urn:sub:c",
+      "data": {
+        "besluit": "verlenen",
+        "bedrag": 600000,
+        "motivering": "Lager bedrag na financiële toets."
+      }
+    },
+    {
+      "stand": "urn:sub:c",
+      "door": "maaike",
+      "bevat": {
+        "status": "besluiten"
+      }
+    },
+    {
+      "handelingen": "urn:sub:c",
+      "door": "maaike",
+      "niet": [
+        "besloten"
+      ]
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.besloten",
+      "subject": "urn:sub:c",
+      "data": {
+        "uitkomst": "conform"
+      },
+      "verwacht": "verboden"
+    },
+    {
+      "door": "piet",
+      "doe": "nl.vng.subsidie.aanvraag.besloten",
+      "subject": "urn:sub:c",
+      "data": {
+        "uitkomst": "conform"
+      }
+    },
+    {
+      "stand": "urn:sub:c",
+      "door": "club",
+      "bevat": {
+        "status": "verleend",
+        "verleend": 600000,
+        "voorschot": 480000,
+        "besluitorgaan": "mandaat"
+      }
+    },
+    {
+      "door": "zwem",
+      "doe": "nl.vng.subsidie.aanvraag.ingediend",
+      "subject": "urn:sub:z",
+      "data": {
+        "regeling": "sportevenement",
+        "activiteit": {
+          "titel": "Zwemmarathon",
+          "datum": "2027-08-15"
+        },
+        "bedrag": 2000000,
+        "begroting": 3000000,
+        "onderbouwing": "Open water.",
+        "rekening": "NL00DEMO0000000012",
+        "bijlagen": {
+          "activiteitenplan": "/b/z1",
+          "begroting": "/b/z2",
+          "statuten": "/b/z3",
+          "jaarverslag": "/b/z4"
+        }
+      }
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.opgepakt",
+      "subject": "urn:sub:z"
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.aanvulling-gevraagd",
+      "subject": "urn:sub:z",
+      "data": {
+        "wat": "een vergunning voor open water",
+        "termijnDagen": 7
+      }
+    },
+    {
+      "nu": "2027-03-09T15:00:00Z"
+    },
+    {
+      "door": "bo",
+      "doe": "nl.vng.subsidie.aanvraag.besloten",
+      "subject": "urn:sub:g",
+      "data": {
+        "uitkomst": "conform"
+      }
+    },
+    {
+      "stand": "urn:sub:g",
+      "door": "groot",
+      "bevat": {
+        "status": "verleend",
+        "verleend": 24000000
+      }
+    },
+    {
+      "wekkers": "2027-03-10T00:00:00Z"
+    },
+    {
+      "stand": "urn:sub:z",
+      "door": "zwem",
+      "bevat": {
+        "status": "buiten-behandeling",
+        "reden": "~niet op tijd aangevuld"
+      }
+    },
+    {
+      "query": {
+        "type": "openevents.bericht",
+        "mine": true
+      },
+      "door": "zwem",
+      "bevat": [
+        {
+          "tekst": "~bezwaar"
+        }
+      ]
+    },
+    {
+      "nu": "2027-03-11T09:00:00Z"
+    },
+    {
+      "door": "zwem",
+      "doe": "nl.vng.subsidie.aanvraag.ingediend",
+      "subject": "urn:sub:z2",
+      "data": {
+        "regeling": "sportevenement",
+        "activiteit": {
+          "titel": "Zwemmarathon",
+          "datum": "2027-08-15"
+        },
+        "bedrag": 2000000,
+        "begroting": 3000000,
+        "onderbouwing": "Open water, met vergunning.",
+        "rekening": "NL00DEMO0000000012",
+        "bijlagen": {
+          "activiteitenplan": "/b/z1",
+          "begroting": "/b/z2",
+          "statuten": "/b/z3",
+          "jaarverslag": "/b/z4"
+        }
+      }
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.opgepakt",
+      "subject": "urn:sub:z2"
+    },
+    {
+      "stand": "urn:sub:z2",
+      "door": "zwem",
+      "bevat": {
+        "ontvankelijkheid": {
+          "budgetToereikend": false,
+          "budgetOver": 400000
+        }
+      }
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.ontvankelijk",
+      "subject": "urn:sub:z2",
+      "verwacht": "geweigerd",
+      "reden": "plafond"
+    },
+    {
+      "vraag": "subsidie/quickscan",
+      "door": "zwem",
+      "data": {
+        "regeling": "sportevenement",
+        "datum": "2027-08-15",
+        "bedrag": 2000000,
+        "doelPast": true
+      },
+      "bevat": {
+        "kansrijk": false,
+        "budgetToereikend": false
+      }
+    },
+    {
+      "vraag": "subsidie/quickscan",
+      "door": "zwem",
+      "data": {
+        "regeling": "sportevenement",
+        "datum": "2028-08-15",
+        "bedrag": 2000000,
+        "doelPast": true
+      },
+      "bevat": {
+        "kansrijk": true,
+        "besluit": "mandaat"
+      }
+    },
+    {
+      "door": "fien",
+      "doe": "nl.vng.uitbetalingen.uitbetaling.uitgevoerd",
+      "subject": "urn:sub:c/uitbetaling/voorschot",
+      "data": {
+        "kenmerk": "BT-1"
+      }
+    },
+    {
+      "nu": "2027-07-10T09:00:00Z"
+    },
+    {
+      "door": "club",
+      "doe": "nl.vng.subsidie.aanvraag.verantwoord",
+      "subject": "urn:sub:c",
+      "data": {
+        "kosten": 1500000,
+        "opbrengsten": 1100000,
+        "verslag": "/b/v",
+        "financieelVerslag": "/b/f"
+      }
+    },
+    {
+      "door": "maaike",
+      "doe": "nl.vng.subsidie.aanvraag.vastgesteld",
+      "subject": "urn:sub:c",
+      "data": {
+        "bedrag": 400000,
+        "motivering": "Tekort was 4.000 euro."
+      }
+    },
+    {
+      "stand": "urn:sub:c/betaling/terugvordering",
+      "door": "club",
+      "bevat": {
+        "bedrag": 80000,
+        "status": "open"
+      }
+    },
+    {
+      "query": {
+        "type": "openevents.bericht",
+        "mine": true
+      },
+      "door": "club",
+      "bevat": [
+        {
+          "tekst": "~te veel ontvangen"
+        }
+      ]
+    },
+    {
+      "door": "psp",
+      "doe": "nl.vng.betalingen.betaling.voldaan",
+      "subject": "urn:sub:c/betaling/terugvordering",
+      "data": {
+        "transactie": "tr_terug"
+      }
+    }
+  ]
+}
