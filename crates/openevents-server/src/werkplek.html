@@ -62,6 +62,7 @@ details.handeling form { padding: 0 10px 12px; } .handeling.taak { border-top: 1
 .zaakkop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 16px; } .zaakkop h1 { margin: 0; font-size: 22px; } .zaakkop > a { margin-right: 4px; }
 .zaak h2 { margin: 0 0 8px; } .zaak section.verloop, .zaak aside section + section { margin-top: 24px; }
 .documenten { margin-top: 16px; } .documenten h2 { margin: 0 0 6px; font-size: 16px; } .documenten ul { list-style: none; margin: 0; padding: 0; } .documenten li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; } .documenten li a { font-weight: 600; } .documenten li .muted { font-size: 13px; flex: 1; } .documenten li .knop { margin: 0; }
+.plek { margin: 8px 0; } .plek .adressen { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; } .plek .adressen:empty { display: none; } .plek .adressen button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 10px; cursor: pointer; } .plek .adressen button:hover, .plek .adressen button:focus { background: var(--soft); } .plek .kiezer { height: 240px; margin-top: 8px; } .plek .gekozen { font-size: 13px; }
 #document { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } #document.sleep { outline: 2px dashed var(--link); outline-offset: 4px; } #document .err:empty { display: none; }
 #notitie { display: flex; flex-wrap: wrap; gap: 8px; align-items: start; } #notitie textarea { flex: 1; min-width: 180px; } #notitie .knop { margin: 0; } #notitie .err:empty { display: none; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
@@ -577,6 +578,13 @@ async function zaak(subject, vanzelf) {
   toonTijdlijn([]);
   const plaats = locatie(z);
   if (plaats) kaart($("zaakkaart"), (k) => k.zaakkaart($("zaakkaart"), plaats));
+  // Alleen een adres: dan de plek van dat adres, en dat staat erbij.
+  else if (typeof z.adres === "string" && z.adres.trim().length > 3) zoekAdres({ q: z.adres }).then((l) => {
+    const a = l?.[0], dl = document.querySelector("dl.gegevens");
+    if (!a || !dl || !nogHier()) return;
+    dl.insertAdjacentHTML("beforeend", `<div class="lang kaartblok"><dt>Locatie</dt><dd><div id="zaakkaart" class="kaartje"></div><small class="muted">Bij benadering, gezocht op het adres: ${esc(a.naam)}</small></dd></div>`);
+    kaart($("zaakkaart"), (k) => k.zaakkaart($("zaakkaart"), a));
+  });
   window.Werkplek?.clear();
   window.Werkplek?.zaak($("dossier"), {
     z, subject, me: S.me,
@@ -803,13 +811,71 @@ async function nieuwFormulier(type) {
 // ---------- formulieren uit JSON Schema ----------
 
 function formulier(schema, pad, los) {
-  const props = schema?.properties || {};
+  let props = schema?.properties || {};
   const verplicht = new Set(schema?.required || []);
   if (!Object.keys(props).length) return `<p class="muted">Geen gegevens nodig.</p>`;
+  // Een plek (lon en lat) kies je met een adres of op de kaart, niet met twee getallen.
+  const plek = ["lon", "lat"].every((k) => ["number", "integer"].includes(props[k]?.type)) ? plekKiezer(pad, ["lon", "lat"].some((k) => verplicht.has(k)), !!props.adres) : "";
+  if (plek) props = Object.fromEntries(Object.entries(props).filter(([k]) => k !== "lon" && k !== "lat"));
+  if (plek && !props.adres) return plek + formulier({ ...schema, properties: props }, pad, los);
   // `los`: elk veld in een eigen vak, zodat ze naast elkaar passen.
   const breed = (s) => s.type === "object" || s.type === "array" || (s.type === "string" && !s.enum && !s.format && !s.maxLength);
-  return Object.entries(props).map(([k, s]) => { const v = veld(k, s, verplicht.has(k), `${pad}-${k}`, los); return los ? `<div class="${breed(s) ? "breed" : ""}">${v}</div>` : v; }).join("");
+  return Object.entries(props).map(([k, s]) => { const v = veld(k, s, verplicht.has(k), `${pad}-${k}`, los) + (k === "adres" ? plek : ""); return los ? `<div class="${breed(s) ? "breed" : ""}">${v}</div>` : v; }).join("");
 }
+function plekKiezer(pad, verplicht, adres) {
+  return `<div class="plek" data-plek><label for="${pad}-adreszoek">Adres zoeken${adres ? "" : ` <small>(voor de plek)</small>`}</label>
+    <input type="search" id="${pad}-adreszoek" class="adreszoek" autocomplete="off" placeholder="Straat en huisnummer, plaats">
+    <ul class="adressen" role="listbox" aria-label="Gevonden adressen"></ul>
+    <input type="hidden" name="lon" data-soort="number"><input type="hidden" name="lat" data-soort="number">
+    <p class="gekozen muted" role="status">${verplicht ? "Kies een adres of klik op de kaart." : "Nog geen plek gekozen."}</p>
+    <button type="button" class="knop klein" data-kaartkies>Op de kaart kiezen</button><div class="kiezer" hidden></div></div>`;
+}
+// Adressen komen van de BAG, via de server (PDOK ziet zo geen medewerker).
+async function zoekAdres(params) { try { return (await api("/werkplek/adres?" + new URLSearchParams(params))).adressen; } catch { return null; } }
+function zetPlek(blok, p, naam) {
+  const f = blok.closest("form") || blok.parentElement;
+  blok.querySelector('[name="lon"]').value = p.lon; blok.querySelector('[name="lat"]').value = p.lat;
+  const adres = [...f.querySelectorAll('[name="adres"]')].find((x) => x.closest("form") === blok.closest("form"));
+  if (naam && adres && (!adres.value || adres.dataset.vanKaart)) { adres.value = naam; adres.dataset.vanKaart = "1"; adres.dispatchEvent(new Event("input", { bubbles: true })); }
+  blok.querySelector(".gekozen").textContent = `${naam ? naam + " · " : ""}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+}
+document.addEventListener("input", (e) => {
+  const zoek = e.target.closest?.(".plek .adreszoek");
+  if (!zoek) return;
+  const blok = zoek.closest(".plek"), lijst = blok.querySelector(".adressen");
+  clearTimeout(zoek.straks);
+  if (zoek.value.trim().length < 3) { lijst.innerHTML = ""; return; }
+  zoek.straks = setTimeout(async () => {
+    const gevonden = await zoekAdres({ q: zoek.value.trim() });
+    if (!zoek.isConnected) return;
+    lijst.innerHTML = gevonden === null ? `<li class="muted">Adressen zoeken lukt nu niet. Typ het adres zelf.</li>`
+      : gevonden.map((a, i) => `<li><button type="button" role="option" data-adres="${i}">${esc(a.naam)}</button></li>`).join("") || `<li class="muted">Geen adres gevonden.</li>`;
+    blok.gevonden = gevonden || [];
+  }, 250);
+});
+document.addEventListener("click", async (e) => {
+  const keuze = e.target.closest?.(".plek [data-adres]"), opKaart = e.target.closest?.(".plek [data-kaartkies]");
+  const blok = (keuze || opKaart)?.closest(".plek");
+  if (!blok) return;
+  if (keuze) {
+    const a = blok.gevonden[+keuze.dataset.adres];
+    zetPlek(blok, a, a.naam);
+    blok.querySelector(".adressen").innerHTML = ""; blok.querySelector(".adreszoek").value = "";
+    blok.kiezer?.zet(a);
+    return;
+  }
+  const vak = blok.querySelector(".kiezer");
+  vak.hidden = !vak.hidden; opKaart.textContent = vak.hidden ? "Op de kaart kiezen" : "Kaart verbergen";
+  if (vak.hidden || blok.kiezer) return;
+  const lon = +blok.querySelector('[name="lon"]').value, lat = +blok.querySelector('[name="lat"]').value;
+  await kaart(vak, async (k) => {
+    blok.kiezer = await k.kiesPlek(vak, lon && lat ? { lon, lat } : undefined, async (p) => {
+      zetPlek(blok, p);
+      const [a] = (await zoekAdres(p)) || [];
+      if (a) zetPlek(blok, p, a.naam);
+    });
+  });
+});
 
 function veld(k, s, verplicht, id, los) {
   const titel = `${esc(s.title || k)}${verplicht ? "" : " <small>(mag leeg)</small>"}${s.description ? ` <small>${esc(s.description)}</small>` : ""}`;

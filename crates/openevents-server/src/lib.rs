@@ -3,6 +3,7 @@
 // axum handlers return `Result<_, Response>`; boxing it everywhere adds noise.
 #![allow(clippy::result_large_err)]
 
+mod adressen;
 pub mod auth;
 pub mod backup;
 pub mod bijlagen;
@@ -108,6 +109,7 @@ pub fn router(state: AppState) -> Router {
             post(bijlagen::upload).layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
         )
         .route("/bijlagen/{id}", get(bijlagen::download))
+        .route("/werkplek/adres", get(adressen::zoek))
         .route(
             "/werkplek/documenten",
             post(bijlagen::document)

@@ -26,11 +26,37 @@ test('het KCC zoekt het formulier voor een melding en start de zaak',async({wie}
   });
   await test.step('Invullen en starten opent de zaak',async()=>{
     await kim.page.getByLabel('Wat is er aan de hand?').selectOption('straatverlichting');
-    await kim.page.getByLabel('Lengtegraad').fill('5.12');
-    await kim.page.getByLabel('Breedtegraad').fill('52.09');
+    // The place comes from an address in the BAG; the address field is filled with it.
+    await kim.page.getByLabel('Adres zoeken').fill('demoplein 3');
+    await kim.page.getByRole('option',{name:'Demoplein 3, 1234AB Demodam'}).click();
+    await expect(kim.page.getByLabel('Adres of plek')).toHaveValue('Demoplein 3, 1234AB Demodam');
+    await expect(kim.page.locator('.plek .gekozen')).toContainText('52.10050, 5.10150');
     await kim.knop('Starten').click();
     await expect(kim.kop('Statusvraag')).toBeVisible();
   });
+});
+
+test('een plek kiezen op de kaart, en een zaak met alleen een adres staat toch op de kaart',async({wie,api})=>{
+  const ahmed=await wie('Ahmed','/werkplek'), p=ahmed.page;
+  await p.goto('/werkplek#nieuw');
+  await p.getByLabel('Wat wilt u starten?').fill('ruimte melding');
+  await p.locator('ul.starten li').first().getByRole('link').click();
+  await ahmed.knop('Op de kaart kiezen').click();
+  const kiezer=p.locator('.plek .kiezer');
+  await expect(kiezer.locator('canvas')).toBeVisible();
+  const vak=await kiezer.boundingBox();
+  await p.mouse.click(vak.x+vak.width/2,vak.y+vak.height/2);
+  // The nearest address comes with the spot.
+  await expect(p.getByLabel('Adres of plek')).toHaveValue('Demoplein 1, 1234AB Demodam');
+  await expect(p.locator('.plek .gekozen')).toContainText('Demoplein 1');
+  // A case with an address and no place: the map shows where that address is.
+  const r=await api('jan|rol=inwoner','/events',{specversion:'1.0',id:'a1',source:'urn:e2e',type:'nl.vng.omgevingsvergunning.aanvraag.ingediend',subject:'urn:e2e:vergunning',
+    data:{activiteiten:['bouwen'],omschrijving:'Een dakkapel.',adres:'Demoplein 3, Demodam'}});
+  expect(r.status(),await r.text()).toBe(201);
+  const femke=await wie('Femke','/werkplek');
+  await femke.page.goto('/werkplek#zaak/'+encodeURIComponent('urn:e2e:vergunning'));
+  await expect(femke.page.locator('.kaartblok')).toContainText('Bij benadering, gezocht op het adres: Demoplein 3, 1234AB Demodam');
+  await expect(femke.page.locator('#zaakkaart canvas')).toBeVisible();
 });
 
 test('de beheerder ziet alles, behalve een formulier dat er niet is',async({wie})=>{

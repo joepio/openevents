@@ -149,3 +149,27 @@ export async function zakenkaart(doel:HTMLElement,punten:ZaakPunt[],sleutel:stri
   });
   kaart.on('render',teken);
 }
+
+/** Pick a place: a click on the map moves the pin. Its own map, next to the one of the case. */
+export async function kiesPlek(doel:HTMLElement,start:Punt|undefined,opKeuze:(p:Punt)=>void){
+  const vlak=document.createElement('div'); vlak.className='kaartvlak'; doel.replaceChildren(vlak);
+  const style=await achtergrond();
+  if(!style) meld(vlak,'De achtergrondkaart laadt nu niet.');
+  let kaart:Kaart;
+  try{
+    kaart=new Kaart({container:vlak,style:style??{version:8,sources:{},layers:[]},center:start?[start.lon,start.lat]:[5.3,52.15],zoom:start?16:7,maxZoom:19,
+      dragRotate:false,pitchWithRotate:false,cooperativeGestures:true,locale,attributionControl:{compact:false},
+      transformRequest:url=>({url,referrerPolicy:'no-referrer'})});
+  }catch{ meld(vlak,'Deze browser kan de kaart niet tonen.'); return {zet(){}}; }
+  kaart.addControl(new NavigationControl({showCompass:false}),'top-right');
+  vlak.style.cursor='crosshair';
+  let speld:Marker|undefined;
+  const zet=(p:Punt,zoom=false)=>{
+    speld??=new Marker({color:'#e17000'}).setLngLat([p.lon,p.lat]).addTo(kaart);
+    speld.setLngLat([p.lon,p.lat]);
+    if(zoom) kaart.easeTo({center:[p.lon,p.lat],zoom:Math.max(kaart.getZoom(),16)});
+  };
+  if(start) zet(start);
+  kaart.on('click',e=>{ const p={lon:+e.lngLat.lng.toFixed(6),lat:+e.lngLat.lat.toFixed(6)}; zet(p); opKeuze(p); });
+  return {zet:(p:Punt)=>zet(p,true)};
+}

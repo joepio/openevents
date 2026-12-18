@@ -37,12 +37,20 @@ async function wachtOp(p,url){
 }
 
 /** Stores a PDF, and only dispatches what it stored: the same bytes, to a mailbox. */
+const ADRESSEN=[{weergavenaam:'Demoplein 1, 1234AB Demodam',centroide_ll:'POINT(5.1012 52.1003)'},{weergavenaam:'Demoplein 3, 1234AB Demodam',centroide_ll:'POINT(5.1015 52.1005)'}];
 export async function diensten(poort=0){
   const opslag=new Map(), verzonden=[];
   const self={verzonden, storing:false, opslag};
   const server=createServer(async(req,res)=>{
     const stukken=[]; for await(const s of req) stukken.push(s);
     const antwoord=(code,body)=>{ res.writeHead(code,{'content-type':'application/json'}); res.end(JSON.stringify(body)); };
+    // The Locatieserver of PDOK, with two addresses in Demodam.
+    if(req.url.startsWith('/locatieserver/')){
+      const u=new URL(req.url,'http://x'), q=(u.searchParams.get('q')||'').toLowerCase();
+      if(u.searchParams.get('fq')!==null && u.searchParams.get('fq')!=='type:adres') return antwoord(400,{});
+      const docs=ADRESSEN.filter(a=>u.pathname.endsWith('/reverse')||q.split(/\s+/).every(w=>a.weergavenaam.toLowerCase().includes(w)));
+      return antwoord(200,{response:{docs:docs.slice(0,u.pathname.endsWith('/reverse')?1:6)}});
+    }
     let d; try{ d=JSON.parse(Buffer.concat(stukken)); }catch{ return antwoord(400,{}); }
     if(req.url==='/documenten'){
       if(!/^Bearer .+/.test(req.headers.authorization||'')) return antwoord(401,{});
@@ -90,6 +98,7 @@ export async function start(){
       OPENEVENTS_BRP_URL:`http://127.0.0.1:${brp}/haalcentraal/api/brp`, OPENEVENTS_BRP_API_KEY:'fictieve-sleutel-demodam',
       OPENEVENTS_BRP_DOELEN:'examples/purposes/brp', OPENEVENTS_BRP_IDENTITEITEN:'examples/purposes/brp/identiteiten.json',
       OE_BRIEF_SUBJECT:'*', OE_BRIEF_RENDERER:`http://127.0.0.1:${tekst}/render`,
+      OPENEVENTS_LOCATIESERVER:dienst.url+'/locatieserver',
       OE_BRIEF_SIMULATOR:dienst.url+'/simuleer', OE_BRIEF_DOCUMENTEN:dienst.url+'/documenten',
       OE_BRIEF_IOT:dienst.url+'/informatieobjecttypen/00000000-0000-4000-8000-000000000003',
       OE_BRIEF_CLIENT:'e2e', OE_BRIEF_SECRET:'alleen-voor-de-contractsimulator', OE_BRIEF_RSIN:'000000000',
