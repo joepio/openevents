@@ -78,6 +78,7 @@ pub fn router(state: AppState) -> Router {
         .route("/query", post(post_query))
         .route("/zoeken", post(post_zoeken))
         .route("/retention", get(get_retention))
+        .route("/retention/{subject}", get(get_retention_of))
         .route("/profiles", get(list_profiles))
         .route("/profiles/{id}", get(get_profile).put(put_profile))
         .route("/profiles/{id}/openapi.json", get(get_profile_openapi))
@@ -593,6 +594,26 @@ async fn get_retention(
     };
     match state.register.expired(at) {
         Ok(list) => Json(json!({ "at": at.to_rfc3339(), "expired": list })).into_response(),
+        Err(e) => error_response(e),
+    }
+}
+
+/// The bewaartermijn of one subject, for whoever may read it:
+/// `{"termijn": "10 jaar", "tot": "2037-01-01T..." | null}`, or `{"termijn": null}`.
+async fn get_retention_of(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(subject): Path<String>,
+) -> Response {
+    let actor = match actor(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    match state.register.retention_of(&actor, &subject) {
+        Ok(None) => Json(json!({ "termijn": null })).into_response(),
+        Ok(Some((termijn, tot))) => {
+            Json(json!({ "termijn": termijn, "tot": tot.map(|t| t.to_rfc3339()) })).into_response()
+        }
         Err(e) => error_response(e),
     }
 }

@@ -73,6 +73,24 @@ pub struct Retention {
 }
 
 impl Retention {
+    /// The term in words, for people: "10 jaar", "6 maanden", "30 dagen".
+    pub fn keep_text(&self) -> String {
+        let n = |x: i64, een: &str, meer: &str| format!("{x} {}", if x == 1 { een } else { meer });
+        let mut delen = Vec::new();
+        if self.months >= 12 {
+            delen.push(n((self.months / 12) as i64, "jaar", "jaar"));
+        }
+        if !self.months.is_multiple_of(12) {
+            delen.push(n((self.months % 12) as i64, "maand", "maanden"));
+        }
+        if self.days > 0 {
+            delen.push(n(self.days, "dag", "dagen"));
+        }
+        if self.seconds > 0 {
+            delen.push(n(self.seconds / 3600, "uur", "uur"));
+        }
+        delen.join(" en ")
+    }
     /// `P1Y`, `P6M`, `P30D`, `P2W`, `PT12H`, `P1Y6M`: years, months, weeks, days,
     /// hours, minutes, seconds.
     pub fn parse(from: &str, keep: &str) -> Option<Retention> {

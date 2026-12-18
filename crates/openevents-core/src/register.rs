@@ -2269,6 +2269,30 @@ impl Register {
         Ok(out)
     }
 
+    /// The bewaartermijn of one subject, for whoever may read it: `None` when the type has
+    /// no retention, `Some(None)` while the start field is still empty, else the moment.
+    #[allow(clippy::type_complexity)]
+    pub fn retention_of(
+        &self,
+        actor: &Actor,
+        subject: &str,
+    ) -> Result<Option<(String, Option<DateTime<Utc>>)>, RegisterError> {
+        let Some(r) = self.load_record(subject)? else {
+            return Err(RegisterError::NotFound);
+        };
+        let ps = self.profiles.read().unwrap();
+        let refs = self.rule_refs(None);
+        match ps.subject_type(&r.type_name) {
+            Some((p, name)) if actor.admin || readable_by(&p.types[name], &r, actor, &refs) => {
+                Ok(p.types[name]
+                    .retention
+                    .as_ref()
+                    .map(|ret| (ret.keep_text(), ret.expires_with(&r.state, &refs))))
+            }
+            _ => Err(RegisterError::NotFound),
+        }
+    }
+
     /// Resources past their bewaartermijn (`retention` in the profile) at `at`.
     pub fn expired(&self, at: DateTime<Utc>) -> Result<Vec<String>, RegisterError> {
         let types: Vec<(String, Arc<Profile>)> = {

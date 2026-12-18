@@ -108,7 +108,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 <body>
 <header><div class="bar">
   <a class="brand" href="#">OpenEvents</a>
-  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#overzicht" id="nav-overzicht" hidden>Overzicht</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a><a href="#diensten" id="nav-diensten">Diensten</a></nav>
+  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#overzicht" id="nav-overzicht" hidden>Overzicht</a><a href="#bewaren" id="nav-bewaren" hidden>Bewaren</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a><a href="#diensten" id="nav-diensten">Diensten</a></nav>
   <form id="zoek" role="search" hidden><input id="f-zoek" type="search" placeholder="Zoeken in zaken, berichten en brieven" aria-label="Zoeken in zaken" autocomplete="off"></form>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
@@ -585,6 +585,12 @@ async function zaak(subject, vanzelf) {
   const toonTijdlijn = (brieven) => { $("tijdlijn").innerHTML = tijdlijn(momenten(subject, audit.events || [], erbij, brieven), naam); };
   toonTijdlijn([]);
   const plaats = locatie(z);
+  // Hoe lang de zaak bewaard blijft (de bewaartermijn uit het profiel).
+  api("/retention/" + encodeURIComponent(subject)).then((b) => {
+    const dl = document.querySelector("dl.gegevens");
+    if (!b?.termijn || !dl || !nogHier()) return;
+    dl.insertAdjacentHTML("beforeend", `<div class="bewaren"><dt>Bewaren</dt><dd>${b.tot ? `tot ${esc(dag(b.tot))}` : "loopt nog niet"} <small class="muted">(${esc(b.termijn)}${b.tot ? "" : " na het afsluiten"})</small></dd></div>`);
+  }, () => {});
   if (plaats) kaart($("zaakkaart"), (k) => k.zaakkaart($("zaakkaart"), plaats));
   // Alleen een adres: dan de plek van dat adres, en dat staat erbij.
   else if (typeof z.adres === "string" && z.adres.trim().length > 3) zoekAdres({ q: z.adres }).then((l) => {
@@ -869,6 +875,28 @@ async function overzicht() {
       overzicht();
     } catch (err) { f.querySelector(".err").textContent = err.message; }
   };
+}
+
+// ---------- bewaren (beheer) ----------
+// Wat de bewaartermijnen de komende tijd vernietigen, en welke soorten zaken er geen hebben.
+// Vernietigen doet de server zelf, elk uur; dit is de lijst om vooraf te controleren.
+async function bewaren() {
+  const dagen = +(S.bewaarDagen || 90), at = new Date(Date.now() + dagen * 864e5).toISOString();
+  $("view").innerHTML = `<h1>Bewaren</h1><p class="muted">Laden...</p>`;
+  const { expired } = await api("/retention?at=" + encodeURIComponent(at));
+  const eerst = expired.slice(0, 100);
+  const rijen = await Promise.all(eerst.map(async (s) => {
+    const [z, b] = await Promise.all([api("/subjects/" + encodeURIComponent(s)).catch(() => null), api("/retention/" + encodeURIComponent(s)).catch(() => null)]);
+    return { s, type: z?._meta?.type || "", tot: b?.tot };
+  }));
+  rijen.sort((a, b) => (a.tot || "").localeCompare(b.tot || ""));
+  const zonder = soorten().zaak.filter((t) => !S.typen[t]?.retention).map(typeTitel).sort();
+  $("view").innerHTML = `<h1>Bewaren</h1>
+    <p>Wat de bewaartermijnen vernietigen binnen <select id="bewaar-dagen" aria-label="Periode">${[30, 90, 365].map((d) => `<option value="${d}" ${d === dagen ? "selected" : ""}>${d} dagen</option>`).join("")}</select>. De server doet dat zelf, elk uur, met alles wat erbij hoort.</p>
+    ${rijen.length ? `<table id="vernietigen"><thead><tr><th>Wat</th><th>Soort</th><th>Vernietigd op</th></tr></thead><tbody>${rijen.map((r) => `<tr><td><a href="#zaak/${encodeURIComponent(r.s)}">${esc(kort(r.s))}</a></td><td>${esc(r.type ? typeTitel(r.type) : "")}</td><td>${esc(r.tot ? dag(r.tot) : "")}</td></tr>`).join("")}</tbody></table>${expired.length > rijen.length ? `<p class="muted">En nog ${expired.length - rijen.length}.</p>` : ""}` : `<p class="muted">Niets.</p>`}
+    <h2>Zonder bewaartermijn</h2>
+    ${zonder.length ? `<p>Deze soorten zaken blijven bewaard tot iemand ze wist. Zet een <code>retention</code> in het profiel, volgens de selectielijst.</p><ul id="zonder-termijn">${zonder.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">Elke soort zaak heeft een bewaartermijn.</p>`}`;
+  $("bewaar-dagen").onchange = (e) => { S.bewaarDagen = e.target.value; bewaren(); };
 }
 
 async function teStarten() {
@@ -1194,16 +1222,18 @@ async function render(vanzelf) {
   const lijst = !h || h === "zaken";
   vanzelf = vanzelf === true && (lijst || (h.startsWith("zaak/") && S.me.claims?.rol !== "kcc"));
   if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
-  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"], ["nav-overzicht", h === "overzicht"], ["nav-diensten", /^diensten(\/|$)/.test(h)]]) $(id).classList.toggle("on", on);
+  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"], ["nav-overzicht", h === "overzicht"], ["nav-bewaren", h === "bewaren"], ["nav-diensten", /^diensten(\/|$)/.test(h)]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
   const leiding = S.me.admin || S.me.claims?.rol === "medewerker";
   $("nav-overzicht").hidden = !leiding;
+  $("nav-bewaren").hidden = !S.me.admin;
   $("zoek").hidden = false;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
     else if (/^diensten(\/|$)/.test(h) && window.Werkplek?.diensten) Werkplek.diensten($("view"), { id: h.slice(9) || undefined, request: async (path, opts) => { await fresh(); return fetch(path, { ...opts, headers: { ...opts?.headers, authorization: "Bearer " + S.token } }); } });
     else if (h === "overzicht" && leiding) await overzicht();
+    else if (h === "bewaren" && S.me.admin) await bewaren();
     else if (h === "nieuw") await nieuw();
     else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
     else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);

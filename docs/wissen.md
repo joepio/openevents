@@ -24,6 +24,8 @@ Het eerste veld waarvan de eerste stap gevuld is, beslist. Een gesprek bij een z
 
 `GET /retention?at=2030-01-01T00:00:00Z` (beheerders) laat zien wat de bewaartermijnen op dat moment verwijderen, zonder iets te doen.
 
+`GET /retention/{subject}` geeft de termijn van een resource, voor wie die mag lezen: `{"termijn": "7 jaar", "tot": "2033-..."}`, `tot` leeg zolang het startveld leeg is, of `{"termijn": null}` als het type geen bewaartermijn heeft. De werkplek toont dit bij de gegevens van een zaak. De beheerder ziet onder Bewaren wat binnen 30, 90 of 365 dagen vernietigd wordt, en welke soorten zaken nog geen bewaartermijn hebben. Die termijn kiest de gemeente zelf, volgens de selectielijst; de voorbeeldmodules zonder termijn zijn: betaling, bezwaar, omgevingsvergunning, melding openbare ruimte, parkeervergunning, reisdocument, verhuizing, Wmo en Woo.
+
 **Pseudoniemen voor het BSN.** Met `OPENEVENTS_PSEUDONYM_KEY` vervangt OpenEvents een BSN door `pseudo:` plus een HMAC-SHA256 met die sleutel, op twee plekken: in de claims van het token (standaard de claim `bsn`, te kiezen met `OPENEVENTS_PSEUDONYM_CLAIMS`) en in wat de ZGW-adapter ophaalt (de velden `bsn` en `inpBsn`). Regels als `betrokkenen.bsn = actor('bsn')` werken gewoon, want beide kanten worden hetzelfde pseudoniem. Het echte BSN komt zo niet in de spiegel. Wie de sleutel wisselt, moet de spiegel opnieuw opbouwen.
 
 ## Wat nog niet kan

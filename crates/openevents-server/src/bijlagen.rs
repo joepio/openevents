@@ -129,12 +129,18 @@ pub async fn download(Path(id): Path<String>) -> Response {
     };
     (
         [
-            (header::CONTENT_TYPE, soort),
+            (header::CONTENT_TYPE, soort.clone()),
             (
                 header::CACHE_CONTROL,
                 "private, max-age=31536000, immutable".into(),
             ),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
+            // An upload is someone's file: it runs nothing and loads nothing. Not for a
+            // PDF: the browser shows no PDF in a sandbox; there only no other site may frame it.
+            (
+                header::CONTENT_SECURITY_POLICY,
+                if soort == "application/pdf" { "frame-ancestors 'self'" } else { "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'" }.into(),
+            ),
         ],
         bytes,
     )
