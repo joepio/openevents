@@ -203,3 +203,11 @@ Een zaaksysteem op deze basis is: OpenEvents (opslag, lezen, rechten), de module
 
 Een module kan een veld laten nummeren met een object `{ "$counter": "MOR-{jaar}-{n:6}" }` als waarde (alleen bovenaan in `resourceData` of `patch`). Het register vult het volgende nummer in, per teller en per jaar, in dezelfde transactie: `MOR-2026-000042`. Het is een object en geen tekst, zodat tekst van een inwoner die de module overneemt nooit een teller wordt.
 
+## Termijnen
+
+De wettelijke termijn van een zaak houdt de module bij, met wekkers: verdagen, opschorten
+en te laat (`termijn-verstreken`) staan in het profiel van die module. Voor elke module gelijk
+is de deadline van een taak: het team of de behandelaar verschuift die met
+`openevents.taak.verschoven` (een nieuwe deadline en een reden). De reden staat op de taak en
+in de tijdlijn. Dat is de planning van het team; de wettelijke termijn verandert er niet door.
+

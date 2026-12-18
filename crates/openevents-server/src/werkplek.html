@@ -63,6 +63,7 @@ details.handeling form { padding: 0 10px 12px; } .handeling.taak { border-top: 1
 .zaak h2 { margin: 0 0 8px; } .zaak section.verloop, .zaak aside section + section { margin-top: 24px; }
 .documenten { margin-top: 16px; } .documenten h2 { margin: 0 0 6px; font-size: 16px; } .documenten ul { list-style: none; margin: 0; padding: 0; } .documenten li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; } .documenten li a { font-weight: 600; } .documenten li .muted { font-size: 13px; flex: 1; } .documenten li .knop { margin: 0; }
 .plek { margin: 8px 0; } .plek .adressen { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; } .plek .adressen:empty { display: none; } .plek .adressen button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 10px; cursor: pointer; } .plek .adressen button:hover, .plek .adressen button:focus { background: var(--soft); } .plek .kiezer { height: 240px; margin-top: 8px; } .plek .gekozen { font-size: 13px; }
+details.verschuif { margin-top: 6px; font-size: 14px; } details.verschuif summary { cursor: pointer; color: var(--link); } details.verschuif form { display: grid; gap: 4px; margin-top: 6px; } details.verschuif label { margin: 0; }
 #document { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } #document.sleep { outline: 2px dashed var(--link); outline-offset: 4px; } #document .err:empty { display: none; }
 #notitie { display: flex; flex-wrap: wrap; gap: 8px; align-items: start; } #notitie textarea { flex: 1; min-width: 180px; } #notitie .knop { margin: 0; } #notitie .err:empty { display: none; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
@@ -539,9 +540,13 @@ async function zaak(subject, vanzelf) {
     if (h) getoond.add(h.type);
     const wie = t.behandelaar ? `Behandelaar: <strong class="behandelaar">${esc(naam(t.behandelaar))}</strong>` : t.team ? `Nog niet opgepakt, team ${esc(t.team)}` : `Wacht op ${esc(naam(t.voor))}`;
     const knop = !eigen ? "" : !t.behandelaar ? `<button class="knop klein" data-doe="opgepakt">Oppakken</button>` : t.behandelaar === S.me.id ? `<button class="knop klein" data-doe="teruggegeven">Teruggeven</button>` : "";
+    const verschuif = (eigen || t.behandelaar === S.me.id) && t.deadline ? `<details class="verschuif"><summary>Deadline verschuiven</summary><form data-verschuif>
+      <label for="vs-${esc(t.naam || "")}">Nieuwe deadline</label><input type="date" id="vs-${esc(t.naam || "")}" name="deadline" required value="${esc(kalender(t.deadline).slice(0, 10))}">
+      <label for="vr-${esc(t.naam || "")}">Reden</label><input type="text" id="vr-${esc(t.naam || "")}" name="reden" required minlength="3">
+      <button class="knop klein">Verschuiven</button> <span class="err" role="alert"></span></form></details>` : "";
     return `<div class="kaart taak" data-taak="${esc(t._meta.subject)}"><strong>${esc(t.titel || t.naam)}</strong>${t.prioriteit && t.prioriteit !== "normaal" ? ` <span class="badge ${t.prioriteit === "hoog" ? "laat" : ""}">${esc(t.prioriteit)}</span>` : ""}
       ${t.toelichting && !Object.values(z).includes(t.toelichting) ? `<div>${esc(t.toelichting)}</div>` : ""}${t.deadline ? `<div class="termijn">${termijn(t.deadline)}</div>` : ""}
-      <div class="wie"><span>${wie}</span>${knop}</div>${h ? `<div class="handeling taak" role="group" aria-label="${esc(doeTitel(h))}" data-type="${esc(h.type)}">${invoer(h)}</div>` : ""}</div>`;
+      <div class="wie"><span>${wie}</span>${knop}</div>${t.verschuifreden ? `<div class="muted uitleg">Verschoven: ${esc(t.verschuifreden)}</div>` : ""}${verschuif}${h ? `<div class="handeling taak" role="group" aria-label="${esc(doeTitel(h))}" data-type="${esc(h.type)}">${invoer(h)}</div>` : ""}</div>`;
   };
   const taken = open.sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9")).map(taakKaart).join("");
   const aanpassen = handelingen.find((h) => bewerkt(h, type) && h.input?.properties);
@@ -606,6 +611,13 @@ async function zaak(subject, vanzelf) {
     try { await doe(T + b.dataset.doe, b.closest("[data-taak]").dataset.taak, {}); zaak(subject); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
   };
   koppelDocumenten(subject);
+  for (const f of document.querySelectorAll("form[data-verschuif]")) f.onsubmit = async (e) => {
+    e.preventDefault();
+    // Een dag: tot het eind van die dag, zoals de modules een termijn opslaan.
+    const deadline = f.deadline.value + "T23:59:59Z";
+    try { await doe("openevents.taak.verschoven", f.closest("[data-taak]").dataset.taak, { deadline, verschuifreden: f.reden.value.trim() }); zaak(subject); }
+    catch (err) { f.querySelector(".err").textContent = err.message; }
+  };
   if ($("notitie")) $("notitie").onsubmit = async (e) => {
     e.preventDefault();
     try { await doe("openevents.notitie.geplaatst", `${subject}/notitie/${crypto.randomUUID()}`, { zaak: subject, tekst: $("notitie-tekst").value }); zaak(subject); }
@@ -645,7 +657,13 @@ function momenten(subject, events, erbij, brieven) {
     for (const d of m.delen) d.type ||= typen.get(d.id) || "";
     for (const d of m.delen) typen.set(d.id, d.type);
     if (eigen && bewerkt(m, eigen.type)) m.wijzigingen = verschillen(stand.get(subject) || {}, eigen.data, eigen.type);
+    const voor = new Map(m.delen.map((d) => [d.id, stand.get(d.id) || {}]));
     for (const d of m.delen) stand.set(d.id, samen(stand.get(d.id) || {}, d.data));
+    if (m.type === "openevents.taak.verschoven") {
+      const d = m.delen[0], oud = voor.get(d?.id) || {}, nieuw = stand.get(d?.id) || {};
+      uit.push({ ...m, soort: "systeem", titel: "Deadline verschoven", tekst: `${nieuw.titel || "Taak"}: van ${dag(oud.deadline)} naar ${dag(nieuw.deadline)}. ${nieuw.verschuifreden || ""}` });
+      continue;
+    }
     const soort = (t) => m.delen.find((d) => d.type === t);
     const r = soort("openevents.raadpleging");
     if (r) {
@@ -1157,7 +1175,7 @@ let ververs;
 // ook als dat een keuzelijst is. Ook een brief die wordt gemaakt of gelezen, een foutmelding
 // en een antwoord van de BRP blijven staan: opnieuw ophalen is weer een raadpleging.
 document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
-const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #document[data-bezig], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value && f.value !== f.defaultValue) || document.querySelector("input.kies:checked, [data-onopgeslagen], #document[data-bezig], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
 const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
   // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).

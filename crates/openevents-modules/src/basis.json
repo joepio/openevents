@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -203,6 +203,10 @@
               "hoog"
             ],
             "title": "Prioriteit"
+          },
+          "verschuifreden": {
+            "type": "string",
+            "title": "Reden van de laatste verschuiving"
           }
         }
       },
@@ -896,6 +900,41 @@
         }
       ],
       "rule": "status = 'actief' AND auteur = actor()"
+    },
+    "openevents.taak.verschoven": {
+      "title": "Deadline verschuiven",
+      "description": "Het team zet de deadline van een open taak op een andere dag, met een reden. De wettelijke termijn van de zaak houdt de module bij; dit is de planning van het team.",
+      "input": {
+        "type": "object",
+        "required": [
+          "deadline",
+          "verschuifreden"
+        ],
+        "properties": {
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Nieuwe deadline"
+          },
+          "verschuifreden": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Reden"
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "openevents.taak",
+          "op": "update",
+          "fields": [
+            "deadline",
+            "verschuifreden"
+          ],
+          "rule": "status = 'open' AND deadline IS NOT NULL AND (team = actor('team') OR behandelaar = actor())"
+        }
+      ],
+      "rule": "status = 'open' AND deadline IS NOT NULL AND (team = actor('team') OR behandelaar = actor())"
     }
   }
 }

@@ -38,10 +38,12 @@ Na elke test geldt: geen fout in een browser, en geen BSN in een JSON-antwoord a
 5. **Overleden indiener.** De BRP meldt het, en een brief op naam wordt geweigerd.
 6. **Geen toegang.** Een andere inwoner, een ander team en het KCC.
 
-Nog niet door het scherm getest: een verlopen beslistermijn, de ingebrekestelling en de
-dwangsom. Daarvoor moet de klok vooruit; de regels zelf staan in
-`crates/openevents-server/tests/modules.rs` en `examples/modules/bezwaar/tests`. Ook de
-adviescommissie, een gemachtigde en bijlagen bij het bezwaar ontbreken nog.
+7. **Te laat.** De klok gaat voorbij de beslistermijn (`POST /modules/wekkers?nu=`), Jan leest
+   het bericht, stelt in gebreke, en na de beslissing volgt de dwangsombeschikking.
+8. **Deadline verschuiven.** Bram zet de deadline van de taak later, met een reden die op de
+   taak en in de tijdlijn blijft staan. Een ander team mag dat niet.
+
+De adviescommissie en een gemachtigde ontbreken nog.
 
 ## Nieuw starten (`e2e/nieuw.spec.mjs`)
 

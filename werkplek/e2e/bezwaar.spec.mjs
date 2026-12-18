@@ -386,3 +386,51 @@ test('wie er niets mee te maken heeft, komt er niet bij',async({wie,api})=>{
     await expect(kim.page.locator('#view')).not.toContainText('Persoonlijke omstandigheden');
   });
 });
+
+test('te laat: de beslistermijn verstrijkt, Jan stelt in gebreke en er volgt een dwangsombeschikking',async({wie,api,omgeving,request})=>{
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  const zaak=await dienIn(jan,{gronden:'De dakkapel past in de straat.'});
+  await pakOp(bram,zaak);
+  await test.step('De klok gaat voorbij de beslistermijn',async()=>{
+    const z=await (await api(BRAM,'/subjects/'+encodeURIComponent(zaak))).json();
+    const later=new Date(Date.parse(z.termijnEinde)+864e5).toISOString();
+    const r=await request.fetch(`${omgeving.base}/modules/wekkers?nu=${encodeURIComponent(later)}`,{method:'POST',headers:{Authorization:'Bearer dev:urn:admin'}});
+    expect((await r.json()).afgegaan).toContain(zaak+'/wekker/beslistermijn');
+    await naarZaak(bram,zaak);
+    await expect(status(bram)).toHaveText('termijn-verstreken');
+  });
+  await test.step('Jan leest dat hij in gebreke kan stellen, en doet dat',async()=>{
+    await naarZaak(jan,zaak);
+    await ziet(jan,'We zijn te laat met beslissen');
+    await jan.knop('In gebreke stellen').click();
+    await expect(jan.knop('In gebreke stellen')).toHaveCount(0);
+    await jan.knop('Afzien van horen').click();
+    await expect(jan.page.getByRole('listitem').filter({hasText:/Afzien van horen door/})).toBeVisible();
+  });
+  await test.step('Bram beslist alsnog; de module stelt de dwangsom vast',async()=>{
+    await naarZaak(bram,zaak);
+    await bram.doe('Beslissen op bezwaar',{Uitkomst:'ongegrond',Motivering:'Wij blijven bij het besluit.'});
+    await expect(status(bram)).toHaveText('besloten');
+    await expect(bram.page.locator('#tijdlijn')).toContainText(/dwangsom/i);
+    await naarZaak(jan,zaak);
+    // Decided within two weeks of the notice: a decision that no penalty is due (art. 4:17).
+    await expect(jan.page.locator('.box').filter({hasText:/dwangsom/i}).first()).toBeVisible();
+  });
+});
+
+test('het team verschuift de deadline van een taak, met een reden die blijft staan',async({wie,api})=>{
+  const jan=await wie('Jan','/mijnoverheid'), bram=await wie('Bram','/werkplek');
+  const zaak=await dienIn(jan,{gronden:'De dakkapel is te hoog.'});
+  await pakOp(bram,zaak);
+  const kaart=bram.page.locator('.kaart.taak').first();
+  await kaart.getByText('Deadline verschuiven').click();
+  const nieuw=dag(60).slice(0,10);
+  await kaart.getByLabel('Nieuwe deadline').fill(nieuw);
+  await kaart.getByLabel('Reden').fill('wacht op advies van de welstand');
+  await kaart.getByRole('button',{name:'Verschuiven'}).click();
+  await expect(bram.page.locator('.kaart.taak').first()).toContainText('Verschoven: wacht op advies van de welstand');
+  await expect(bram.page.locator('#tijdlijn')).toContainText('Deadline verschoven');
+  // Another team may not.
+  const r=await api('merve|rol=medewerker|team=wmo','/events',{specversion:'1.0',id:'v1',source:'urn:e2e',type:'openevents.taak.verschoven',subject:zaak+'/taak/behandelen',data:{deadline:dag(90),verschuifreden:'zomaar'}});
+  expect(r.status()).toBe(403);
+});
