@@ -222,3 +222,44 @@ test('wie een zaak alleen mag lezen, kan de gegevens niet aanpassen',async({wie,
   await expect(bram.page.locator('dl.gegevens')).toContainText('Demoplein 1');
   await expect(bram.knop('Aanpassen')).toHaveCount(0);
 });
+
+test('documenten bij een zaak: toevoegen, terugvinden en verwijderen',async({wie,api,omgeving})=>{
+  await meld(api,'a','losse-tegel','Demoplein 1');
+  const ahmed=await wie('Ahmed','/werkplek'), p=ahmed.page, docs=p.getByRole('region',{name:'Documenten'});
+  await p.locator('tr[data-zaak]').getByRole('link').click();
+  await test.step('Een PDF en een foto gaan erbij, ook in de Documenten API',async()=>{
+    await p.locator('#document-bestand').setInputFiles([
+      {name:'offerte stratenmaker.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 offerte')},
+      {name:'tegel.png',mimeType:'image/png',buffer:Buffer.from('89504e470d0a1a0a','hex')}]);
+    await expect(docs.getByRole('listitem')).toHaveCount(2);
+    await expect(docs).toContainText('offerte stratenmaker');
+    await expect(docs.getByRole('listitem').filter({hasText:'offerte'})).toContainText('PDF');
+    await expect(docs.getByRole('listitem').filter({hasText:'offerte'})).toContainText('in de Documenten API');
+    expect([...omgeving.dienst.opslag.values()].map(d=>d.bestandsnaam)).toEqual(expect.arrayContaining(['offerte stratenmaker.pdf','tegel.png']));
+    const href=await docs.getByRole('link',{name:'offerte stratenmaker'}).getAttribute('href');
+    expect((await (await p.request.get(href)).body()).toString()).toBe('%PDF-1.4 offerte');
+    await expect(p.locator('#tijdlijn li').filter({hasText:'Document toegevoegd'})).toHaveCount(2);
+  });
+  await test.step('Een soort bestand dat niet kan, geeft een fout en verder niets',async()=>{
+    await p.locator('#document-bestand').setInputFiles({name:'script.exe',mimeType:'application/x-msdownload',buffer:Buffer.from('MZ')});
+    await expect(p.locator('#document .err')).toContainText('script.exe');
+    await expect(docs.getByRole('listitem')).toHaveCount(2);
+  });
+  await test.step('Zoeken vindt de zaak op de titel van een document',async()=>{
+    await p.getByLabel('Zoeken in zaken').fill('stratenmaker');
+    await p.getByLabel('Zoeken in zaken').press('Enter');
+    await expect(p.locator('tr[data-zaak] .vondst')).toContainText('offerte stratenmaker');
+    await p.locator('tr[data-zaak]').getByRole('link').click();
+  });
+  await test.step('Wie het toevoegde, kan het weer weghalen; de tijdlijn houdt het bij',async()=>{
+    p.once('dialog',d=>d.accept());
+    await ahmed.knop('tegel verwijderen',docs).click();
+    await expect(docs.getByRole('listitem')).toHaveCount(1);
+    await expect(p.locator('#tijdlijn li').first()).toContainText('Document verwijderd');
+  });
+  await test.step('Een inwoner ziet de documenten niet, en kan ze niet toevoegen',async()=>{
+    const z=await api('priya|rol=inwoner','/query',{type:'openevents.document'});
+    expect((await z.json()).results??[]).toEqual([]);
+    expect((await api('priya|rol=inwoner','/werkplek/documenten?titel=x',{})).status()).toBe(403);
+  });
+});

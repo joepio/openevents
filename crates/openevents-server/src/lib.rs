@@ -108,6 +108,11 @@ pub fn router(state: AppState) -> Router {
             post(bijlagen::upload).layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
         )
         .route("/bijlagen/{id}", get(bijlagen::download))
+        .route(
+            "/werkplek/documenten",
+            post(bijlagen::document)
+                .layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
+        )
         .route("/modules/{module}/vragen/{vraag}", post(modules::vraag))
         .with_state(state)
 }

@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -500,6 +500,75 @@
           }
         ]
       }
+    },
+    "openevents.document": {
+      "title": "Document",
+      "description": "Een document bij een zaak: het bestand staat in /bijlagen, en als de Documenten API is ingesteld ook daar (informatieobject). Intern, net als een notitie; verwijderen haalt het uit de lijst, de geschiedenis blijft.",
+      "queryable": [
+        "zaak",
+        "auteur",
+        "toegevoegd",
+        "status"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "titel",
+          "url",
+          "auteur"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bestandsnaam": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "formaat": {
+            "type": "string"
+          },
+          "grootte": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^/bijlagen/[a-f0-9]{32}$"
+          },
+          "informatieobject": {
+            "type": "string",
+            "format": "uri"
+          },
+          "auteur": {
+            "type": "string"
+          },
+          "toegevoegd": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "actief",
+              "verwijderd"
+            ]
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "create": "false",
+        "write": "false"
+      }
     }
   },
   "actions": {
@@ -748,6 +817,85 @@
         }
       ],
       "rule": "false"
+    },
+    "openevents.document.toegevoegd": {
+      "title": "Document toevoegen",
+      "description": "Een bestand bij een zaak, eerst geplaatst met POST /werkplek/documenten.",
+      "input": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "titel",
+          "url"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "titel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bestandsnaam": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "formaat": {
+            "type": "string"
+          },
+          "grootte": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^/bijlagen/[a-f0-9]{32}$"
+          },
+          "informatieobject": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "openevents.document",
+          "op": "create",
+          "fields": [
+            "zaak",
+            "titel",
+            "bestandsnaam",
+            "formaat",
+            "grootte",
+            "url",
+            "informatieobject"
+          ],
+          "set": {
+            "auteur": "$actor",
+            "toegevoegd": "$time",
+            "status": "actief"
+          },
+          "rule": "actor('rol') IN ('medewerker', 'kcc')"
+        }
+      ],
+      "rule": "actor('rol') IN ('medewerker', 'kcc')"
+    },
+    "openevents.document.verwijderd": {
+      "title": "Document verwijderen",
+      "description": "Uit de lijst van de zaak. Het bestand en de geschiedenis blijven.",
+      "commits": [
+        {
+          "type": "openevents.document",
+          "op": "update",
+          "fields": [],
+          "set": {
+            "status": "verwijderd"
+          },
+          "rule": "status = 'actief' AND auteur = actor()"
+        }
+      ],
+      "rule": "status = 'actief' AND auteur = actor()"
     }
   }
 }

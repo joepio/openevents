@@ -47,7 +47,7 @@ export async function diensten(poort=0){
     if(req.url==='/documenten'){
       if(!/^Bearer .+/.test(req.headers.authorization||'')) return antwoord(401,{});
       const pdf=Buffer.from(d.inhoud||'','base64');
-      if(pdf.subarray(0,5).toString()!=='%PDF-' || d.status!=='definitief') return antwoord(400,{});
+      if(!pdf.length || (d.formaat==='application/pdf' && pdf.subarray(0,5).toString()!=='%PDF-') || d.status!=='definitief') return antwoord(400,{});
       const sha=createHash('sha256').update(pdf).digest('hex');
       opslag.set(sha,{pdf,titel:d.titel,bestandsnaam:d.bestandsnaam});
       const nr=String(opslag.size).padStart(12,'0');

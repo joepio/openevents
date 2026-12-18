@@ -747,10 +747,12 @@ async fn render(input: Value) -> Result<Brief> {
     })
 }
 
-async fn kopie_naar_documenten(
+pub(crate) async fn kopie_naar_documenten(
     endpoint: &str,
     who: &str,
     title: &str,
+    bestandsnaam: &str,
+    formaat: &str,
     pdf: &[u8],
 ) -> Result<String> {
     // Optional storage of the approved PDF. This endpoint cannot decide which
@@ -770,7 +772,7 @@ async fn kopie_naar_documenten(
     let base = endpoint.trim_end_matches('/');
     let info:Value=http.post(base).bearer_auth(&jwt).json(&json!({
         "bronorganisatie":org,"creatiedatum":Utc::now().date_naive(),"titel":title,"auteur":"Demogemeente",
-        "taal":"nld","formaat":"application/pdf","bestandsnaam":format!("{}.pdf", title.to_lowercase().replace(' ', "-")),"inhoud":B64.encode(pdf),
+        "taal":"nld","formaat":formaat,"bestandsnaam":bestandsnaam,"inhoud":B64.encode(pdf),
         "status":"definitief","vertrouwelijkheidaanduiding":"vertrouwelijk","informatieobjecttype":soort
     })).send().await.map_err(remote)?.error_for_status().map_err(remote)?.json().await.map_err(remote)?;
     let url = info["url"]
@@ -907,7 +909,15 @@ async fn change(
                         // retry blindly if the copy exists but its result was lost.
                         stand.bezig = true;
                         save(&opslag, &stand).await?;
-                        let url = kopie_naar_documenten(&endpoint, &who, brief.titel, &pdf).await?;
+                        let url = kopie_naar_documenten(
+                            &endpoint,
+                            &who,
+                            brief.titel,
+                            &format!("{}.pdf", brief.titel.to_lowercase().replace(' ', "-")),
+                            "application/pdf",
+                            &pdf,
+                        )
+                        .await?;
                         let (_, current) = access(&s, &headers, &id).await?;
                         if current["_meta"]["head"] != head {
                             return Err(conflict());

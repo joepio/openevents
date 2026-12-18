@@ -61,6 +61,8 @@ details.handeling form { padding: 0 10px 12px; } .handeling.taak { border-top: 1
 .kaart.taak .wie { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .kaart.taak .wie .knop { margin: 0; } .telaat { color: var(--late-ink); font-weight: 600; }
 .zaakkop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 12px 0 16px; } .zaakkop h1 { margin: 0; font-size: 22px; } .zaakkop > a { margin-right: 4px; }
 .zaak h2 { margin: 0 0 8px; } .zaak section.verloop, .zaak aside section + section { margin-top: 24px; }
+.documenten { margin-top: 16px; } .documenten h2 { margin: 0 0 6px; font-size: 16px; } .documenten ul { list-style: none; margin: 0; padding: 0; } .documenten li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; } .documenten li a { font-weight: 600; } .documenten li .muted { font-size: 13px; flex: 1; } .documenten li .knop { margin: 0; }
+#document { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } #document.sleep { outline: 2px dashed var(--link); outline-offset: 4px; } #document .err:empty { display: none; }
 #notitie { display: flex; flex-wrap: wrap; gap: 8px; align-items: start; } #notitie textarea { flex: 1; min-width: 180px; } #notitie .knop { margin: 0; } #notitie .err:empty { display: none; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
 label small { font-weight: 400; color: var(--muted); }
@@ -542,14 +544,14 @@ async function zaak(subject, vanzelf) {
   };
   const taken = open.sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9")).map(taakKaart).join("");
   const aanpassen = handelingen.find((h) => bewerkt(h, type) && h.input?.properties);
-  const andere = handelingen.filter((h) => h !== aanpassen && !getoond.has(h.type) && h.type !== "openevents.notitie.geplaatst").sort((a, b) => doeTitel(a).localeCompare(doeTitel(b), "nl"));
+  const andere = handelingen.filter((h) => h !== aanpassen && !getoond.has(h.type) && !h.type.startsWith("openevents.notitie.") && !h.type.startsWith("openevents.document.")).sort((a, b) => doeTitel(a).localeCompare(doeTitel(b), "nl"));
   // Ververst de pagina zichzelf, dan blijft staan wat iemand zocht of opende.
   const was = vanzelf ? { zoek: $("h-zoek")?.value || "", open: document.querySelector("details.handeling[open]")?.dataset.type } : { zoek: "" };
   $("view").innerHTML = `
     <div class="zaakkop"><a href="javascript:history.back()">Terug</a><h1>${esc(typeTitel(type))} ${esc(naamVan(z))}</h1>
       ${z.status ? `<span class="badge" id="status">${esc(z.status)}</span>` : ""}<span class="muted" title="${esc(subject)}">gestart ${dag(z._meta.created)}</span></div>
     <div class="zaak"><section class="over"><div id="dossier"></div>
-      ${aanpassen ? `<button type="button" class="knop klein aanpassen" id="aanpassen">Aanpassen</button>` : ""}<dl class="gegevens" aria-label="Gegevens">${gegevens(z, type, erbij, open)}</dl></section>
+      ${aanpassen ? `<button type="button" class="knop klein aanpassen" id="aanpassen">Aanpassen</button>` : ""}<dl class="gegevens" aria-label="Gegevens">${gegevens(z, type, erbij, open)}</dl>${documenten(erbij)}</section>
     <section class="verloop">
       <h2>Tijdlijn</h2>
       ${["medewerker", "kcc"].includes(S.me.claims?.rol) ? `<form id="notitie"><textarea class="groeit" rows="1" id="notitie-tekst" aria-label="Interne notitie toevoegen" placeholder="Interne notitie toevoegen" required></textarea><button class="knop">Plaatsen</button><span class="err" role="alert"></span></form>` : ""}
@@ -595,6 +597,7 @@ async function zaak(subject, vanzelf) {
   for (const b of document.querySelectorAll("[data-doe]")) b.onclick = async () => {
     try { await doe(T + b.dataset.doe, b.closest("[data-taak]").dataset.taak, {}); zaak(subject); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
   };
+  koppelDocumenten(subject);
   if ($("notitie")) $("notitie").onsubmit = async (e) => {
     e.preventDefault();
     try { await doe("openevents.notitie.geplaatst", `${subject}/notitie/${crypto.randomUUID()}`, { zaak: subject, tekst: $("notitie-tekst").value }); zaak(subject); }
@@ -643,6 +646,12 @@ function momenten(subject, events, erbij, brieven) {
       const s = nu.get(r.id) || r.data;
       const gevolg = [...per.values()].filter((x) => x !== m && x.delen.some((d) => d.id === r.id)).flatMap((x) => x.events);
       uit.push({ ...m, events: [...m.events, ...gevolg], soort: "raadpleging", titel: `${s.bron || "Bron"} geraadpleegd`, door: s.medewerker || m.door, tekst: s.doeltitel, badge: s.uitkomst });
+      continue;
+    }
+    const doc = soort("openevents.document");
+    if (doc && m.type.startsWith("openevents.document.")) {
+      const s = stand.get(doc.id) || {}, weg = m.type.endsWith(".verwijderd");
+      uit.push({ ...m, soort: "notitie", titel: weg ? "Document verwijderd" : "Document toegevoegd", badge: "intern", door: m.door, link: { href: s.url, tekst: s.titel, weg } });
       continue;
     }
     const n = soort("openevents.notitie"), b = soort("openevents.bericht");
@@ -737,7 +746,7 @@ function tijdlijn(lijst, naam) {
     if (sleutel) S.panelen.set(sleutel, { meer, knop: m.meer ? "Bericht lezen" : "Alle gegevens", events: !m.events?.length ? null : m.events.length > 1 ? m.events : m.events[0] });
     uit += `<li class="${m.soort}"><time datetime="${esc(m.tijd)}">${new Date(m.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</time><div>
       <strong>${esc(m.titel)}</strong>${m.badge ? ` <span class="badge">${esc(m.badge)}</span>` : ""} <span class="wie">${esc([m.door && wie(m.door), m.aan && "aan " + wie(m.aan)].filter(Boolean).join(" "))}</span>
-      ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
+      ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.link?.href ? `<p class="kort">${m.link.weg ? esc(m.link.tekst) : `<a href="${esc(m.link.href)}" target="_blank" rel="noreferrer">${esc(m.link.tekst)}</a>`}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
       ${m.wijzigingen?.length ? `<p class="wijziging">${m.wijzigingen.map((w) => `${esc(w.veld)}: ${w.oud ? `<del>${w.oud}</del> ` : ""}${w.nieuw ? `<ins>${w.nieuw}</ins>` : "leeggemaakt"}`).join("<br>")}</p>` : ""}${sleutel ? `<div data-moment="${esc(sleutel)}">${klappen(sleutel)}</div>` : ""}</div></li>`;
   }
   return uit + "</ol>";
@@ -858,6 +867,55 @@ function lees(el, schema) {
     else uit[k] = v;
   }
   return uit;
+}
+
+// ---------- documenten ----------
+
+const grootte = (n) => n >= 1e6 ? `${(n / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`;
+const SOORTEN = { "application/pdf": "PDF", "text/plain": "tekst", "video/mp4": "video", "application/vnd.oasis.opendocument.text": "OpenDocument",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel" };
+const soortBestand = (f) => SOORTEN[f] || (f?.startsWith("image/") ? "afbeelding" : "bestand");
+// Intern, zoals een notitie: wie mag lezen ziet ze, een medewerker voegt ze toe.
+function documenten(erbij) {
+  const lijst = erbij.filter((r) => r._meta.type === "openevents.document" && r.status !== "verwijderd").sort((a, b) => (b.toegevoegd || "").localeCompare(a.toegevoegd || ""));
+  const mag = ["medewerker", "kcc"].includes(S.me.claims?.rol);
+  if (!lijst.length && !mag) return "";
+  return `<section class="documenten" aria-label="Documenten"><h2>Documenten ${lijst.length ? `<span class="muted">${lijst.length}</span>` : ""}</h2>
+    ${lijst.length ? `<ul>${lijst.map((d) => `<li><a href="${esc(d.url)}" target="_blank" rel="noreferrer">${esc(d.titel)}</a>
+      <span class="muted">${esc([soortBestand(d.formaat), d.grootte && grootte(d.grootte), dag(d.toegevoegd), persoon(d.auteur), d.informatieobject && "in de Documenten API"].filter(Boolean).join(" · "))}</span>
+      ${d.auteur === S.me.id ? `<button type="button" class="knop klein" data-weg="${esc(d._meta.subject)}" aria-label="${esc(d.titel)} verwijderen">Verwijderen</button>` : ""}</li>`).join("")}</ul>` : ""}
+    ${mag ? `<form id="document"><input type="file" id="document-bestand" multiple aria-label="Document toevoegen" hidden><button type="button" class="knop klein" id="document-kies">Document toevoegen</button><span class="muted">of sleep een bestand hierheen</span><span class="err" role="alert"></span></form>` : ""}</section>`;
+}
+function koppelDocumenten(subject) {
+  for (const b of document.querySelectorAll("[data-weg]")) b.onclick = async () => {
+    if (!confirm("Dit document uit de zaak halen? In de tijdlijn blijft staan dat het er was.")) return;
+    try { await doe("openevents.document.verwijderd", b.dataset.weg, {}); zaak(subject); } catch (err) { b.insertAdjacentHTML("afterend", ` <span class="err">${esc(err.message)}</span>`); }
+  };
+  const f = $("document");
+  if (!f) return;
+  const fout = f.querySelector(".err");
+  const stuur = async (bestanden) => {
+    fout.textContent = "";
+    for (const b of bestanden) {
+      const titel = b.name.replace(/\.[^.]+$/, "") || b.name;
+      f.dataset.bezig = "1"; $("document-kies").disabled = true; $("document-kies").textContent = `${b.name} toevoegen...`;
+      try {
+        await fresh();
+        const r = await fetch(`/werkplek/documenten?${new URLSearchParams({ titel, bestandsnaam: b.name })}`, { method: "POST", body: b, headers: { "content-type": b.type || "application/octet-stream", authorization: "Bearer " + S.token } });
+        const d = await r.json().catch(() => null);
+        if (!r.ok) throw new Error(d?.detail || r.statusText);
+        await doe("openevents.document.toegevoegd", `${subject}/document/${crypto.randomUUID()}`, { zaak: subject, ...d });
+      } catch (err) { fout.textContent = `${b.name}: ${err.message}`; delete f.dataset.bezig; $("document-kies").disabled = false; $("document-kies").textContent = "Document toevoegen"; return; }
+    }
+    delete f.dataset.bezig;
+    zaak(subject);
+  };
+  $("document-kies").onclick = () => $("document-bestand").click();
+  $("document-bestand").onchange = (e) => stuur([...e.target.files]);
+  const vak = f.closest(".over");
+  vak.ondragover = (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); f.classList.add("sleep"); } };
+  vak.ondragleave = (e) => { if (!vak.contains(e.relatedTarget)) f.classList.remove("sleep"); };
+  vak.ondrop = (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); f.classList.remove("sleep"); stuur([...e.dataTransfer.files]); };
 }
 
 // ---------- gegevens aanpassen ----------
@@ -1033,7 +1091,7 @@ let ververs;
 // ook als dat een keuzelijst is. Ook een brief die wordt gemaakt of gelezen, een foutmelding
 // en een antwoord van de BRP blijven staan: opnieuw ophalen is weer een raadpleging.
 document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
-const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value) || document.querySelector("input.kies:checked, [data-onopgeslagen], #document[data-bezig], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
 const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
   // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).

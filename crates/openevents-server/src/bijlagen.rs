@@ -32,6 +32,10 @@ const TYPES: &[&str] = &[
     "image/heic",
     "application/pdf",
     "video/mp4",
+    "text/plain",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.oasis.opendocument.text",
 ];
 
 fn dir() -> PathBuf {
@@ -47,11 +51,8 @@ fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-pub async fn upload(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
-    let actor = match writer(&state, &headers).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
+/// Checks and stores a file; the id, or the answer to give.
+async fn bewaar(headers: &HeaderMap, body: &Bytes) -> Result<(String, String), Response> {
     let soort = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -64,37 +65,49 @@ pub async fn upload(State(state): State<AppState>, headers: HeaderMap, body: Byt
         })
         .unwrap_or_default();
     if !TYPES.contains(&soort.as_str()) {
-        return problem(
+        return Err(problem(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "Unsupported Media Type",
-            &format!("Alleen {}.", TYPES.join(", ")),
+            "Dit soort bestand kan niet: alleen foto's, PDF, Word, Excel, OpenDocument, tekst en mp4.",
             None,
-        );
+        ));
     }
     if body.is_empty() || body.len() > MAX_BYTES {
-        return problem(
+        return Err(problem(
             StatusCode::PAYLOAD_TOO_LARGE,
             "Payload Too Large",
             "Een bijlage is 1 byte tot 10 MB.",
             None,
-        );
+        ));
     }
     let id = uuid::Uuid::new_v4().simple().to_string();
     let d = dir();
     let write = async {
         tokio::fs::create_dir_all(&d).await?;
-        tokio::fs::write(d.join(&id), &body).await?;
+        tokio::fs::write(d.join(&id), body).await?;
         tokio::fs::write(d.join(format!("{id}.type")), &soort).await
     };
     if let Err(e) = write.await {
         tracing::error!("bijlage {id}: {e}");
-        return problem(
+        return Err(problem(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Internal Server Error",
             "Opslaan lukte niet.",
             None,
-        );
+        ));
     }
+    Ok((id, soort))
+}
+
+pub async fn upload(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
+    let actor = match writer(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    let (id, soort) = match bewaar(&headers, &body).await {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
     tracing::info!(actor = %actor.id, id, bytes = body.len(), "bijlage");
     (
         StatusCode::CREATED,
@@ -126,4 +139,59 @@ pub async fn download(Path(id): Path<String>) -> Response {
         bytes,
     )
         .into_response()
+}
+
+#[derive(serde::Deserialize)]
+pub struct Document {
+    titel: String,
+    bestandsnaam: Option<String>,
+}
+
+/// A document for a case, by a caseworker: stored as a bijlage and, when the Documenten API
+/// is set up (`OE_BRIEF_DOCUMENTEN` and the rest, as for letters), copied there too. The
+/// answer is the input of `openevents.document.toegevoegd`, which decides who may add it.
+pub async fn document(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<Document>,
+    body: Bytes,
+) -> Response {
+    let actor = match writer(&state, &headers).await {
+        Ok(a) => a,
+        Err(r) => return r,
+    };
+    if !["medewerker", "kcc"].contains(&actor.claims["rol"].as_str().unwrap_or_default()) {
+        return problem(
+            StatusCode::FORBIDDEN,
+            "Forbidden",
+            "Alleen voor medewerkers.",
+            None,
+        );
+    }
+    let (id, soort) = match bewaar(&headers, &body).await {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    let naam = q.bestandsnaam.unwrap_or_else(|| q.titel.clone());
+    let mut uit = json!({ "titel": q.titel, "bestandsnaam": naam, "formaat": soort,
+        "grootte": body.len(), "url": format!("/bijlagen/{id}") });
+    if let Ok(endpoint) = std::env::var("OE_BRIEF_DOCUMENTEN") {
+        match crate::brieven::kopie_naar_documenten(
+            &endpoint, &actor.id, &q.titel, &naam, &soort, &body,
+        )
+        .await
+        {
+            Ok(url) => uit["informatieobject"] = json!(url),
+            Err(_) => {
+                return problem(
+                    StatusCode::BAD_GATEWAY,
+                    "Bad Gateway",
+                    "De Documenten API nam het document niet aan. Probeer het later opnieuw.",
+                    None,
+                )
+            }
+        }
+    }
+    tracing::info!(actor = %actor.id, id, bytes = body.len(), "document");
+    (StatusCode::CREATED, Json(uit)).into_response()
 }
