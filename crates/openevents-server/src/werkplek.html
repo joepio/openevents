@@ -1005,7 +1005,7 @@ function koppelFormulieren(handelingen, onderwerp, daarna) {
 
 function sjablonen() {
   const sessie = S.sessie;
-  Werkplek.sjablonen($("view"), { me: S.me, naam: (id) => (S.cfg.personas || []).find((p) => p.id === id)?.label || kort(id), request: async (path, opts) => {
+  Werkplek.sjablonen($("view"), { me: S.me, soorten: soorten().zaak.map((id) => ({ id, titel: typeTitel(id) })).sort((a, b) => a.titel.localeCompare(b.titel, "nl")), naam: (id) => (S.cfg.personas || []).find((p) => p.id === id)?.label || kort(id), request: async (path, opts) => {
     await fresh();
     if (S.sessie !== sessie) throw new Error("Open de sjablonen opnieuw.");
     return fetch(path, { ...opts, headers: { ...opts?.headers, authorization: "Bearer " + S.token } });

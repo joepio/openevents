@@ -17,6 +17,23 @@ export const beslissing=(brp:boolean):JSONContent=>({type:'doc',content:[
   p(t('Met vriendelijke groet,')), p(t('Team Bezwaar')), p(veld('gemeente'))
 ]});
 
+/** A letter for any kind of case: the case's own fields are there to put in. */
+export const algemeen=(_brp:boolean, soort:string, velden:{naam:string}[]):JSONContent=>{
+  const heeft=(n:string)=>velden.some(v=>v.naam===n);
+  const eerste=(...namen:string[])=>namen.find(n=>velden.some(v=>v.naam==='zaak.'+n));
+  const nummer=eerste('zaaknummer','nummer','kenmerk'), over=eerste('omschrijving','hulpvraag','onderwerp','toelichting');
+  return {type:'doc',content:[
+    heeft('ontvanger.naam') ? p(veld('ontvanger.naam')) : p(t('Jan Jansen')),
+    ...(heeft('ontvanger.adres') ? [p(veld('ontvanger.adres'))] : [p(t('Kerkstraat 1')), p(t('1234 AB Demodam'))]), p(), p(veld('vandaag')), p(),
+    {type:'heading',attrs:{level:1},content:[t('Over uw '+soort.toLowerCase())]},
+    nummer ? p(t('Kenmerk: '),veld('zaak.'+nummer)) : p(), p(),
+    heeft('ontvanger.aanhef') ? p(veld('ontvanger.aanhef'),t(',')) : p(t('Geachte heer, mevrouw,')), p(),
+    over ? p(t('U schreef ons: '),veld('zaak.'+over)) : p(), p(),
+    p(t('Hier komt de tekst van de brief.')), p(),
+    p(t('Met vriendelijke groet,')), p(veld('gemeente'))
+  ]};
+};
+
 /** A new template starts as a complete letter: changing one is easier than starting empty.
     With the BRP connected, the receiver comes from there. */
 export const starter=(brp:boolean):JSONContent=>({type:'doc',content:[

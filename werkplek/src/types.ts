@@ -8,7 +8,7 @@ export type ZaakProps = {
   brieven:boolean; brp:boolean;
 };
 export type SjabloonProps = {
-  me:Actor; request:ZaakProps['request']; naam:(id:string)=>string;
+  me:Actor; soorten:{id:string;titel:string}[]; request:ZaakProps['request']; naam:(id:string)=>string;
 };
 /** A deadline is the last second of a day in UTC; as a local time that is the next day. */
 export const kalender=(iso:string)=>/T23:59:59(\.\d+)?Z$/.test(iso)?iso.slice(0,10):iso;

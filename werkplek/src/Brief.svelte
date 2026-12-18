@@ -51,7 +51,7 @@
   }
   async function laadSjablonen(){
     const lees=async(pad:string,opts?:RequestInit)=>{const r=await request(pad,opts); return r.ok?r.json():{}};
-    const [v,s]=await Promise.all([lees('/werkplek/velden'),
+    const [v,s]=await Promise.all([lees('/werkplek/velden?soort='+encodeURIComponent(z._meta.type)),
       lees('/query',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'openevents.sjabloon',filter:`soort = '${z._meta.type}'`,pageSize:200})})]);
     velden=((v.velden||[]) as VeldInfo[]).filter(v=>!v.brief||v.brief===brief.sjabloon); huisstijlen=v.huisstijlen||[]; sjablonen=((s.results||[]) as Sjabloon[]).filter(s=>s.team===z.team && (s.brief||'uitnodiging')===brief.sjabloon);
     gekozen=sjablonen[0]?._meta.subject||'';

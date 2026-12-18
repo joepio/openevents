@@ -173,20 +173,56 @@ pub fn renderer() -> bool {
 /// may be made; `beslissing` holds the values of the besluit the letter is about.
 struct Soort {
     id: String,
-    sjabloon: &'static str,
-    titel: &'static str,
+    sjabloon: String,
+    titel: String,
     open: bool,
     beslissing: Value,
 }
-/// One invitation, and one letter for every beslissing op bezwaar: after a court annuls
-/// the first, the second gets its own letter and the first one stays as it was sent.
-fn soorten(s: &AppState, who: &openevents_core::Actor, zaak: &str, z: &Value) -> Vec<Soort> {
+const BEZWAAR: &str = "nl.vng.bezwaar.bezwaar";
+/// Who a case is about, by the field its profile uses for that.
+fn aanvrager(z: &Value) -> Option<&str> {
+    ["indiener", "inwoner", "melder", "aanvrager", "verzoeker"]
+        .iter()
+        .find_map(|k| z[*k].as_str())
+}
+/// The letters of a case. An objection has its own; any other case has letters one after
+/// another: a new one can be made once the last one went out.
+async fn soorten(s: &AppState, who: &openevents_core::Actor, zaak: &str, z: &Value) -> Vec<Soort> {
+    if z["_meta"]["type"] != BEZWAAR {
+        index_klaar().await;
+        let index = INDEX.read().await;
+        let mut eigen: Vec<(usize, bool)> = index
+            .iter()
+            .flat_map(|i| i.values())
+            .filter(|d| d.zaak == zaak)
+            .filter_map(|d| Some((d.brief.strip_prefix("brief-")?.parse().ok()?, d.verstuurd)))
+            .collect();
+        eigen.sort();
+        let volgende = eigen.last().map_or(1, |(n, _)| n + 1);
+        if eigen.last().is_none_or(|(_, weg)| *weg) {
+            eigen.push((volgende, false));
+        }
+        return eigen
+            .into_iter()
+            .map(|(n, weg)| Soort {
+                id: format!("brief-{n}"),
+                sjabloon: "brief".into(),
+                titel: if n == 1 {
+                    "Brief".into()
+                } else {
+                    format!("Brief {n}")
+                },
+                open: !weg,
+                beslissing: Value::Null,
+            })
+            .collect();
+    }
     let mut uit = vec![];
     if z["horen"]["datum"].is_string() {
         uit.push(Soort {
             id: "uitnodiging".into(),
-            sjabloon: "uitnodiging",
-            titel: "Uitnodiging hoorzitting",
+            sjabloon: "uitnodiging".into(),
+            titel: "Uitnodiging hoorzitting".into(),
             open: z["horen"]["status"] == "gepland",
             beslissing: Value::Null,
         });
@@ -219,8 +255,8 @@ fn soorten(s: &AppState, who: &openevents_core::Actor, zaak: &str, z: &Value) ->
             .collect();
         uit.push(Soort {
             id: format!("beslissing-{n}"),
-            sjabloon: "beslissing",
-            titel: "Beslissing op bezwaar",
+            sjabloon: "beslissing".into(),
+            titel: "Beslissing op bezwaar".into(),
             open: b["status"] == "geldig",
             beslissing: json!({
                 "uitkomst": b["uitkomst"].as_str().unwrap_or_default().replace("deels-", "deels "),
@@ -253,7 +289,18 @@ fn waarden(
     gebruikte_velden(inhoud, &mut namen);
     let mut uit = serde_json::Map::new();
     for naam in namen {
-        let Some((_, label, soort, pad, vb)) = VELDEN.iter().find(|v| v.0 == naam) else {
+        // A field of the case itself, from its profile: zaak.hulpvraag is /hulpvraag.
+        let eigen = naam
+            .strip_prefix("zaak.")
+            .filter(|k| !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric()));
+        let gevonden = match eigen {
+            Some(k) => Some((naam.as_str(), k, "regels", format!("/{k}"), "…")),
+            None => VELDEN
+                .iter()
+                .find(|v| v.0 == naam)
+                .map(|(n, l, s, p, vb)| (*n, *l, *s, p.to_string(), *vb)),
+        };
+        let Some((_, label, soort, pad, vb)) = gevonden else {
             return Err(error(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "De tekst bevat een invulveld dat niet bestaat.",
@@ -263,10 +310,20 @@ fn waarden(
             _ if naam == "vandaag" => Some(Utc::now().to_rfc3339()),
             _ if naam == "gemeente" => stijl["gemeente"].as_str().map(String::from),
             Some(_) if naam.starts_with("ontvanger.") => ontvanger
-                .and_then(|o| o.pointer(pad))
+                .and_then(|o| o.pointer(&pad))
                 .and_then(Value::as_str)
                 .map(String::from),
-            Some(z) => z.pointer(pad).and_then(Value::as_str).map(String::from),
+            Some(z) => match z.pointer(&pad) {
+                Some(Value::String(s)) => Some(s.clone()),
+                Some(Value::Number(n)) => Some(n.to_string()),
+                Some(Value::Array(l)) => Some(
+                    l.iter()
+                        .filter_map(Value::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                ),
+                _ => None,
+            },
             None => Some((*vb).into()),
         };
         let Some(waarde) = waarde.filter(|w| !w.trim().is_empty()) else {
@@ -274,6 +331,12 @@ fn waarden(
                 StatusCode::UNPROCESSABLE_ENTITY,
                 &format!("Het veld \u{201c}{label}\u{201d} is nog leeg in deze zaak."),
             ));
+        };
+        // A moment from the case reads as a date, as in the editor.
+        let soort = if eigen.is_some() && chrono::DateTime::parse_from_rfc3339(&waarde).is_ok() {
+            "datum"
+        } else {
+            soort
         };
         uit.insert(naam, json!({"soort":soort,"waarde":waarde}));
     }
@@ -320,28 +383,104 @@ fn lees_inhoud(body: &[u8]) -> Result<Value> {
             )
         })
 }
-async fn velden(State(s): State<AppState>, h: HeaderMap) -> Result<Json<Value>> {
-    medewerker(&s, &h).await?;
-    let lijst: Vec<Value> = VELDEN
+#[derive(Deserialize)]
+struct VoorSoort {
+    soort: Option<String>,
+}
+/// "hulpvraag" as "Hulpvraag", "onderzoekTot" as "Onderzoek tot".
+fn leesbaar(k: &str) -> String {
+    let mut uit = String::new();
+    for (i, c) in k.chars().enumerate() {
+        if i == 0 {
+            uit.extend(c.to_uppercase());
+        } else if c.is_uppercase() {
+            uit.push(' ');
+            uit.extend(c.to_lowercase());
+        } else {
+            uit.push(c);
+        }
+    }
+    uit
+}
+/// The fields for letters in one kind of case. The fields of an objection are its own;
+/// for any case the texts in its profile can go in a letter, as `zaak.<veld>`.
+async fn velden(
+    State(s): State<AppState>,
+    h: HeaderMap,
+    Query(q): Query<VoorSoort>,
+) -> Result<Json<Value>> {
+    let who = medewerker(&s, &h).await?;
+    let soort = q.soort.unwrap_or_else(|| BEZWAAR.into());
+    let ontvanger = s
+        .brp
+        .as_ref()
+        .map(|b| b.ontvanger(&soort))
+        .unwrap_or_default();
+    let algemeen = |n: &str| n == "vandaag" || n == "gemeente" || n.starts_with("ontvanger.");
+    let mut lijst: Vec<Value> = VELDEN
         .iter()
-        .filter(|v| s.brp.is_some() || !v.0.starts_with("ontvanger."))
+        .filter(|v| {
+            v.0.strip_prefix("ontvanger.").is_none_or(|o| ontvanger.contains(&o))
+                && (soort == BEZWAAR || algemeen(v.0))
+        })
         .map(|(naam, label, soort, pad, voorbeeld)| {
             let brief = naam.starts_with("beslissing.").then_some("beslissing");
             json!({"naam":naam,"label":label,"soort":soort,"pad":pad,"voorbeeld":voorbeeld,"brief":brief})
         })
         .collect();
+    let profiel = s
+        .register
+        .profile_of_type(&soort)
+        .and_then(|p| s.register.get_profile(&p));
+    let Some(type_) = profiel
+        .as_ref()
+        .map(|p| &p["types"][&soort])
+        .filter(|t| t.is_object())
+    else {
+        return Err(error(StatusCode::NOT_FOUND, "Dit soort zaak bestaat niet."));
+    };
+    if soort != BEZWAAR {
+        let overslaan = ["status", "team", "behandelaar", "zaak", "module", "naam"];
+        for (k, v) in type_["schema"]["properties"]
+            .as_object()
+            .into_iter()
+            .flatten()
+        {
+            let tekst =
+                v["type"] == "string" || (v["type"] == "array" && v["items"]["type"] == "string");
+            let id = v["format"] == "uri" || aanvrager(&json!({ k.as_str(): "x" })).is_some();
+            if !tekst
+                || id
+                || overslaan.contains(&k.as_str())
+                || !k.chars().all(|c| c.is_ascii_alphanumeric())
+            {
+                continue;
+            }
+            let label = v["title"]
+                .as_str()
+                .map(String::from)
+                .unwrap_or_else(|| leesbaar(k));
+            let datum = v["format"] == "date-time" || v["format"] == "date";
+            lijst.push(json!({"naam":format!("zaak.{k}"),"label":label,"soort":if datum {"datum"} else {"regels"},
+                "pad":format!("/{k}"),"voorbeeld":format!("[{label}]"),"brief":null}));
+        }
+    }
+    let brieven = if soort == BEZWAAR {
+        json!([{"id":"uitnodiging","titel":"Uitnodiging hoorzitting"},{"id":"beslissing","titel":"Beslissing op bezwaar"}])
+    } else {
+        json!([{"id":"brief","titel":"Brief"}])
+    };
     Ok(Json(
-        json!({ "soort": "nl.vng.bezwaar.bezwaar", "team": "bezwaar", "velden": lijst,
-            "brieven": [{"id":"uitnodiging","titel":"Uitnodiging hoorzitting"},{"id":"beslissing","titel":"Beslissing op bezwaar"}],
-            "huisstijlen": &*HUISSTIJLEN }),
+        json!({ "soort": soort, "titel": type_["title"], "team": who.claims["team"], "velden": lijst,
+        "brieven": brieven, "huisstijlen": &*HUISSTIJLEN }),
     ))
 }
-async fn medewerker(s: &AppState, h: &HeaderMap) -> Result<()> {
+async fn medewerker(s: &AppState, h: &HeaderMap) -> Result<openevents_core::Actor> {
     let who = writer(s, h).await?;
     if who.claims["rol"] != "medewerker" {
         return Err(StatusCode::FORBIDDEN.into_response());
     }
-    Ok(())
+    Ok(who)
 }
 #[derive(Deserialize)]
 struct Formaat {
@@ -572,11 +711,12 @@ async fn access(s: &AppState, h: &HeaderMap, id: &str) -> Result<(String, Value)
     };
     let who = writer(s, h).await?;
     let z = s.register.get_subject(&who, id).map_err(error_response)?;
+    // The team that handles the case, whatever kind of case it is.
+    let team = z["team"].as_str().filter(|t| !t.is_empty());
     if who.claims["rol"] != "medewerker"
-        || who.claims["team"] != "bezwaar"
-        || z["team"] != "bezwaar"
-        || z["_meta"]["type"] != "nl.vng.bezwaar.bezwaar"
-        || (proef != "*" && z["indiener"] != "https://id.example.nl/jan")
+        || team.is_none()
+        || who.claims["team"].as_str() != team
+        || (proef != "*" && aanvrager(&z) != Some("https://id.example.nl/jan"))
     {
         return Err(StatusCode::FORBIDDEN.into_response());
     }
@@ -593,11 +733,11 @@ async fn lijst(
     let indiener = s
         .register
         .get_subject(&who, &id)
-        .is_ok_and(|z| z["indiener"] == *who.id);
+        .is_ok_and(|z| aanvrager(&z) == Some(who.id.as_str()));
     if !indiener {
         let (_, z) = access(&s, &h, &id).await?;
         let mut uit = vec![];
-        for b in soorten(&s, &who, &id, &z) {
+        for b in soorten(&s, &who, &id, &z).await {
             let stand = load(&map(&id, &b.id)).await?;
             uit.push(
                 json!({"id":b.id,"sjabloon":b.sjabloon,"titel":b.titel,"open":b.open,
@@ -608,7 +748,7 @@ async fn lijst(
     }
     let z = s.register.get_subject(&who, &id).map_err(error_response)?;
     let mut uit = vec![];
-    for b in soorten(&s, &who, &id, &z) {
+    for b in soorten(&s, &who, &id, &z).await {
         if let Some(v) = load(&map(&id, &b.id)).await?.verzending {
             uit.push(json!({"id":b.id,"titel":b.titel,"versie":v.versie,"ontvangen":v.bevestigd}));
         }
@@ -654,7 +794,7 @@ async fn file(
     let indiener = s
         .register
         .get_subject(&who, &id)
-        .is_ok_and(|z| z["indiener"] == *who.id);
+        .is_ok_and(|z| aanvrager(&z) == Some(who.id.as_str()));
     if !indiener {
         access(&s, &h, &id).await?;
     }
@@ -792,6 +932,7 @@ async fn change(
     let (who, mut z) = access(&s, &headers, &id).await?;
     let lezer = writer(&s, &headers).await?;
     let brief = soorten(&s, &lezer, &id, &z)
+        .await
         .into_iter()
         .find(|b| b.id == q.brief && b.open)
         .ok_or_else(conflict)?;
@@ -912,7 +1053,7 @@ async fn change(
                         let url = kopie_naar_documenten(
                             &endpoint,
                             &who,
-                            brief.titel,
+                            &brief.titel,
                             &format!("{}.pdf", brief.titel.to_lowercase().replace(' ', "-")),
                             "application/pdf",
                             &pdf,
@@ -942,7 +1083,7 @@ async fn change(
                         .is_some_and(|doc| doc.zaak == id && doc.sha256 == q.hash)
                         && stand.akkoord.as_ref() == Some(&q.hash) =>
                 {
-                    let naam = z["indiener"].as_str().unwrap_or_default();
+                    let naam = aanvrager(&z).unwrap_or_default();
                     let destination = format!(
                         "urn:demo:postvak:{}",
                         naam.rsplit('/').next().unwrap_or_default()
@@ -1024,6 +1165,7 @@ struct Doorzoekbaar {
     /// What the caseworker reads, and what the one who filed the objection reads.
     laatste: Option<Tekst>,
     verzonden: Option<Tekst>,
+    verstuurd: bool,
 }
 /// The letters are files, not resources, so the index of the register does not have them.
 /// Filled at the first search, kept up to date by `change`.
@@ -1066,10 +1208,19 @@ async fn doorzoekbaar(map: &std::path::Path, stand: &Stand) -> Doorzoekbaar {
             .map(|v| v.gemaakt.clone())
             .unwrap_or_default(),
         laatste: lees(stand.versies.len()).await,
+        verstuurd: stand.verzending.is_some(),
         verzonden: match &stand.verzending {
             Some(v) => lees(v.versie).await,
             None => None,
         },
+    }
+}
+async fn index_klaar() {
+    if INDEX.read().await.is_none() {
+        let mut index = INDEX.write().await;
+        if index.is_none() {
+            *index = Some(bouw_index().await);
+        }
     }
 }
 async fn bouw_index() -> HashMap<PathBuf, Doorzoekbaar> {
@@ -1096,12 +1247,7 @@ pub async fn zoek(s: &AppState, h: &HeaderMap, req: &SearchRequest, gevonden: &m
         return;
     }
     let Ok(who) = actor(s, h).await else { return };
-    if INDEX.read().await.is_none() {
-        let mut index = INDEX.write().await;
-        if index.is_none() {
-            *index = Some(bouw_index().await);
-        }
-    }
+    index_klaar().await;
     let vraag: Vec<String> = tekst::words(&req.tekst).take(10).collect();
     let index = INDEX.read().await;
     let mut uit = vec![];
@@ -1117,7 +1263,7 @@ pub async fn zoek(s: &AppState, h: &HeaderMap, req: &SearchRequest, gevonden: &m
         let Ok(z) = s.register.get_subject(&who, &d.zaak) else {
             continue;
         };
-        let t = if z["indiener"] == *who.id {
+        let t = if aanvrager(&z) == Some(who.id.as_str()) {
             verzonden
         } else if access(s, h, &d.zaak).await.is_ok() {
             laatste.or(verzonden)
@@ -1127,7 +1273,8 @@ pub async fn zoek(s: &AppState, h: &HeaderMap, req: &SearchRequest, gevonden: &m
         let Some(t) = t else { continue };
         let titel = match d.brief.as_str() {
             "uitnodiging" => "Uitnodiging hoorzitting",
-            _ => "Beslissing op bezwaar",
+            b if b.starts_with("beslissing-") => "Beslissing op bezwaar",
+            _ => "Brief",
         };
         let fragment = tekst::fragment(&t.tekst, &vraag, 60).unwrap_or_default().1;
         uit.push(

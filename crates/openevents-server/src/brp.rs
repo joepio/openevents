@@ -163,6 +163,24 @@ impl Brp {
         })())
     }
 
+    /// Which parts of the addressee a letter in this kind of case can get: only what the
+    /// purpose asks for (`naam`, `adres`, `aanhef`).
+    pub fn ontvanger(&self, soort: &str) -> Vec<&'static str> {
+        let Some(r) = self.regels.get(soort) else {
+            return vec![];
+        };
+        let heeft = |p: &str| r.vraag.fields.iter().any(|f| f == p || f == "adressering");
+        [
+            ("naam", "adressering.aanschrijfwijze"),
+            ("adres", "adressering.adresregel1"),
+            ("aanhef", "adressering.aanhef"),
+        ]
+        .into_iter()
+        .filter(|(_, p)| heeft(p))
+        .map(|(n, _)| n)
+        .collect()
+    }
+
     /// The kinds of case with a purpose, for the werkplek.
     pub fn soorten(&self) -> Vec<&str> {
         self.regels.keys().map(String::as_str).collect()

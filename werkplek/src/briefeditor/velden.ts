@@ -22,7 +22,8 @@ export function uitZaak(v:VeldInfo, zaak:unknown, stijl?:Huisstijl, ontvanger?:u
   if(v.naam==='vandaag') return new Date().toISOString();
   // Values from the BRP show once they were fetched; until then the editor shows the label.
   const bron=v.naam.startsWith('ontvanger.')?ontvanger:zaak;
-  return v.pad.split('/').slice(1).reduce<unknown>((o,k)=>(o as Record<string,unknown>|undefined)?.[k], bron);
+  const w=v.pad.split('/').slice(1).reduce<unknown>((o,k)=>(o as Record<string,unknown>|undefined)?.[k], bron);
+  return Array.isArray(w) ? w.join(', ') : typeof w==='number' ? String(w) : w;
 }
 // Text that was not saved yet, so leaving a page and coming back does not lose it.
 // Memory only: letters hold personal data and do not belong in browser storage.

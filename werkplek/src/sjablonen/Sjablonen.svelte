@@ -4,13 +4,13 @@
   import Briefeditor from '../briefeditor/Briefeditor.svelte';
   import Huisstijlkiezer from '../briefeditor/Huisstijlkiezer.svelte';
   import {bewaardeStijl,onbewaard,type Huisstijl,type VeldInfo} from '../briefeditor/velden';
-  import {beslissing,starter} from './starter';
+  import {algemeen,beslissing,starter} from './starter';
   import type {SjabloonProps} from '../types';
-  let {me, request, naam}: SjabloonProps = $props();
+  let {me, request, naam, soorten}: SjabloonProps = $props();
   type Sjabloon={_meta:{subject:string;head:string};titel:string;soort:string;brief?:string;team:string;inhoud:JSONContent;gewijzigdOp?:string;gewijzigdDoor?:string};
   type Open={subject:string;head?:string;brief:string;titel:string;inhoud:JSONContent;sleutel:string};
   type Revisie={op:string;door:string;titel?:string;inhoud?:JSONContent};
-  let lijst=$state.raw<Sjabloon[]>([]), velden=$state.raw<VeldInfo[]>([]), soort=$state(''), team=$state('');
+  let lijst=$state.raw<Sjabloon[]>([]), velden=$state.raw<VeldInfo[]>([]), soort=$state(''), team=$state(''), soortTitel=$state('');
   let huisstijlen=$state.raw<Huisstijl[]>([]), stijl=$state(bewaardeStijl());
   const huisstijl=$derived(huisstijlen.find(h=>h.id===stijl)||huisstijlen[0]);
   const invulbaar=$derived(velden.filter(v=>!v.brief||v.brief===open?.brief).map(v=>v.naam==='gemeente'?{...v,waarde:huisstijl?.gemeente}:v));
@@ -38,9 +38,16 @@
     try{await f()}catch(e){fout=e instanceof Error?e.message:'Niet gelukt.'}finally{bezig=false}
   }
   async function laad(){
-    const r=await (await haal('/query',{method:'POST',headers:json,body:JSON.stringify({type:'openevents.sjabloon',pageSize:200})})).json();
+    const r=await (await haal('/query',{method:'POST',headers:json,body:JSON.stringify({type:'openevents.sjabloon',filter:`soort = '${soort.replace(/'/g,"''")}'`,pageSize:200})})).json();
     lijst=(r.results as Sjabloon[]).sort((a,b)=>a.titel.localeCompare(b.titel,'nl'));
   }
+  // Templates are per kind of case: each has its own fields and letters.
+  const kiesSoort=(id:string)=>probeer(async()=>{
+    const v=await (await haal('/werkplek/velden?soort='+encodeURIComponent(id))).json();
+    velden=v.velden; huisstijlen=v.huisstijlen; soort=v.soort; soortTitel=v.titel||id; team=v.team; brieven=v.brieven;
+    try{ localStorage.setItem('werkplek-sjabloon-soort',id); }catch{ /* geen opslag */ }
+    await laad(); klaar=true;
+  });
   function wisPdf(){ URL.revokeObjectURL(pdf); pdf=''; }
   const sleutel=(subject:string)=>me.id+' '+subject;
   async function toonSjabloon(s:Sjabloon){
@@ -58,7 +65,8 @@
   function nieuw(brief:string){
     wisPdf(); fout=melding=''; revisies=[];
     const subject='urn:uuid:'+crypto.randomUUID();
-    const inhoud=(brief==='beslissing'?beslissing:starter)(velden.some(v=>v.naam==='ontvanger.naam'));
+    const brp=velden.some(v=>v.naam==='ontvanger.naam');
+    const inhoud=brief==='brief'?algemeen(brp,soortTitel,velden):(brief==='beslissing'?beslissing:starter)(brp);
     open={subject,brief,titel:'',inhoud,sleutel:subject};
     titel='Nieuw sjabloon'; concept=inhoud;
   }
@@ -95,11 +103,9 @@
     open={...open,sleutel:open.sleutel+'.'}; melding='Oude tekst staat in de editor. Sla op om hem weer te gebruiken.';
   }
   onMount(()=>{
-    void probeer(async()=>{
-      const v=await (await haal('/werkplek/velden')).json();
-      velden=v.velden; huisstijlen=v.huisstijlen; soort=v.soort; team=v.team; brieven=v.brieven;
-      await laad(); klaar=true;
-    });
+    const eigen=me.claims?.team||'';
+    let bewaard=''; try{ bewaard=localStorage.getItem('werkplek-sjabloon-soort')||''; }catch{ /* geen opslag */ }
+    void kiesSoort(soorten.find(s=>s.id===bewaard)?.id || soorten.find(s=>s.id.split('.').includes(eigen))?.id || soorten[0]?.id || 'nl.vng.bezwaar.bezwaar');
     return ()=>URL.revokeObjectURL(pdf);
   });
 </script>
@@ -109,6 +115,8 @@
   <h1>Briefsjablonen</h1>
   <p class="uitleg">Vaste brieven met invulvelden. In een zaak vult OpenEvents de velden in en kunt u de tekst nog aanpassen.</p>
   {#if fout}<p role="alert">{fout}</p>{/if}
+  {#if soorten.length>1}<p><label for="sjabloon-soort">Soort zaak</label>
+    <select id="sjabloon-soort" value={soort} disabled={bezig} onchange={e=>kiesSoort(e.currentTarget.value)}>{#each soorten as s (s.id)}<option value={s.id}>{s.titel}</option>{/each}</select></p>{/if}
   {#if klaar}
     {#if mag}{#each brieven as b, i (b.id)}<button class={i?'rand':'knop'} onclick={()=>nieuw(b.id)}>{i?'Nieuw sjabloon: '+b.titel.toLowerCase():'Nieuw sjabloon'}</button> {/each}{/if}
     {#if lijst.length}

@@ -25,6 +25,16 @@ procesbackend en de publiekskant van een melding verandert niet.
   de rechten op andere API's en vormt geen algemene aanscherping van KCC-profielen.
   De afzonderlijke brief-API controleert ook bij ieder bestand het dossier en het team.
 
+## Brieven voor elke soort zaak
+
+Een bezwaar heeft zijn eigen brieven (uitnodiging en beslissing). Elke andere zaak heeft
+brieven na elkaar: "Brief", en zodra die verzonden is "Brief 2", enzovoort. Het team dat de
+zaak behandelt (`team` van de zaak) schrijft ze. Bij Sjablonen kies je de soort zaak; de
+invulvelden zijn de teksten uit het profiel van die soort (`zaak.<veld>`), plus datum,
+gemeente en de ontvanger uit de BRP voor zover de doelbinding van die soort dat vraagt. De
+brief gaat naar wie de zaak gaat (`indiener`, `inwoner`, `melder`, `aanvrager` of
+`verzoeker`), en die leest hem in Mijn Overheid.
+
 ## Zoeken in brieven
 
 `POST /zoeken` vindt ook de tekst van brieven (`type: openevents.brief`). Voor elke vondst

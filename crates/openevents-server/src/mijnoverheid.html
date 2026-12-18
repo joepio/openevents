@@ -318,7 +318,7 @@ function chat(g) {
 function stukken(r, children) {
   const besluiten = children.filter((x) => kind(x) === "besluit").sort((a, b) => a.state.nummer - b.state.nummer);
   const berichten = children.filter((x) => kind(x) === "bericht").sort((a, b) => (b.state.verstuurd || "").localeCompare(a.state.verstuurd || ""));
-  const post = kind(r) === "bezwaar" && S.cfg.briefproef ? erbij("post " + r.id, r.seq, () => api("/werkplek/brievenlijst/" + encodeURIComponent(r.id)).then((x) => x.post)) || [] : [];
+  const post = S.cfg.briefproef ? erbij("post " + r.id, r.seq, () => api("/werkplek/brievenlijst/" + encodeURIComponent(r.id)).then((x) => x.post)) || [] : [];
   const doen = erbij("doen " + r.id, r.seq, () => api("/handelingen?subject=" + encodeURIComponent(r.id)).then((x) => x.handelingen.filter(eenvoudig))) || [];
   return `${besluiten.length ? `<h2>Besluiten</h2>${besluiten.map((b) => `<div class="box"><b>${esc((b.state.soort || "").replace(/-/g, " "))}${b.state.uitkomst ? ": " + esc(b.state.uitkomst.replace("-", " ")) : ""}</b>${b.state.status === "vernietigd" ? " (vernietigd door de rechter)" : ""}<br>${esc(b.state.inhoud || b.state.motivering || "")}</div>`).join("")}` : ""}
     ${post.length ? `<h2>Brieven</h2><ul class="rows">${post.map((b) => `<li class="row"><div class="main"><div class="t">${esc(b.titel)}</div><div class="s">${date(b.ontvangen)}</div></div><button class="btn light" data-brief="${esc(b.id)}" data-versie="${b.versie}" data-id="${esc(r.id)}" data-titel="${esc(b.titel)}">Downloaden</button></li>`).join("")}</ul>` : ""}

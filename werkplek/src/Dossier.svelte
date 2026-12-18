@@ -5,9 +5,8 @@
   import Brp,{type Ontvanger} from './Brp.svelte';
   let ontvanger=$state.raw<Ontvanger>();
   let {z, subject, me, request, brieven, brp, opBrieven}: ZaakProps = $props();
-  const bezwaar = $derived(z._meta.type==='nl.vng.bezwaar.bezwaar');
-  // Letters exist for one kind of case so far.
-  const schrijver = $derived(bezwaar && brieven && me.claims?.rol==='medewerker' && me.claims.team==='bezwaar');
+  // Letters are written by the team that handles the case, for any kind of case.
+  const schrijver = $derived(brieven && me.claims?.rol==='medewerker' && !!me.claims.team && me.claims.team===z.team);
   let lijst=$state.raw<BriefInfo[]>([]);
   async function laadBrieven(){
     const r=await request('/werkplek/brievenlijst/'+encodeURIComponent(subject));
