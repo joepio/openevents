@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -130,7 +130,8 @@
         "handeling",
         "naam",
         "behandelaar",
-        "prioriteit"
+        "prioriteit",
+        "afgerond"
       ],
       "references": [
         "zaak"
@@ -573,6 +574,63 @@
         "create": "false",
         "write": "false"
       }
+    },
+    "openevents.afwezigheid": {
+      "title": "Afwezigheid",
+      "description": "Een medewerker is een tijd weg; een collega uit het team neemt het werk over.",
+      "queryable": [
+        "medewerker",
+        "team",
+        "status",
+        "tot"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "medewerker",
+          "team",
+          "tot",
+          "status"
+        ],
+        "properties": {
+          "medewerker": {
+            "type": "string",
+            "title": "Medewerker"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Afwezig tot en met"
+          },
+          "vervanger": {
+            "type": "string",
+            "title": "Vervanger"
+          },
+          "toelichting": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Toelichting"
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "actief",
+              "beeindigd"
+            ]
+          }
+        }
+      },
+      "rules": {
+        "read": "medewerker = actor() OR team = actor('team')",
+        "create": "false",
+        "write": "false"
+      }
     }
   },
   "actions": {
@@ -935,6 +993,71 @@
         }
       ],
       "rule": "status = 'open' AND deadline IS NOT NULL AND (team = actor('team') OR behandelaar = actor())"
+    },
+    "openevents.afwezigheid.gemeld": {
+      "title": "Afwezigheid melden",
+      "description": "Ik ben weg tot en met een dag; mijn open taken gaan naar de vervanger.",
+      "input": {
+        "type": "object",
+        "required": [
+          "team",
+          "tot"
+        ],
+        "properties": {
+          "team": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Afwezig tot en met"
+          },
+          "vervanger": {
+            "type": "string",
+            "title": "Vervanger"
+          },
+          "toelichting": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Toelichting"
+          }
+        }
+      },
+      "commits": [
+        {
+          "type": "openevents.afwezigheid",
+          "op": "create",
+          "fields": [
+            "team",
+            "tot",
+            "vervanger",
+            "toelichting"
+          ],
+          "set": {
+            "medewerker": "$actor",
+            "gemeld": "$time",
+            "status": "actief"
+          },
+          "rule": "team = actor('team')"
+        }
+      ],
+      "rule": "actor('rol') = 'medewerker'"
+    },
+    "openevents.afwezigheid.beeindigd": {
+      "title": "Weer terug",
+      "description": "De afwezigheid is voorbij.",
+      "commits": [
+        {
+          "type": "openevents.afwezigheid",
+          "op": "update",
+          "fields": [],
+          "set": {
+            "status": "beeindigd"
+          },
+          "rule": "status = 'actief' AND (medewerker = actor() OR team = actor('team'))"
+        }
+      ],
+      "rule": "status = 'actief' AND (medewerker = actor() OR team = actor('team'))"
     }
   }
 }

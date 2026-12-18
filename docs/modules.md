@@ -211,3 +211,15 @@ is de deadline van een taak: het team of de behandelaar verschuift die met
 `openevents.taak.verschoven` (een nieuwe deadline en een reden). De reden staat op de taak en
 in de tijdlijn. Dat is de planning van het team; de wettelijke termijn verandert er niet door.
 
+
+## Overzicht en afwezigheid
+
+Onder Overzicht ziet een medewerker zijn eigen team (de beheerder kiest een team): open taken,
+nog niet opgepakt, te laat, deze week af, afgerond in 30 dagen en de doorlooptijd (mediaan).
+Daaronder wie wat doet, met een knop om iemands open taken aan een collega over te dragen of
+terug te geven aan het team, en de taken per module. Alles komt uit dezelfde query's, binnen
+de rechten van wie kijkt.
+
+Wie weg is, meldt dat met `openevents.afwezigheid.gemeld` (tot en met een dag, met een
+vervanger). De open taken gaan dan naar de vervanger, of terug naar het team. Het team ziet de
+afwezigheid; een ander team niet. `openevents.afwezigheid.beeindigd` zet haar weer uit.

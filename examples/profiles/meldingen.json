@@ -26,6 +26,14 @@
       }
     },
     {
+      "id": "https://id.example.nl/joost",
+      "label": "Joost (team buitenruimte)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "buitenruimte"
+      }
+    },
+    {
       "id": "https://id.example.nl/kim",
       "label": "Kim (KCC-medewerker)",
       "claims": {

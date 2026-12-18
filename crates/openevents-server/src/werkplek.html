@@ -64,6 +64,9 @@ details.handeling form { padding: 0 10px 12px; } .handeling.taak { border-top: 1
 .documenten { margin-top: 16px; } .documenten h2 { margin: 0 0 6px; font-size: 16px; } .documenten ul { list-style: none; margin: 0; padding: 0; } .documenten li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; } .documenten li a { font-weight: 600; } .documenten li .muted { font-size: 13px; flex: 1; } .documenten li .knop { margin: 0; }
 .plek { margin: 8px 0; } .plek .adressen { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 4px; } .plek .adressen:empty { display: none; } .plek .adressen button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 10px; cursor: pointer; } .plek .adressen button:hover, .plek .adressen button:focus { background: var(--soft); } .plek .kiezer { height: 240px; margin-top: 8px; } .plek .gekozen { font-size: 13px; }
 details.verschuif { margin-top: 6px; font-size: 14px; } details.verschuif summary { cursor: pointer; color: var(--link); } details.verschuif form { display: grid; gap: 4px; margin-top: 6px; } details.verschuif label { margin: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cijfers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 20px; } .cijfers div { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; } .cijfers strong { display: block; font-size: 26px; } .cijfers .laat strong { color: var(--red, #b00); }
+#overzicht-mensen td form { display: flex; gap: 6px; align-items: center; } #overzicht-mensen select { width: auto; }
 #document { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; } #document.sleep { outline: 2px dashed var(--link); outline-offset: 4px; } #document .err:empty { display: none; }
 #notitie { display: flex; flex-wrap: wrap; gap: 8px; align-items: start; } #notitie textarea { flex: 1; min-width: 180px; } #notitie .knop { margin: 0; } #notitie .err:empty { display: none; }
 label { display: block; font-weight: 600; font-size: 14px; margin: 8px 0 2px; }
@@ -105,7 +108,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
 <body>
 <header><div class="bar">
   <a class="brand" href="#">OpenEvents</a>
-  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a><a href="#diensten" id="nav-diensten">Diensten</a></nav>
+  <nav><a href="#zaken" id="nav-zaken">Zaken</a><a href="#nieuw" id="nav-nieuw">Nieuw</a><a href="#overzicht" id="nav-overzicht" hidden>Overzicht</a><a href="#sjablonen" id="nav-sjablonen" hidden>Sjablonen</a><a href="#diensten" id="nav-diensten">Diensten</a></nav>
   <form id="zoek" role="search" hidden><input id="f-zoek" type="search" placeholder="Zoeken in zaken, berichten en brieven" aria-label="Zoeken in zaken" autocomplete="off"></form>
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
@@ -782,6 +785,92 @@ function tijdlijn(lijst, naam) {
 
 // Wat u mag starten, staat in de profielen: elke module noemt zijn handelingen, en de regels
 // daarin bepalen wie ze ziet. Een handeling zonder invoerschema heeft geen formulier.
+// ---------- overzicht voor het team ----------
+// Wat het team te doen heeft, wie wat doet, en wie er weg is. Alles binnen de rechten:
+// een medewerker ziet zijn eigen team, de beheerder elk team.
+async function alles(type, filter) {
+  const uit = [];
+  let cursor = null;
+  do {
+    const r = await post("/query", { type, filter, pageSize: 500, cursor });
+    uit.push(...r.results); cursor = r.next;
+  } while (cursor && uit.length < 20000);
+  return uit;
+}
+async function overzicht() {
+  $("view").innerHTML = `<h1>Overzicht</h1><p class="muted">Laden...</p>`;
+  const eq = (k, v) => ({ op: "=", args: [{ property: k }, v] });
+  const maand = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [open, klaar, weg] = await Promise.all([
+    alles("openevents.taak", eq("status", "open")),
+    alles("openevents.taak", { op: "and", args: [eq("status", "afgerond"), { op: ">=", args: [{ property: "afgerond" }, maand] }] }),
+    alles("openevents.afwezigheid", eq("status", "actief")).catch(() => []),
+  ]);
+  const teams = [...new Set([...open, ...klaar].map((t) => t.team).filter(Boolean))].sort();
+  const team = S.me.admin ? (S.overzichtTeam && teams.includes(S.overzichtTeam) ? S.overzichtTeam : teams[0]) : S.me.claims?.team;
+  const vanTeam = (t) => t.team === team;
+  const o = open.filter(vanTeam), k = klaar.filter(vanTeam), afwezig = weg.filter((a) => a.team === team && kalender(a.tot) >= new Date().toISOString().slice(0, 10));
+  const vandaag = new Date().toISOString().slice(0, 10), week = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  const laat = (t) => t.deadline && kalender(t.deadline).slice(0, 10) < vandaag;
+  const binnenkort = (t) => t.deadline && !laat(t) && kalender(t.deadline).slice(0, 10) <= week;
+  const dagen = k.filter((t) => t.aangemaakt && t.afgerond).map((t) => (Date.parse(t.afgerond) - Date.parse(t.aangemaakt)) / 864e5).sort((a, b) => a - b);
+  const mediaan = dagen.length ? dagen[Math.floor(dagen.length / 2)] : null;
+  const collegas = (S.cfg.personas || []).filter((p) => p.claims?.team === team && p.claims?.rol === "medewerker");
+  const ids = [...new Set([...collegas.map((p) => p.id), ...o.map((t) => t.behandelaar).filter(Boolean)])];
+  const afwezigVan = (id) => afwezig.find((a) => a.medewerker === id);
+  const keuze = (zonder) => ids.filter((id) => id !== zonder && !afwezigVan(id)).map((id) => `<option value="${esc(id)}">${esc(persoon(id))}</option>`).join("");
+  const mensen = ids.map((id) => {
+    const van = o.filter((t) => t.behandelaar === id), a = afwezigVan(id);
+    return `<tr data-mens="${esc(id)}"><td>${esc(persoon(id))}${a ? ` <span class="badge laat">afwezig t/m ${esc(dag(a.tot))}</span>` : ""}</td><td>${van.length}</td><td>${van.filter(laat).length || ""}</td>
+      <td>${van.length ? `<form data-overdragen><label class="sr" for="od-${esc(id)}">Overdragen aan</label><select id="od-${esc(id)}" name="aan">${keuze(id)}<option value="">Terug naar het team</option></select><button class="knop klein">Taken overdragen</button></form>` : ""}</td></tr>`;
+  }).join("");
+  const perSoort = Object.entries(o.reduce((m, t) => { const s = S.modules.find((x) => x.id === t.module)?.title || t.module || "Overig"; (m[s] ||= [0, 0]); m[s][0]++; if (laat(t)) m[s][1]++; return m; }, {})).sort((a, b) => b[1][0] - a[1][0]);
+  const ik = afwezigVan(S.me.id);
+  $("view").innerHTML = `<h1>Overzicht${team ? ` team ${esc(team)}` : ""}</h1>
+    ${S.me.admin && teams.length > 1 ? `<label for="overzicht-team">Team</label><select id="overzicht-team">${teams.map((t) => `<option ${t === team ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>` : ""}
+    <div class="cijfers" aria-label="Cijfers">
+      <div><strong>${o.length}</strong>open taken</div>
+      <div><strong>${o.filter((t) => !t.behandelaar).length}</strong>nog niet opgepakt</div>
+      <div class="${o.some(laat) ? "laat" : ""}"><strong>${o.filter(laat).length}</strong>te laat</div>
+      <div><strong>${o.filter(binnenkort).length}</strong>moeten deze week af</div>
+      <div><strong>${k.length}</strong>afgerond in 30 dagen</div>
+      <div><strong>${mediaan === null ? "-" : mediaan < 1 ? "<1" : Math.round(mediaan)}</strong>dagen doorlooptijd (mediaan)</div>
+    </div>
+    <h2>Wie doet wat</h2>
+    <table id="overzicht-mensen"><thead><tr><th>Medewerker</th><th>Open</th><th>Te laat</th><th></th></tr></thead><tbody>${mensen || `<tr><td colspan="4" class="muted">Niemand.</td></tr>`}</tbody></table>
+    <h2>Per soort</h2>
+    <table><thead><tr><th>Soort</th><th>Open</th><th>Te laat</th></tr></thead><tbody>${perSoort.map(([s, [n, l]]) => `<tr><td>${esc(s)}</td><td>${n}</td><td>${l || ""}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">Niets open.</td></tr>`}</tbody></table>
+    <h2>Afwezig</h2>
+    ${afwezig.length ? `<ul>${afwezig.map((a) => `<li data-afwezig="${esc(a._meta.subject)}">${esc(persoon(a.medewerker))} tot en met ${esc(dag(a.tot))}${a.vervanger ? `, vervanger ${esc(persoon(a.vervanger))}` : ""}${a.toelichting ? ` (${esc(a.toelichting)})` : ""} <button class="knop klein" data-terug>Weer terug</button></li>`).join("")}</ul>` : `<p class="muted">Niemand.</p>`}
+    ${!S.me.admin && !ik ? `<details class="handeling"><summary>Ik ben afwezig</summary><form id="afwezig" class="smal">
+      <label for="aw-tot">Tot en met</label><input type="date" id="aw-tot" name="tot" required min="${vandaag}">
+      <label for="aw-vervanger">Vervanger <small>(krijgt mijn open taken)</small></label><select id="aw-vervanger" name="vervanger"><option value="">Niemand, taken terug naar het team</option>${keuze(S.me.id)}</select>
+      <label for="aw-toelichting">Toelichting <small>(mag leeg)</small></label><input type="text" id="aw-toelichting" name="toelichting" maxlength="200">
+      <button class="knop">Afwezigheid melden</button> <span class="err" role="alert"></span></form></details>` : ""}`;
+  if ($("overzicht-team")) $("overzicht-team").onchange = (e) => { S.overzichtTeam = e.target.value; overzicht(); };
+  // Overdragen: elke open taak van die persoon gaat naar een collega (of terug naar het team).
+  const draagOver = async (van, aan) => {
+    for (const t of o.filter((t) => t.behandelaar === van)) {
+      if (aan) await doe("openevents.taak.toegewezen", t._meta.subject, { behandelaar: aan });
+      else await doe("openevents.taak.teruggegeven", t._meta.subject, {});
+    }
+  };
+  for (const f of document.querySelectorAll("form[data-overdragen]")) f.onsubmit = async (e) => {
+    e.preventDefault(); f.querySelector("button").disabled = true;
+    try { await draagOver(f.closest("tr").dataset.mens, f.aan.value); await overzicht(); } catch (err) { alert(err.message); f.querySelector("button").disabled = false; }
+  };
+  for (const b of document.querySelectorAll("[data-terug]")) b.onclick = async () => { await doe("openevents.afwezigheid.beeindigd", b.closest("li").dataset.afwezig, {}); overzicht(); };
+  if ($("afwezig")) $("afwezig").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, data = { team, tot: f.tot.value, ...(f.vervanger.value ? { vervanger: f.vervanger.value } : {}), ...(f.toelichting.value.trim() ? { toelichting: f.toelichting.value.trim() } : {}) };
+    try {
+      await doe("openevents.afwezigheid.gemeld", "urn:openevents:afwezigheid:" + crypto.randomUUID(), data);
+      await draagOver(S.me.id, data.vervanger);
+      overzicht();
+    } catch (err) { f.querySelector(".err").textContent = err.message; }
+  };
+}
+
 async function teStarten() {
   const per = await Promise.all(Object.keys(S.profielen).filter((id) => id !== "openevents.basis").map(async (p) => [p, (await api("/handelingen?profile=" + encodeURIComponent(p))).handelingen]));
   return per.flatMap(([p, l]) => l.filter((h) => !S.acties[h.type]?.commits?.length || S.acties[h.type].commits.some((c) => c.op === "create")).map((h) => ({
@@ -1105,13 +1194,16 @@ async function render(vanzelf) {
   const lijst = !h || h === "zaken";
   vanzelf = vanzelf === true && (lijst || (h.startsWith("zaak/") && S.me.claims?.rol !== "kcc"));
   if (!vanzelf) { clearTimeout(ververs); window.Werkplek?.clear(); }
-  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"], ["nav-diensten", /^diensten(\/|$)/.test(h)]]) $(id).classList.toggle("on", on);
+  for (const [id, on] of [["nav-zaken", lijst], ["nav-nieuw", /^nieuw(\/|$)/.test(h)], ["nav-sjablonen", h === "sjablonen"], ["nav-overzicht", h === "overzicht"], ["nav-diensten", /^diensten(\/|$)/.test(h)]]) $(id).classList.toggle("on", on);
   const brieven = window.Werkplek?.sjablonen && S.cfg.sjablonen && S.me.claims?.rol === "medewerker";
   $("nav-sjablonen").hidden = !brieven;
+  const leiding = S.me.admin || S.me.claims?.rol === "medewerker";
+  $("nav-overzicht").hidden = !leiding;
   $("zoek").hidden = false;
   try {
     if (h === "sjablonen" && brieven) sjablonen();
     else if (/^diensten(\/|$)/.test(h) && window.Werkplek?.diensten) Werkplek.diensten($("view"), { id: h.slice(9) || undefined, request: async (path, opts) => { await fresh(); return fetch(path, { ...opts, headers: { ...opts?.headers, authorization: "Bearer " + S.token } }); } });
+    else if (h === "overzicht" && leiding) await overzicht();
     else if (h === "nieuw") await nieuw();
     else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
     else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);
