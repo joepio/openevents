@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -513,7 +513,8 @@
         "zaak",
         "auteur",
         "toegevoegd",
-        "status"
+        "status",
+        "url"
       ],
       "references": [
         "zaak"
@@ -548,7 +549,7 @@
           },
           "url": {
             "type": "string",
-            "pattern": "^/bijlagen/[a-f0-9]{32}$"
+            "pattern": "^/(bijlagen/[a-f0-9]{32}|bestanden/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
           },
           "informatieobject": {
             "type": "string",
@@ -882,7 +883,7 @@
     },
     "openevents.document.toegevoegd": {
       "title": "Document toevoegen",
-      "description": "Een bestand bij een zaak, eerst geplaatst met POST /werkplek/documenten.",
+      "description": "Een bestand bij een zaak, eerst geplaatst met POST /bestanden/upload-sessie (File Upload-patroon).",
       "input": {
         "type": "object",
         "required": [
@@ -912,7 +913,7 @@
           },
           "url": {
             "type": "string",
-            "pattern": "^/bijlagen/[a-f0-9]{32}$"
+            "pattern": "^/(bijlagen/[a-f0-9]{32}|bestanden/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
           },
           "informatieobject": {
             "type": "string",

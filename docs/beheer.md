@@ -34,13 +34,15 @@ de keuzelijst bestaan alleen met `OPENEVENTS_DEV_AUTH`.
 
 ## Beveiliging
 
-- Bijlagen (`/bijlagen/{id}`) hebben een willekeurige id van 128 bits en geen leesregel: wie
-  de link heeft, kan het bestand openen. Daarom staan ze nooit in een url die naar buiten gaat.
+- Bijlagen bij een formulier (`/bijlagen/{id}`, zoals de foto bij een melding) hebben een
+  willekeurige id van 128 bits en geen leesregel: wie de link heeft, kan het bestand openen.
+  Documenten bij een zaak (`/bestanden/{id}`) hebben dat niet: zie hieronder.
   Een bijlage draait niets: elk bestand behalve een PDF komt met een sandbox als
   Content-Security-Policy, en geen andere site mag het in een frame tonen.
 - Een verwijderd document blijft als bestand staan (de tijdlijn wijst ernaar). Ook na de
-  bewaartermijn blijft het bestand nog staan: de opslag wist de resource, niet de map met
-  bijlagen. Dat opruimen is nog te bouwen.
+  bewaartermijn blijft het bestand nog staan: de opslag wist de resource, niet het bestand.
+  Dat opruimen is nog te bouwen (in S3 kan een lifecycle-regel het niet, want die kent de
+  zaak niet).
 - Adressen zoeken gaat via de server (`/werkplek/adres`), alleen met een token: PDOK ziet de
   zoektekst, niet wie zoekt of bij welke zaak.
 - Nog te doen: een Content-Security-Policy voor de werkplek zelf (die heeft nu scripts in de
@@ -65,4 +67,42 @@ Lezen blijft snel. Twee dingen schalen nog niet: schrijven wordt trager naarmate
 een team met tienduizenden open taken is een telling op de server nodig (`total` in de query).
 De lijst met zaken toont hooguit 200 zaken per soort en zegt het als er meer zijn; filters maken
 de lijst kleiner.
+
+## Bestanden en S3
+
+Documenten bij een zaak gaan volgens het File Upload-patroon van het VNG API Lab
+(`patterns/file-upload`):
+
+1. `POST /bestanden/upload-sessie` met `bestandsnaam`, `bestandsomvang`, `contentType` en
+   eventueel `titel` en `zaak` geeft `fileId`, `uploadUrl`, `verlooptOp` (15 minuten) en
+   `bestand` met status `uploadInAfwachting`. Te groot (meer dan 10 MB) is 413, een soort
+   bestand dat niet kan 422.
+2. De client stuurt het bestand met `PUT` naar `uploadUrl`.
+3. `GET /bestanden/{id}` kijkt of het er is: dan `beschikbaar`, met een `downloadUrl` die vijf
+   minuten werkt. Een ander formaat dan aangekondigd is `geweigerd` (en weg), te laat is
+   `verlopen`. Is de Documenten API ingesteld, dan gaat er nu een kopie heen.
+
+Dat record leest alleen wie het bestand uploadde, en wie het document mag lezen dat ernaar
+wijst (`openevents.document`, met `url` = `/bestanden/{id}`). De werkplek opent een document
+door eerst het record te halen; de link in de pagina werkt zonder token dus niet.
+
+Waar de bytes staan, kies je met omgevingsvariabelen:
+
+| Variabele | |
+|---|---|
+| `OPENEVENTS_S3_ENDPOINT` | zoals `https://s3.eu-central-1.amazonaws.com`, of een MinIO |
+| `OPENEVENTS_S3_BUCKET` | de bucket; zonder deze twee staan bestanden op de server (`<OPENEVENTS_DATA>/bestanden`) |
+| `OPENEVENTS_S3_REGION` | standaard `eu-central-1` |
+| `OPENEVENTS_S3_ACCESS_KEY`, `OPENEVENTS_S3_SECRET_KEY` | een sleutel die in de bucket mag lezen, schrijven en wissen |
+| `OPENEVENTS_S3_PATH_STYLE` | `true` voor MinIO en de meeste S3-klonen |
+| `OPENEVENTS_BESTANDEN_SLEUTEL` | zonder S3: de sleutel voor de eigen getekende urls, als meer servers één map delen |
+
+Met S3 sturen en halen browsers de bytes rechtstreeks bij S3, met een pre-signed url; de server
+tekent alleen. De bucket heeft dan CORS nodig voor `PUT` en `GET` vanaf het adres van de
+werkplek, met de header `content-type`. Bijlagen bij een formulier (`/bijlagen`) gaan met S3
+ook naar de bucket; `GET /bijlagen/{id}` stuurt dan door naar een pre-signed url. Zonder S3
+tekent de server zijn eigen urls (HMAC), zodat een client dezelfde stappen ziet.
+
+Getest tegen een nagebootste bucket in de e2e-tests (`E2E_S3=1 npm run e2e`), nog niet tegen
+AWS of MinIO zelf.
 

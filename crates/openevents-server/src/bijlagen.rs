@@ -11,8 +11,6 @@
 //!
 //! Files live in `OPENEVENTS_BIJLAGEN` (default `<OPENEVENTS_DATA>/bijlagen`).
 
-use std::path::PathBuf;
-
 use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -20,7 +18,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::json;
 
-use crate::{problem, writer, AppState};
+use crate::{opslag::OPSLAG, problem, writer, AppState};
 
 /// At most 10 MB per file.
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
@@ -38,20 +36,24 @@ const TYPES: &[&str] = &[
     "application/vnd.oasis.opendocument.text",
 ];
 
-fn dir() -> PathBuf {
-    std::env::var("OPENEVENTS_BIJLAGEN")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            PathBuf::from(std::env::var("OPENEVENTS_DATA").unwrap_or_else(|_| "data".into()))
-                .join("bijlagen")
-        })
+pub fn toegestaan(soort: &str) -> bool {
+    TYPES.contains(&soort)
+}
+
+/// What an uploaded file may do in the browser: nothing. Not for a PDF: the browser shows
+/// no PDF in a sandbox; there only no other site may frame it.
+pub fn csp(soort: &str) -> &'static str {
+    if soort == "application/pdf" {
+        "frame-ancestors 'self'"
+    } else {
+        "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'"
+    }
 }
 
 fn valid_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// Checks and stores a file; the id, or the answer to give.
 async fn bewaar(headers: &HeaderMap, body: &Bytes) -> Result<(String, String), Response> {
     let soort = headers
         .get(header::CONTENT_TYPE)
@@ -64,7 +66,7 @@ async fn bewaar(headers: &HeaderMap, body: &Bytes) -> Result<(String, String), R
                 .to_ascii_lowercase()
         })
         .unwrap_or_default();
-    if !TYPES.contains(&soort.as_str()) {
+    if !toegestaan(&soort) {
         return Err(problem(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "Unsupported Media Type",
@@ -81,11 +83,11 @@ async fn bewaar(headers: &HeaderMap, body: &Bytes) -> Result<(String, String), R
         ));
     }
     let id = uuid::Uuid::new_v4().simple().to_string();
-    let d = dir();
     let write = async {
-        tokio::fs::create_dir_all(&d).await?;
-        tokio::fs::write(d.join(&id), body).await?;
-        tokio::fs::write(d.join(format!("{id}.type")), &soort).await
+        OPSLAG.zet(&format!("bijlagen/{id}"), body.to_vec()).await?;
+        OPSLAG
+            .zet(&format!("bijlagen/{id}.type"), soort.clone().into_bytes())
+            .await
     };
     if let Err(e) = write.await {
         tracing::error!("bijlage {id}: {e}");
@@ -120,11 +122,32 @@ pub async fn download(Path(id): Path<String>) -> Response {
     if !valid_id(&id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let d = dir();
-    let (Ok(bytes), Ok(soort)) = (
-        tokio::fs::read(d.join(&id)).await,
-        tokio::fs::read_to_string(d.join(format!("{id}.type"))).await,
-    ) else {
+    let Some(soort) = OPSLAG
+        .haal(&format!("bijlagen/{id}.type"))
+        .await
+        .and_then(|b| String::from_utf8(b).ok())
+    else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    // With S3 the browser fetches the bytes there, with a url that holds a few minutes.
+    if OPSLAG.is_s3() {
+        let url = OPSLAG.download_url(
+            &format!("bijlagen/{id}"),
+            "",
+            &soort,
+            &id,
+            std::time::Duration::from_secs(300),
+        );
+        return (
+            StatusCode::FOUND,
+            [
+                (header::LOCATION, url),
+                (header::CACHE_CONTROL, "private, max-age=240".into()),
+            ],
+        )
+            .into_response();
+    }
+    let Some(bytes) = OPSLAG.haal(&format!("bijlagen/{id}")).await else {
         return StatusCode::NOT_FOUND.into_response();
     };
     (
@@ -135,69 +158,9 @@ pub async fn download(Path(id): Path<String>) -> Response {
                 "private, max-age=31536000, immutable".into(),
             ),
             (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
-            // An upload is someone's file: it runs nothing and loads nothing. Not for a
-            // PDF: the browser shows no PDF in a sandbox; there only no other site may frame it.
-            (
-                header::CONTENT_SECURITY_POLICY,
-                if soort == "application/pdf" { "frame-ancestors 'self'" } else { "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'" }.into(),
-            ),
+            (header::CONTENT_SECURITY_POLICY, csp(&soort).into()),
         ],
         bytes,
     )
         .into_response()
-}
-
-#[derive(serde::Deserialize)]
-pub struct Document {
-    titel: String,
-    bestandsnaam: Option<String>,
-}
-
-/// A document for a case, by a caseworker: stored as a bijlage and, when the Documenten API
-/// is set up (`OE_BRIEF_DOCUMENTEN` and the rest, as for letters), copied there too. The
-/// answer is the input of `openevents.document.toegevoegd`, which decides who may add it.
-pub async fn document(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    axum::extract::Query(q): axum::extract::Query<Document>,
-    body: Bytes,
-) -> Response {
-    let actor = match writer(&state, &headers).await {
-        Ok(a) => a,
-        Err(r) => return r,
-    };
-    if !["medewerker", "kcc"].contains(&actor.claims["rol"].as_str().unwrap_or_default()) {
-        return problem(
-            StatusCode::FORBIDDEN,
-            "Forbidden",
-            "Alleen voor medewerkers.",
-            None,
-        );
-    }
-    let (id, soort) = match bewaar(&headers, &body).await {
-        Ok(x) => x,
-        Err(r) => return r,
-    };
-    let naam = q.bestandsnaam.unwrap_or_else(|| q.titel.clone());
-    let mut uit = json!({ "titel": q.titel, "bestandsnaam": naam, "formaat": soort,
-        "grootte": body.len(), "url": format!("/bijlagen/{id}") });
-    if let Ok(endpoint) = std::env::var("OE_BRIEF_DOCUMENTEN") {
-        match crate::brieven::kopie_naar_documenten(
-            &endpoint, &actor.id, &q.titel, &naam, &soort, &body,
-        )
-        .await
-        {
-            Ok(url) => uit["informatieobject"] = json!(url),
-            Err(_) => {
-                return problem(
-                    StatusCode::BAD_GATEWAY,
-                    "Bad Gateway",
-                    "De Documenten API nam het document niet aan. Probeer het later opnieuw.",
-                    None,
-                )
-            }
-        }
-    }
-    tracing::info!(actor = %actor.id, id, bytes = body.len(), "document");
-    (StatusCode::CREATED, Json(uit)).into_response()
 }

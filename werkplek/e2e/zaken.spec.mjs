@@ -236,8 +236,18 @@ test('documenten bij een zaak: toevoegen, terugvinden en verwijderen',async({wie
     await expect(docs.getByRole('listitem').filter({hasText:'offerte'})).toContainText('PDF');
     await expect(docs.getByRole('listitem').filter({hasText:'offerte'})).toContainText('in de Documenten API');
     expect([...omgeving.dienst.opslag.values()].map(d=>d.bestandsnaam)).toEqual(expect.arrayContaining(['offerte stratenmaker.pdf','tegel.png']));
+    // The link gives a short url only to who may read the document; that url has the bytes.
     const href=await docs.getByRole('link',{name:'offerte stratenmaker'}).getAttribute('href');
-    expect((await (await p.request.get(href)).body()).toString()).toBe('%PDF-1.4 offerte');
+    expect(href).toMatch(/^\/bestanden\/[0-9a-f-]{36}$/);
+    expect((await p.request.get(href)).status()).toBe(401);
+    const b=await (await api('joost|rol=medewerker|team=buitenruimte','/'+href.slice(1))).json();
+    expect(b.status).toBe('beschikbaar');
+    const bytes=await (await p.request.get(new URL(b.downloadUrl,omgeving.base).href)).body();
+    expect(bytes.toString()).toBe('%PDF-1.4 offerte');
+    // A photo opens in a new tab (a PDF would be a download in this browser).
+    const [venster]=await Promise.all([p.waitForEvent('popup'),docs.getByRole('link',{name:'tegel'}).click()]);
+    await expect.poll(()=>venster.url()).toContain(process.env.E2E_S3?'X-Amz-Signature':'handtekening=');
+    await venster.close();
     await expect(p.locator('#tijdlijn li').filter({hasText:'Document toegevoegd'})).toHaveCount(2);
   });
   await test.step('Een soort bestand dat niet kan, geeft een fout en verder niets',async()=>{
@@ -260,6 +270,19 @@ test('documenten bij een zaak: toevoegen, terugvinden en verwijderen',async({wie
   await test.step('Een inwoner ziet de documenten niet, en kan ze niet toevoegen',async()=>{
     const z=await api('priya|rol=inwoner','/query',{type:'openevents.document'});
     expect((await z.json()).results??[]).toEqual([]);
-    expect((await api('priya|rol=inwoner','/werkplek/documenten?titel=x',{})).status()).toBe(403);
+    // The melder may read the case, but not its internal documents.
+    const href=await docs.getByRole('link').first().getAttribute('href');
+    expect((await api('priya|rol=inwoner','/'+href.slice(1))).status()).toBe(404);
   });
+});
+
+test('een foto bij een formulier staat in dezelfde opslag, en komt terug',async({omgeving,request})=>{
+  const png=Buffer.from('89504e470d0a1a0a0000','hex');
+  const r=await request.fetch(omgeving.base+'/bijlagen',{method:'POST',data:png,headers:{'content-type':'image/png',Authorization:'Bearer dev:https://id.example.nl/priya|rol=inwoner'}});
+  expect(r.status(),await r.text()).toBe(201);
+  const {url}=await r.json();
+  const terug=await request.get(omgeving.base+url);
+  expect(terug.status()).toBe(200);
+  expect(Buffer.from(await terug.body()).equals(png)).toBe(true);
+  if(process.env.E2E_S3) expect([...omgeving.dienst.objecten.keys()]).toContain(url.slice(1));
 });

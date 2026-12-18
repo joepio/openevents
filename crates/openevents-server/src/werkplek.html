@@ -781,7 +781,7 @@ function tijdlijn(lijst, naam) {
     if (sleutel) S.panelen.set(sleutel, { meer, knop: m.meer ? "Bericht lezen" : "Alle gegevens", events: !m.events?.length ? null : m.events.length > 1 ? m.events : m.events[0] });
     uit += `<li class="${m.soort}"><time datetime="${esc(m.tijd)}">${new Date(m.tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}</time><div>
       <strong>${esc(m.titel)}</strong>${m.badge ? ` <span class="badge">${esc(m.badge)}</span>` : ""} <span class="wie">${esc([m.door && wie(m.door), m.aan && "aan " + wie(m.aan)].filter(Boolean).join(" "))}</span>
-      ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.link?.href ? `<p class="kort">${m.link.weg ? esc(m.link.tekst) : `<a href="${esc(m.link.href)}" target="_blank" rel="noreferrer">${esc(m.link.tekst)}</a>`}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
+      ${m.heel ? `<p class="tekst">${esc(m.heel)}</p>` : ""}${m.link?.href ? `<p class="kort">${m.link.weg ? esc(m.link.tekst) : `<a href="${esc(m.link.href)}" target="_blank" rel="noreferrer" ${m.link.href.startsWith("/bestanden/") ? "data-bestand" : ""}>${esc(m.link.tekst)}</a>`}</p>` : ""}${m.tekst ? `<p class="kort">${esc(m.tekst)}</p>` : ""}
       ${m.wijzigingen?.length ? `<p class="wijziging">${m.wijzigingen.map((w) => `${esc(w.veld)}: ${w.oud ? `<del>${w.oud}</del> ` : ""}${w.nieuw ? `<ins>${w.nieuw}</ins>` : "leeggemaakt"}`).join("<br>")}</p>` : ""}${sleutel ? `<div data-moment="${esc(sleutel)}">${klappen(sleutel)}</div>` : ""}</div></li>`;
   }
   return uit + "</ol>";
@@ -974,6 +974,15 @@ function zetPlek(blok, p, naam) {
   if (naam && adres && (!adres.value || adres.dataset.vanKaart)) { adres.value = naam; adres.dataset.vanKaart = "1"; adres.dispatchEvent(new Event("input", { bubbles: true })); }
   blok.querySelector(".gekozen").textContent = `${naam ? naam + " · " : ""}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
 }
+// Een bestand opent met een korte link die de server alleen geeft aan wie de zaak mag lezen.
+document.addEventListener("click", async (e) => {
+  const a = e.target.closest?.("a[data-bestand]");
+  if (!a || e.button || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  const venster = window.open("", "_blank");
+  try { const b = await api(a.getAttribute("href")); if (!b.downloadUrl) throw new Error("Dit bestand is er niet meer."); const url = new URL(b.downloadUrl, location.href).href; if (venster) { venster.opener = null; venster.location.href = url; } else location.href = url; }
+  catch (err) { venster?.close(); a.insertAdjacentHTML("afterend", ` <span class="err" role="alert">${esc(err.message)}</span>`); }
+});
 document.addEventListener("input", (e) => {
   const zoek = e.target.closest?.(".plek .adreszoek");
   if (!zoek) return;
@@ -1082,7 +1091,7 @@ function documenten(erbij) {
   const mag = ["medewerker", "kcc"].includes(S.me.claims?.rol);
   if (!lijst.length && !mag) return "";
   return `<section class="documenten" aria-label="Documenten"><h2>Documenten ${lijst.length ? `<span class="muted">${lijst.length}</span>` : ""}</h2>
-    ${lijst.length ? `<ul>${lijst.map((d) => `<li><a href="${esc(d.url)}" target="_blank" rel="noreferrer">${esc(d.titel)}</a>
+    ${lijst.length ? `<ul>${lijst.map((d) => `<li><a href="${esc(d.url)}" target="_blank" rel="noreferrer" ${d.url.startsWith("/bestanden/") ? "data-bestand" : ""}>${esc(d.titel)}</a>
       <span class="muted">${esc([soortBestand(d.formaat), d.grootte && grootte(d.grootte), dag(d.toegevoegd), persoon(d.auteur), d.informatieobject && "in de Documenten API"].filter(Boolean).join(" · "))}</span>
       ${d.auteur === S.me.id ? `<button type="button" class="knop klein" data-weg="${esc(d._meta.subject)}" aria-label="${esc(d.titel)} verwijderen">Verwijderen</button>` : ""}</li>`).join("")}</ul>` : ""}
     ${mag ? `<form id="document"><input type="file" id="document-bestand" multiple aria-label="Document toevoegen" hidden><button type="button" class="knop klein" id="document-kies">Document toevoegen</button><span class="muted">of sleep een bestand hierheen</span><span class="err" role="alert"></span></form>` : ""}</section>`;
@@ -1101,12 +1110,15 @@ function koppelDocumenten(subject) {
       const titel = b.name.replace(/\.[^.]+$/, "") || b.name;
       f.dataset.bezig = "1"; $("document-kies").disabled = true; $("document-kies").textContent = `${b.name} toevoegen...`;
       try {
-        await fresh();
-        const r = await fetch(`/werkplek/documenten?${new URLSearchParams({ titel, bestandsnaam: b.name })}`, { method: "POST", body: b, headers: { "content-type": b.type || "application/octet-stream", authorization: "Bearer " + S.token } });
-        const d = await r.json().catch(() => null);
-        if (!r.ok) throw new Error(d?.detail || r.statusText);
-        await doe("openevents.document.toegevoegd", `${subject}/document/${crypto.randomUUID()}`, { zaak: subject, ...d });
-      } catch (err) { fout.textContent = `${b.name}: ${err.message}`; delete f.dataset.bezig; $("document-kies").disabled = false; $("document-kies").textContent = "Document toevoegen"; return; }
+        // Het File Upload-patroon uit het API Lab: een upload-sessie, dan het bestand zelf naar
+        // de opslag (S3 of de server), en dan nagaan dat het er is.
+        const s = await post("/bestanden/upload-sessie", { bestandsnaam: b.name, bestandsomvang: b.size, contentType: b.type || "application/octet-stream", titel, zaak: subject });
+        const put = await fetch(s.uploadUrl, { method: "PUT", body: b, headers: { "content-type": b.type || "application/octet-stream" } });
+        if (!put.ok) throw new Error(put.status === 403 ? "De upload duurde te lang. Probeer het opnieuw." : "Het bestand kwam niet aan.");
+        const d = await api(s.bestand.url);
+        if (d.status !== "beschikbaar") throw new Error(d.status === "geweigerd" ? "Het bestand kwam anders aan dan aangekondigd." : "Het bestand kwam niet aan.");
+        await doe("openevents.document.toegevoegd", `${subject}/document/${crypto.randomUUID()}`, { zaak: subject, titel, bestandsnaam: d.bestandsnaam, formaat: d.contentType, grootte: d.bestandsomvang, url: s.bestand.url, ...(d.informatieobject ? { informatieobject: d.informatieobject } : {}) });
+      } catch (err) { ($("document") || f).querySelector(".err").textContent = `${b.name}: ${err.message}`; delete f.dataset.bezig; $("document-kies").disabled = false; $("document-kies").textContent = "Document toevoegen"; return; }
     }
     delete f.dataset.bezig;
     zaak(subject);
@@ -1297,7 +1309,7 @@ let ververs;
 // ook als dat een keuzelijst is. Ook een brief die wordt gemaakt of gelezen, een foutmelding
 // en een antwoord van de BRP blijven staan: opnieuw ophalen is weer een raadpleging.
 document.addEventListener("input", (e) => e.target.closest?.("form[data-i]")?.setAttribute("data-onopgeslagen", ""));
-const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value && f.value !== f.defaultValue) || document.querySelector("input.kies:checked, [data-onopgeslagen], #document[data-bezig], #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
+const bezig = () => [...document.querySelectorAll("main input:not([type=checkbox]):not(#f-zoek):not(#h-zoek), main textarea")].some((f) => f.value && f.value !== f.defaultValue) || document.querySelector("input.kies:checked, [data-onopgeslagen], #document[data-bezig], #document .err:not(:empty), #dossier [aria-busy=true], #dossier iframe, #dossier [role=alert], #dossier [data-vasthouden]");
 const meldWijziging = () => { if (!$("bijgewerkt")) $("view").insertAdjacentHTML("afterbegin", `<p class="kaart" id="bijgewerkt">Er is iets veranderd. <a href="#" onclick="render();return false">Vernieuwen</a></p>`); };
 function veranderd(e) {
   // Een raadpleging hoort bij iets wat de medewerker zelf net doet (een brief maken).

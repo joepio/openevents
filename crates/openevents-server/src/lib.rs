@@ -6,6 +6,7 @@
 mod adressen;
 pub mod auth;
 pub mod backup;
+mod bestanden;
 pub mod bijlagen;
 mod brieven;
 pub mod brp;
@@ -18,6 +19,7 @@ pub mod mijn;
 pub mod modules;
 pub mod notificaties;
 pub mod openapi;
+pub mod opslag;
 pub mod pseudonym;
 pub mod schemas;
 pub mod signalen;
@@ -111,9 +113,12 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/bijlagen/{id}", get(bijlagen::download))
         .route("/werkplek/adres", get(adressen::zoek))
+        .route("/bestanden/upload-sessie", post(bestanden::sessie))
+        .route("/bestanden/{id}", get(bestanden::bestand))
         .route(
-            "/werkplek/documenten",
-            post(bijlagen::document)
+            "/bestanden/{id}/inhoud",
+            get(bestanden::inhoud)
+                .put(bestanden::zet)
                 .layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
         )
         .route("/modules/{module}/vragen/{vraag}", post(modules::vraag))

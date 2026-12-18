@@ -69,9 +69,28 @@ export async function diensten(poort=0){
     }
     antwoord(404,{});
   });
+  // A bucket as S3 has it (path style, bucket "oe"): only signed urls, and CORS for the browser.
+  const objecten=new Map(); self.objecten=objecten;
+  const s3=createServer(async(req,res)=>{
+    const stukken=[]; for await(const s of req) stukken.push(s);
+    const u=new URL(req.url,'http://x'), cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,PUT,HEAD','access-control-allow-headers':'content-type'};
+    if(req.method==='OPTIONS'){ res.writeHead(204,cors); return res.end(); }
+    const verloopt=Date.parse(u.searchParams.get('X-Amz-Date')?.replace(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/,'$1-$2-$3T$4:$5:$6Z')||'')+1000*+(u.searchParams.get('X-Amz-Expires')||0);
+    if(!u.searchParams.get('X-Amz-Signature') || !(verloopt>Date.now())){ res.writeHead(403,cors); return res.end(); }
+    if(!u.pathname.startsWith('/oe/')){ res.writeHead(404,cors); return res.end(); }
+    const k=decodeURIComponent(u.pathname.slice(4));
+    if(req.method==='PUT'){ objecten.set(k,{bytes:Buffer.concat(stukken),soort:req.headers['content-type']}); res.writeHead(200,cors); return res.end(); }
+    if(req.method==='DELETE'){ objecten.delete(k); res.writeHead(204,cors); return res.end(); }
+    const o=objecten.get(k);
+    if(!o){ res.writeHead(404,cors); return res.end(); }
+    res.writeHead(200,{...cors,'content-length':o.bytes.length,'content-type':u.searchParams.get('response-content-type')||o.soort||'application/octet-stream'});
+    res.end(req.method==='HEAD'?undefined:o.bytes);
+  });
   await new Promise(ok=>server.listen(poort,'127.0.0.1',ok));
+  await new Promise(ok=>s3.listen(0,'127.0.0.1',ok));
   self.url='http://127.0.0.1:'+server.address().port;
-  self.stop=()=>new Promise(ok=>{ server.close(ok); server.closeAllConnections(); });
+  self.s3='http://127.0.0.1:'+s3.address().port;
+  self.stop=()=>Promise.all([server,s3].map(x=>new Promise(ok=>{ x.close(ok); x.closeAllConnections(); })));
   return self;
 }
 
@@ -99,6 +118,8 @@ export async function start(){
       OPENEVENTS_BRP_DOELEN:'examples/purposes/brp', OPENEVENTS_BRP_IDENTITEITEN:'examples/purposes/brp/identiteiten.json',
       OE_BRIEF_SUBJECT:'*', OE_BRIEF_RENDERER:`http://127.0.0.1:${tekst}/render`,
       OPENEVENTS_LOCATIESERVER:dienst.url+'/locatieserver',
+      // E2E_S3=1: files in the bucket above, as in production; otherwise on the server.
+      ...(process.env.E2E_S3?{OPENEVENTS_S3_ENDPOINT:dienst.s3,OPENEVENTS_S3_BUCKET:'oe',OPENEVENTS_S3_PATH_STYLE:'true',OPENEVENTS_S3_ACCESS_KEY:'e2e',OPENEVENTS_S3_SECRET_KEY:'alleen-voor-de-test'}:{}),
       OE_BRIEF_SIMULATOR:dienst.url+'/simuleer', OE_BRIEF_DOCUMENTEN:dienst.url+'/documenten',
       OE_BRIEF_IOT:dienst.url+'/informatieobjecttypen/00000000-0000-4000-8000-000000000003',
       OE_BRIEF_CLIENT:'e2e', OE_BRIEF_SECRET:'alleen-voor-de-contractsimulator', OE_BRIEF_RSIN:'000000000',
