@@ -142,6 +142,11 @@ async fn main() {
         modules: openevents_server::modules::from_env(),
         // A mistake in who may ask what stops the start; it never falls back.
         brp: openevents_server::brp::Brp::from_env().map(|b| Arc::new(b.expect("OPENEVENTS_BRP"))),
+        dso: openevents_server::dso::Dso::from_env().map(|d| {
+            let d = d.expect("OPENEVENTS_DSO");
+            tracing::info!("DSO-koppeling aan");
+            Arc::new(d)
+        }),
         klantinteracties: openevents_server::klantinteracties::Upstream::from_env().map(|u| {
             tracing::info!("Klantinteracties: ertussen, Open Klant op {}", u.base);
             Arc::new(u)
@@ -150,6 +155,7 @@ async fn main() {
     openevents_server::modules::install(&state).await;
     tokio::spawn(openevents_server::modules::run_reactions(state.clone()));
     tokio::spawn(openevents_server::modules::run_wekkers(state.clone()));
+    openevents_server::dso::start(&state);
     let app = router(state).layer(CorsLayer::permissive());
 
     let addr: SocketAddr = std::env::var("OPENEVENTS_ADDR")

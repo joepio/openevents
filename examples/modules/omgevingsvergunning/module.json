@@ -1,8 +1,8 @@
 {
   "id": "omgevingsvergunning",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Omgevingsvergunning (reguliere en uitgebreide procedure)",
-  "description": "Aanvraag via het Omgevingsloket of zelf, leges naar bouwkosten, aanvullen met opschorting van de termijn, adviezen van welstand en brandweer, verlengen, en bij de uitgebreide procedure een ontwerpbesluit met zienswijzen. Het besluit is een eigen resource waartegen bezwaar kan (module bezwaar). Sinds 0.2.0: intake en aanvullingen uit het Omgevingsloket (verzoeknummer, vragenboom, alleen nieuwe bijlagen, signaal na afsluiten), leges uit een legesverordening als data met versies, vaste en externe adviezen (samenwerkingsruimte) met een melding bij ontvangst, vier ogen, publicatie en inzage die vanzelf sluit, en een controle door toezicht na een verleende bouwvergunning.",
+  "description": "Aanvraag via het Omgevingsloket of zelf, leges naar bouwkosten, aanvullen met opschorting van de termijn, adviezen van welstand en brandweer, verlengen, en bij de uitgebreide procedure een ontwerpbesluit met zienswijzen. Het besluit is een eigen resource waartegen bezwaar kan (module bezwaar). Sinds 0.2.0: intake en aanvullingen uit het Omgevingsloket (verzoeknummer, vragenboom, alleen nieuwe bijlagen, signaal na afsluiten), leges uit een legesverordening als data met versies, vaste en externe adviezen (samenwerkingsruimte) met een melding bij ontvangst, vier ogen, publicatie en inzage die vanzelf sluit, en een controle door toezicht na een verleende bouwvergunning. Sinds 0.3.0: handelingen voor de DSO-koppeling (docs/dso.md): actieverzoek uitgezet, antwoord zonder duidelijk oordeel laten duiden, kennisgeving aangeleverd bij DROP, doorsturen naar een ander bevoegd gezag, intrekken via het Omgevingsloket.",
   "profile": "nl.vng.omgevingsvergunning",
   "reageert": [
     "nl.vng.omgevingsvergunning.",

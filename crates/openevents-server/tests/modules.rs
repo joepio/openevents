@@ -47,6 +47,7 @@ fn state() -> AppState {
         notificaties: vec![],
         klantinteracties: None,
         brp: None,
+        dso: None,
         modules: Some(Arc::new(host)),
     }
 }

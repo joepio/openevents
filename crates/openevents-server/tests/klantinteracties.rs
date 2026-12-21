@@ -38,6 +38,7 @@ fn app(upstream: Option<Upstream>) -> Router {
         notificaties: vec![],
         klantinteracties: upstream.map(Arc::new),
         brp: None,
+        dso: None,
         modules: None,
     })
 }

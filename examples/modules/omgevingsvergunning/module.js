@@ -95,7 +95,7 @@ function verwerk(i) {
         taak.open(zaak, "advies-" + x.adviseur, { titel: `Advies (${x.adviseur}): ${d.omschrijving}`, toelichting: x.vraag, team: x.adviseur, handeling: P + "advies.gegeven", onderwerp: `${zaak}/advies/${x.adviseur}`, deadline: tijd.dagen(beslistermijn, -14) }, nu),
       ]),
       maak(`${zaak}/publicatie/aanvraag`, P + "publicatie", { zaak, soort: "aanvraag", adres: d.adres, gepubliceerd: nu, status: "gepubliceerd",
-        kanaal: "officielebekendmakingen.nl (DROP, gesimuleerd)",
+        kanaal: "officielebekendmakingen.nl",
         titel: `Aanvraag omgevingsvergunning ${d.adres}`, tekst: `Ontvangen op ${tijd.leesbaar(nu)}: ${d.omschrijving} (${d.activiteiten.join(", ")}). Hiertegen kunt u nog geen bezwaar maken.` }),
       wekkers.zet(zaak, "beslistermijn-bijna", tijd.dagen(beslistermijn, -7)),
       wekkers.zet(zaak, "beslistermijn", beslistermijn),
@@ -114,12 +114,46 @@ function verwerk(i) {
     return klaar([maak(zaak, P + "zienswijze", { zaak: d.zaak, indiener: i.actor.id, tekst: d.tekst, ingediend: nu })]);
   }
 
+  if (soort === "advies.actieverzoek-uitgezet") {
+    if (!a || a.status !== "gevraagd" || !a.extern) return weiger("Er staat geen externe adviesvraag open.");
+    return klaar([wijzig(zaak, { samenwerking: d.samenwerking, actieverzoek: d.actieverzoek, uitgezet: nu, ...(d.ontvanger ? { ontvanger: d.ontvanger } : {}) })]);
+  }
   if (soort === "advies.extern-ontvangen") {
     if (!a || a.status !== "gevraagd" || !a.extern) return weiger("Er staat geen externe adviesvraag open.");
+    // Een bericht in de samenwerkingsruimte heeft geen veld voor het oordeel. Noemt de
+    // ketenpartner het niet duidelijk, dan leest de behandelaar het en legt het vast.
+    const duiden = d.advies === "zie-toelichting";
+    const z = stand(a.zaak) || {};
     return klaar([
       wijzig(zaak, { status: "gegeven", advies: d.advies, toelichting: d.toelichting || "", ontvangen: nu, ...(d.documenten ? { documenten: d.documenten } : {}) }),
       taak.klaar(a.zaak, "advies-" + a.adviseur, nu),
+      ...(duiden ? [taak.open(a.zaak, "advies-duiden-" + a.adviseur, { titel: `Advies ${a.adviseur} lezen en duiden: ${z.omschrijving || ""}`, toelichting: d.toelichting || "",
+        team: "vergunningen", handeling: P + "advies.geduid", onderwerp: zaak, deadline: z.beslistermijn ? tijd.dagen(z.beslistermijn, -7) : tijd.werkdagen(nu, 5) }, nu)] : []),
     ]);
+  }
+  if (soort === "advies.geduid") {
+    if (!a || a.advies !== "zie-toelichting") return weiger("Dit advies is al geduid.");
+    return klaar([
+      wijzig(zaak, { advies: d.advies, ...(d.toelichting ? { duiding: d.toelichting } : {}), geduidDoor: i.actor.id }),
+      taak.klaar(a.zaak, "advies-duiden-" + a.adviseur, nu),
+    ]);
+  }
+  if (soort === "publicatie.aangeleverd") {
+    if (!a) return weiger("Deze publicatie bestaat niet.");
+    if (a.kennisgeving) return weiger(`Deze publicatie is al aangeleverd als ${a.kennisgeving}.`);
+    return klaar([wijzig(zaak, { kennisgeving: d.kennisgeving, bekendmaking: d.bekendmaking, aangeleverd: nu })]);
+  }
+  if (soort === "aanvraag.doorgestuurd") {
+    if (!a.verzoeknummer) return weiger("Alleen een verzoek uit het Omgevingsloket gaat via het DSO-LV door.");
+    return klaar([
+      wijzig(zaak, { status: "doorgestuurd", doorgestuurdNaar: { oin: d.oin, naam: d.naam }, doorgestuurdReden: d.reden }),
+      taak.vervalt(zaak, "beoordelen"),
+      wekkers.annuleer(zaak, "beslistermijn"), wekkers.annuleer(zaak, "beslistermijn-bijna"),
+    ]);
+  }
+  if (soort === "aanvraag.doorsturen-bevestigd") {
+    if (a.doorgestuurdOp) return weiger("Het doorsturen is al bevestigd.");
+    return klaar([wijzig(zaak, { doorgestuurdOp: nu })]);
   }
   if (soort === "advies.gegeven") {
     if (!a || a.status !== "gevraagd") return weiger("Er staat geen adviesvraag open.");
@@ -274,7 +308,7 @@ function verwerk(i) {
     return klaar([
       maak(`${zaak}/besluit`, P + "besluit", besluit),
       wijzig(zaak, { status: "besloten", besluit: `${zaak}/besluit`, uitkomst: d.uitkomst }),
-      maak(pub, P + "publicatie", { zaak, soort: "besluit", adres: a.adres, gepubliceerd: nu, status: "gepubliceerd", kanaal: "officielebekendmakingen.nl (DROP, gesimuleerd)",
+      maak(pub, P + "publicatie", { zaak, soort: "besluit", adres: a.adres, gepubliceerd: nu, status: "gepubliceerd", kanaal: "officielebekendmakingen.nl",
         titel: `Omgevingsvergunning ${d.uitkomst}: ${a.adres}`, tekst: `${a.omschrijving} (${a.activiteiten.join(", ")}). Besluit van ${tijd.leesbaar(nu)}. ${besluit.rechtsmiddel === "bezwaar" ? "Bezwaar" : "Beroep"} kan tot ${tijd.leesbaar(besluit.bezwaarTot)}.`,
         terInzage: [`${zaak}/besluit`, ...(a.bijlagen || []).filter((b) => b.openbaar).map((b) => b.id)], terInzageTot: besluit.bezwaarTot,
         url: `/publicaties/${encodeURIComponent(pub)}` }),
@@ -379,8 +413,12 @@ function wekker(i) {
 function mogelijk(i) {
   const a = i.stand;
   if (!a) return [h("ingediend"), P + "zienswijze.ingediend"];
-  if (a.adviseur) return a.status === "gevraagd" ? [a.extern ? P + "advies.extern-ontvangen" : P + "advies.gegeven"] : [];
-  if (a.soort && a.gepubliceerd) return [];
+  if (a.adviseur) {
+    if (a.status === "gegeven") return a.advies === "zie-toelichting" ? [P + "advies.geduid"] : [];
+    if (a.status !== "gevraagd") return [];
+    return a.extern ? [P + "advies.extern-ontvangen", ...(a.uitgezet ? [] : [P + "advies.actieverzoek-uitgezet"])] : [P + "advies.gegeven"];
+  }
+  if (a.soort && a.gepubliceerd) return a.kennisgeving ? [] : [P + "publicatie.aangeleverd"];
   if (a.regels) return [P + "legesverordening.ingetrokken"];
   if (a.indiener) return [];
   const uit = [];
@@ -389,6 +427,8 @@ function mogelijk(i) {
     if (a.procedure === "regulier") { uit.push(h("besloten"), h("ter-toetsing")); if (!a.verlengd) uit.push(h("verlengd")); }
     else uit.push(h("ontwerp-ter-inzage"));
   }
+  if (a.status === "in-behandeling" && a.verzoeknummer) uit.push(h("doorgestuurd"));
+  if (a.status === "doorgestuurd" && !a.doorgestuurdOp) uit.push(h("doorsturen-bevestigd"));
   if (a.status === "aanvulling-gevraagd") uit.push(h("aangevuld"));
   if (a.status === "besluitvorming") uit.push(h("besloten"), h("advies-gevraagd"));
   if (["in-behandeling", "aanvulling-gevraagd", "ontwerp-ter-inzage", "besluitvorming"].includes(a.status)) uit.push(h("ingetrokken"));

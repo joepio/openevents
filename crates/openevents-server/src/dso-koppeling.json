@@ -1,0 +1,27 @@
+{
+  "beschrijving": "Hoe de DSO-koppeling (docs/dso.md) verzoeken uit het Omgevingsloket vertaalt naar de module omgevingsvergunning, en welke ketenpartners een actieverzoek krijgen. Fictieve OIN's: ze horen bij het fictieve DSO-LV (crates/openevents-dso-proef).",
+  "oin": "00000001999999999000",
+  "activiteiten": [
+    { "naam": "Bouwactiviteit (omgevingsplan)", "activiteit": "bouwen" },
+    { "naam": "Technische bouwactiviteit", "activiteit": "bouwen" },
+    { "naam": "Rijksmonumentenactiviteit", "activiteit": "rijksmonument" },
+    { "naam": "Omgevingsplanactiviteit woningsplitsing", "activiteit": "splitsen" },
+    { "naam": "Buitenplanse omgevingsplanactiviteit", "activiteit": "afwijken-omgevingsplan" },
+    { "naam": "Vellen van houtopstand", "activiteit": "kappen" },
+    { "naam": "Aanleggen of veranderen van een uitrit", "activiteit": "uitrit" },
+    { "naam": "Milieubelastende activiteit", "activiteit": "milieu" },
+    { "naam": "Slopen in een beschermd stads- of dorpsgezicht", "activiteit": "slopen-monument" }
+  ],
+  "verzoektypen": {
+    "aanvraag vergunning": "aanvraag",
+    "melding": "melding",
+    "informatie": "informatieplicht",
+    "vooroverleg": "vooroverleg"
+  },
+  "ketenpartners": {
+    "veiligheidsregio": { "oin": "00000003999999991000", "naam": "Veiligheidsregio Demodam" },
+    "waterschap": { "oin": "00000003999999992000", "naam": "Waterschap De Proefpolder" },
+    "rce": { "oin": "00000003999999993000", "naam": "Rijksdienst voor het Cultureel Erfgoed" },
+    "provincie": { "oin": "00000003999999994000", "naam": "Provincie Proefland" }
+  }
+}

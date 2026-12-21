@@ -1,0 +1,21 @@
+[package]
+name = "openevents-dso-proef"
+description = "A fictional DSO-LV for tests and demos: verzoeken afhandelen, samenwerken (actieverzoeken) and DROP kennisgevingen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "openevents-dso-proef"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json.workspace = true
+chrono.workspace = true
+tokio.workspace = true
+axum = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+ring = "0.17"
+base64 = "0.22"

@@ -11,6 +11,7 @@ pub mod bijlagen;
 mod brieven;
 pub mod brp;
 mod diensten;
+pub mod dso;
 pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
@@ -59,6 +60,8 @@ pub struct AppState {
     pub modules: Option<Arc<openevents_modules::ModuleHost>>,
     /// Raadplegen van de BRP (docs/brp.md); `None` when not connected.
     pub brp: Option<Arc<brp::Brp>>,
+    /// De DSO-koppeling (docs/dso.md); `None` when not connected.
+    pub dso: Option<Arc<dso::Dso>>,
 }
 
 pub fn router(state: AppState) -> Router {
@@ -95,6 +98,7 @@ pub fn router(state: AppState) -> Router {
         .route("/werkplek", get(werkplek))
         .merge(brieven::routes())
         .merge(brp::routes())
+        .merge(dso::routes())
         .merge(diensten::routes())
         .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
@@ -203,7 +207,7 @@ pub(crate) async fn writer(state: &AppState, headers: &HeaderMap) -> Result<Acto
     actor(state, headers).await
 }
 
-async fn actor(state: &AppState, headers: &HeaderMap) -> Result<Actor, Response> {
+pub(crate) async fn actor(state: &AppState, headers: &HeaderMap) -> Result<Actor, Response> {
     state
         .auth
         .from_headers(headers)

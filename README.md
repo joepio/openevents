@@ -42,6 +42,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 - [Modules](docs/modules.md): domeinlogica als kleine open modules, de modules die er zijn en hoe je ze test
 - Formulieren: `/formulieren/api/v1` (Formulieren API uit het lab) en de invulpagina `/formulieren`, zie [docs/formulieren.md](docs/formulieren.md)
 - [BRP raadplegen](docs/brp.md): velden per doel, logboek en een fictieve BRP volgens de officiële specificatie
+- [DSO-koppeling](docs/dso.md): verzoeken uit het Omgevingsloket, actieverzoeken aan ketenpartners en kennisgevingen via DROP, met berichtenlog en herverwerken, getest tegen een fictief DSO-LV
 - [E2e-flows per domein](docs/e2e.md): hele zaken door de echte schermen, te beginnen met bezwaar (`cd werkplek && npm run e2e`)
 - [Werkplek en briefproef](docs/werkplek-brieven.md): `/werkplek`, één werkplek voor medewerkers over alle modules (werkvoorraad, zaak, handelingen met formulieren uit de profielen)
 - Signalen: `/signals/v1/public` (melden en status) op de module openbare ruimte

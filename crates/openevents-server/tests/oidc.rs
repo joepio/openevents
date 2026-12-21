@@ -60,6 +60,7 @@ fn app(issuer: &str) -> Router {
         notificaties: vec![],
         klantinteracties: None,
         brp: None,
+        dso: None,
         modules: None,
     })
 }

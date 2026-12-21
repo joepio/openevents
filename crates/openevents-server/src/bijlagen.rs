@@ -58,14 +58,19 @@ async fn bewaar(headers: &HeaderMap, body: &Bytes) -> Result<(String, String), R
     let soort = headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .map(|v| {
-            v.split(';')
-                .next()
-                .unwrap_or("")
-                .trim()
-                .to_ascii_lowercase()
-        })
         .unwrap_or_default();
+    bewaar_inhoud(soort, body).await
+}
+
+/// Store a file that the server itself fetched (from a koppeling) and give its id and
+/// type; `/bijlagen/{id}` serves it. The same checks as an upload.
+pub async fn bewaar_inhoud(soort: &str, body: &[u8]) -> Result<(String, String), Response> {
+    let soort = soort
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
     if !toegestaan(&soort) {
         return Err(problem(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,

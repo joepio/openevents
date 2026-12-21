@@ -96,6 +96,7 @@ async fn app(brp: Option<Brp>, wie: &str) -> Router {
         notificaties: vec![],
         klantinteracties: None,
         brp: brp.map(Arc::new),
+        dso: None,
         modules: Some(Arc::new(host)),
     };
     openevents_server::modules::install(&state).await;

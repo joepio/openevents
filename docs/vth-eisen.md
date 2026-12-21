@@ -2,7 +2,7 @@
 
 Een levende checklist. Als richtpunt dient een echte Europese aanbesteding: **'s-Hertogenbosch, "Vergunningsapplicatie VTH-systeem"** ([TenderNed 454780](https://www.tenderned.nl/aankondigingen/overzicht/454780), gepubliceerd 20 december 2026, sluiting 15 februari 2027). Het gaat hier niet om inschrijven, maar om te weten wat een gemeente van een VTH-systeem vraagt en dat stap voor stap in OpenEvents te bouwen. Elke eis staat hieronder met de stand. Pas de stand aan zodra er iets bijkomt, met een test.
 
-**Stand bijgewerkt:** 21 december 2026.
+**Stand bijgewerkt:** 21 december 2026 (DSO-koppeling erbij).
 
 | Teken | Betekent |
 |---|---|
@@ -38,19 +38,19 @@ Wolvenhoek 1, een rijksmonument: splitsen in twee woningen en een dakkapel aan d
 
 | Onderdeel | Stand | Hoe |
 |---|---|---|
-| Ontvangen uit OLO/DSO | 🟡 | handeling met rol `dso`: verzoeknummer, vragenboom, bijlagen; dubbel verzoeknummer geweigerd. De echte STAM-trigger en het ophalen bij DSO-LV ontbreken |
+| Ontvangen uit OLO/DSO | ✅ | triggerbericht, verzoek en documenten ophalen bij het (fictieve) DSO-LV, activiteiten vertalen, adres in de BAG; dubbel verzoek genegeerd ([docs/dso.md](dso.md), `tests/dso.rs`). Omzetting uit STAM/ebMS nog niet |
 | Koppeling basisregistraties | 🟡 | BAG met monumentstatus (stand-in voor RCE), signaal als de rijksmonumentenactiviteit ontbreekt; BRP fictief (docs/brp.md) |
 | Gegevens toevoegen of wijzigen | ✅ | `aanvraag.gecorrigeerd`, gegevens aanpassen op de zaakpagina |
 | Toewijzen aan functiegroep en behandelaar | ✅ | taak per team, oppakken en toewijzen (basisprofiel) |
 | Documenten genereren, opslaan, importeren, exporteren | ✅ | briefeditor met sjablonen, PDF en DOCX (docs/werkplek-brieven.md) |
 | Zaken relateren | ✅ | `aanvraag.gerelateerd`; controle verwijst naar vergunning, handhaving naar controle |
 | Aanvullende informatie, met notificatie | ✅ | `aanvraag.dso-aangevuld`: alleen nieuwe of gewijzigde bijlagen, verschil zichtbaar, termijn loopt weer |
-| Adviezen intern en extern (samenwerkingsruimte), met notificatie | 🟡 | vast advies erfgoed bij een rijksmonument, extern advies veiligheidsregio als actieverzoek; melding aan behandelaar bij ontvangst. Echte samenwerkfunctionaliteit (SW-API) ontbreekt |
+| Adviezen intern en extern (samenwerkingsruimte), met notificatie | ✅ | vast advies erfgoed bij een rijksmonument; extern advies als samenwerking en actieverzoek in de samenwerkfunctionaliteit, antwoord met documenten terug, oordeel uit de tekst of door de behandelaar geduid; melding bij ontvangst |
 | Termijnen bewaken bij opschorten en verlengen | ✅ | opschorten bij aanvulling, verlengen eenmaal, wekkers verschuiven mee |
 | Correspondentie en besluiten uit sjablonen, digitaal verzonden | 🟡 | brieven uit sjablonen, berichten aan aanvrager; Berichtenbox en ondertekenen ontbreken |
 | Notificatie van een intern advies, doorklikken naar zaak en advies | 🟡 | bericht noemt zaak en advies; doorklikken in de werkplek nog toetsen in een e2e-flow |
 | Archivering en vernietiging | 🟡 | bewaartermijn per zaak en vernietigingslijst; MDTO-export ontbreekt |
-| Publicatie van aanvraag en besluit | 🟡 | kennisgeving als resource, stukken ter inzage tot einde bezwaartermijn, inzage sluit vanzelf; DROP-koppeling ontbreekt |
+| Publicatie van aanvraag en besluit | ✅ | kennisgeving aangeleverd bij DROP (fictief) met de URL bij de publicatie, stukken ter inzage tot einde bezwaartermijn, inzage sluit vanzelf; STOP-formaat nog niet |
 | Legesberekening | ✅ | legesverordening als data met versies, per activiteit, vraag `leges` vooraf |
 | Vier ogen op het besluit | ✅ | `aanvraag.ter-toetsing`, collega besluit |
 | Toezicht inplannen | ✅ | na een verleende bouwvergunning plant toezicht een controle met de voorschriften als checklist |
@@ -101,13 +101,13 @@ Scenario: [`toezicht/tests/mobiel-offline-aanwijzing.json`](../examples/modules/
 | Legesregel inrichten, aan zaaktype koppelen, tarieven wijzigen | ✅ | `legesverordening.vastgesteld` door functioneel beheer, met ingangsdatum en vorige versie; lopende zaken houden hun tarief |
 | Van acceptatie naar productie | 🟡 | profielen, modules en verordening zijn bestanden en events; een exportknop ontbreekt |
 | Autorisaties in de rapportagemodule | 🟡 | elke query volgt de leesregels; een rapportagemodule ontbreekt |
-| Foutmeldingen en storingen loggen | 🟡 | `/health`, `/metrics`, weigeringen met reden; geen beheerscherm voor berichtenverkeer (FB8, FB13) |
+| Foutmeldingen en storingen loggen | 🟡 | `/health`, `/metrics`, weigeringen met reden; berichtenlog en herverwerken voor de DSO-koppeling (FB8, FB13); nog geen scherm |
 
 ## Wat nu het meeste oplevert
 
 Gerangschikt op wat het weegt in de gunning en wat ontbreekt. Elk punt wordt een module, handeling of scherm met een test.
 
-1. **DSO-LV echt koppelen** (casus 1, KOP6, VRG1-7, GVO6-8, GVO35-38): STAM-trigger ontvangen en verzoek plus bijlagen ophalen, samenwerkfunctionaliteit (actieverzoeken, documenten, notificaties), DROP voor publicaties. Begin met een adapter die de DSO-API's naar de handelingen vertaalt die er nu zijn; de pre-productieomgeving van het DSO heeft testdata.
+1. **DSO-LV afmaken** (KOP6, VRG1, GVO6, GVO8, GVO38): de koppeling staat ([docs/dso.md](dso.md)) en is getest tegen een fictief DSO-LV. Nog te doen: STAM/ebMS omzetten, samenwerking sluiten en documenten delen, rechten op documenten, STOP voor DROP, en testen tegen de pre-productieomgeving van het DSO.
 2. **Mobiele toezichtapp met offline opslag** (casus 3, MTZ1-2, WNS55-59): de werkplek als PWA met een lokale wachtrij van handelingen; het datamodel is er al voor gemaakt.
 3. **Beheerschermen** (casus 4, FB3-FB12, WNS10-16): autorisatieregels, checklists, sjabloonversies en legesverordening in een scherm in plaats van in bestanden; export en import tussen omgevingen; afhankelijkheden van een wijziging tonen.
 4. **E2e-flows in de werkplek** voor casus 1 en 2, zoals er al een voor bezwaar is (docs/e2e.md), zodat de demo een geteste route door de echte schermen is.
@@ -119,9 +119,11 @@ Gerangschikt op wat het weegt in de gunning en wat ontbreekt. Elk punt wordt een
 
 | | ✅ | 🟡 | ❌ | 🏢 |
 |---|---|---|---|---|
-| Eisen (261) | 87 | 77 | 55 | 42 |
-| Wensen (59) | 14 | 21 | 24 | 0 |
-| Wensenpunten (25) | 5,65 | 8,5 | 10,85 | 0 |
+| Eisen (261) | 95 | 75 | 49 | 42 |
+| Wensen (59) | 14 | 22 | 23 | 0 |
+| Wensenpunten (25) | 5,65 | 8,75 | 10,6 | 0 |
+
+Op 21 december 2026 bij de eerste telling: eisen 87, 77, 55, 42; wensenpunten 5,65, 8,5, 10,85.
 
 ## Alle eisen en wensen
 
@@ -170,18 +172,18 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | Kenmerk | Eis | Stand | Toelichting |
 |---|---|---|---|
 | FB1 | Zelfstandig uitvoeren van beheeractiviteiten | 🟡 | profielen, sjablonen en legesverordening zonder leverancier; procesregels zijn nog code in een module |
-| FB2 | Signaleren van technische verstoringen en koppelingsproblemen | 🟡 | /health en /metrics; geen notificatie aan een beheerder |
+| FB2 | Signaleren van technische verstoringen en koppelingsproblemen | 🟡 | /health, /metrics en `GET /dso/status` (bereikbaarheid, fouten); geen melding aan een beheerder |
 | FB3 | Functioneel beheer kan zaaktypen inrichten en aanpassen | 🟡 | zaaktype = profiel plus module; sjablonen en leges als data; statussen en resultaten zitten in de module |
 | FB4 | Configureren van verplichte en optionele processtappen | ❌ | processtappen niet per gemeente aan of uit te zetten |
 | FB5 | Koppelen van sjablonen aan processtappen | 🟡 | sjablonen per soort zaak (werkplek-brieven); koppelen aan een processtap niet |
 | FB6 | Configureren van termijnbewaking per zaaktype en processtap | 🟡 | termijnen in de module; per gemeente instelbaar nog niet |
 | FB7 | Kunnen testen van processen en configuraties in een testomgeving | 🟡 | elke module heeft scenariotests; een aparte acceptatieomgeving is hosting |
-| FB8 | Inzicht kunnen bieden in het berichtenverkeer tussen de toepassing en gekoppelde systemen, inclusief de status van verzonden en ontvangen berichten. | 🟡 | audit per event; geen scherm voor berichtenverkeer met koppelingen |
+| FB8 | Inzicht kunnen bieden in het berichtenverkeer tussen de toepassing en gekoppelde systemen, inclusief de status van verzonden en ontvangen berichten. | ✅ | `openevents.koppelbericht` voor elk bericht van en naar het DSO-LV, met status, reden en pogingen; alleen functioneel beheer leest het (docs/dso.md) |
 | FB9 | Kunnen exporteren en importeren van configuraties tussen omgevingen. | 🟡 | profielen, modules en verordening zijn bestanden of events, dus over te zetten; geen knop |
 | FB10 | Kunnen configureren van schermen, velden, sjablonen en validaties zonder maatwerk | 🟡 | schermen volgen uit schema; regels en validaties nog in code |
 | FB11 | Centraal kunnen beheren van configuraties | 🟡 | GET /modules, /profiles; geen beheerscherm met afhankelijkheden |
 | FB12 | Kunnen toepassen van versiebeheer op workflows | 🟡 | modules hebben semver; lopende zaken op oude versie houden nog niet |
-| FB13 | Kunnen herverwerken van uitgevallen of afgekeurde berichten op koppelvlakken | ❌ | geen herverwerking van uitgevallen berichten |
+| FB13 | Kunnen herverwerken van uitgevallen of afgekeurde berichten op koppelvlakken | ✅ | `POST /dso/berichten/{id}/opnieuw` voor een uitgevallen bericht; uitgaande berichten gaan na een storing vanzelf verder |
 | FB14 | Kunnen beheren van sjablonen. | ✅ | briefeditor met sjablonen (werkplek) |
 | FB15 | Kunnen opnemen van gegevens uit de oplossing in sjablonen. | ✅ | sjabloonvelden uit zaak en gerelateerde resources |
 | FB16 | Kunnen toepassen van verschillende veldtypen in sjablonen. | 🟡 | vrije velden en keuzes; conditionele velden beperkt |
@@ -197,9 +199,9 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | GVO3 | Leveren van geïntegreerde zaak- en documentopslag | ✅ | zaak en documenten in OpenEvents, bestanden in S3 |
 | GVO4 | Kunnen registreren van een formeel, vastgesteld document | 🟡 | controlerapport ondertekend; algemene vaststelling van documenten niet |
 | GVO5 | Kunnen vastleggen en registreren beslissing/advies voor vervolg op basis van beoordeling geconstateerde situatie | ✅ | advies met uitkomst en toelichting; handhaving met LHSO-indeling |
-| GVO6 | Kunnen starten, stoppen, wijzigen en verwijderen van een samenwerking in de Samenwerkfunctionaliteit van het DSO-LV | ❌ | samenwerkfunctionaliteit DSO-LV niet gekoppeld; adviezen hebben kanaal dso-samenwerken als stand-in |
-| GVO7 | Kunnen uitzetten en ontvangen van actieverzoeken via de Samenwerkfunctionaliteit van het DSO-LV | 🟡 | actieverzoek uitzetten en antwoord ontvangen als handeling (rol dso); echte SW-API niet |
-| GVO8 | Kunnen opslaan en opvragen van documenten in de Samenwerkfunctionaliteit van het DSO-LV | ❌ |  |
+| GVO6 | Kunnen starten, stoppen, wijzigen en verwijderen van een samenwerking in de Samenwerkfunctionaliteit van het DSO-LV | 🟡 | samenwerking starten per zaak (BEHANDELEN, met verzoeknummer); stoppen, wijzigen en verwijderen niet |
+| GVO7 | Kunnen uitzetten en ontvangen van actieverzoeken via de Samenwerkfunctionaliteit van het DSO-LV | ✅ | actieverzoek uitzetten bij een extern advies, antwoord en weigering ophalen, actieverzoek op GEREED (tests/dso.rs) |
+| GVO8 | Kunnen opslaan en opvragen van documenten in de Samenwerkfunctionaliteit van het DSO-LV | 🟡 | documenten uit een actieverzoek opvragen en bij het advies bewaren; zelf documenten in de samenwerking zetten niet |
 | GVO9 | Kunnen opzoeken van begrippen in de stelselcatalogus | ❌ | stelselcatalogus niet gekoppeld |
 | GVO10 | Kunnen bevragen van gegevens in de basis- of kernregistraties | 🟡 | BRP (fictief, volgens spec) en BAG; KVK, BRK, BGT niet |
 | GVO11 | Kunnen versturen van berichten aan initiatiefnemer, indiener en belanghebbende | ✅ | berichten aan aanvrager, overtreders en wie een zienswijze gaf |
@@ -228,7 +230,7 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | GVO34 | Kunnen relateren van een zaak aan één of meer andere gerelateerde zaken | 🟡 | relaties via verwijzingen en aanvraag.gerelateerd; overzicht met status in de werkplek beperkt |
 | GVO35 | Kunnen samenwerken met ketenpartners op basis van Zaakgericht Werken | ❌ |  |
 | GVO36 | Kunnen werken op basis van de interbestuurlijke ZTC-Omgevingswet | ❌ | ZTC-Omgevingswet niet gebruikt |
-| GVO37 | Kunnen abonneren op en ontvangen van notificaties van de Samenwerkfunctionaliteit van het DSO-LV | ❌ |  |
+| GVO37 | Kunnen abonneren op en ontvangen van notificaties van de Samenwerkfunctionaliteit van het DSO-LV | ✅ | notificaties van de samenwerkfunctionaliteit periodiek opgehaald, elk een keer verwerkt |
 | GVO38 | Kunnen opvragen, toevoegen, wijzigen, verwijderen van rechten op documenten in een Samenwerking in de Samenwerkfunctionaliteit van het DSO-LV | ❌ |  |
 | GVO39 | Kunnen versturen van notificaties aan andere systemen als er gegevens in de VTH-toepassing zijn gewijzigd | ✅ | elke wijziging is een event op de stroom (SSE) en via Notificaties |
 | GVO40 | Kunnen borgen van duurzame toegankelijkheid van informatie over de procesuitvoering | 🟡 | eventlog is duurzaam; MDTO-export ontbreekt |
@@ -254,13 +256,13 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 
 | Kenmerk | Eis | Stand | Toelichting |
 |---|---|---|---|
-| VRG1 | Kunnen ontvangen van het triggerbericht uit DSO-LV | 🟡 | intake als handeling met rol dso; STAM-trigger en ophalen bij DSO-LV niet gebouwd |
+| VRG1 | Kunnen ontvangen van het triggerbericht uit DSO-LV | 🟡 | triggerbericht als JSON op `/dso/verzoeknotificatie`, met sleutel, vastgelegd en dubbel genegeerd (docs/dso.md); de omzetting uit STAM/ebMS niet |
 | VRG2 | Kunnen signaleren van mutaties op afgesloten of afgeronde zaken | ✅ | signaal en taak bij een aanvulling na afsluiten (0.2.0) |
-| VRG3 | Kunnen ontvangen en verwerken van wijzigingsberichten vanuit het DSO | 🟡 | aanvullingen en intrekking; overige STAM-mutaties niet |
-| VRG4 | Kunnen ophalen van het Verzoek uit DSO-LV | 🟡 | zie VRG1 |
-| VRG5 | Kunnen ophalen van de bijlagen bij het Verzoek uit het DSO-LV | 🟡 | bijlagen als verwijzing; ophalen uit DSO-LV niet |
+| VRG3 | Kunnen ontvangen en verwerken van wijzigingsberichten vanuit het DSO | ✅ | aanvullen en intrekken uit het DSO-LV, per versie; alleen nieuwe of gewijzigde documenten opgehaald (tests/dso.rs) |
+| VRG4 | Kunnen ophalen van het Verzoek uit DSO-LV | ✅ | verzoek per versie opgehaald uit Verzoeken afhandelen, activiteiten vertaald met een tabel, adres in de BAG gezocht (tests/dso.rs) |
+| VRG5 | Kunnen ophalen van de bijlagen bij het Verzoek uit het DSO-LV | ✅ | documenten opgehaald, hash gecontroleerd, bewaard als bijlage; ongewijzigde niet opnieuw |
 | VRG6 | Kunnen aanbrengen van relatie tussen DSO-LV Verzoeknummer met de zaaknummer(s) van het betreffende bevoegd gezag | ✅ | verzoeknummer bij de zaak, dubbel verzoek geweigerd |
-| VRG7 | Kunnen doorsturen van het Verzoek via DSO-LV naar ander bevoegd gezag | ❌ |  |
+| VRG7 | Kunnen doorsturen van het Verzoek via DSO-LV naar ander bevoegd gezag | ✅ | `aanvraag.doorgestuurd` door de behandelaar, de koppeling stuurt door via het DSO-LV en bevestigt |
 | VRG8 | Kunnen overnemen van begrippen uit de stelselcatalogus, met een link daar naar toe | ❌ |  |
 | VRG9 | Kunnen geheel of gedeeltelijk buiten behandeling stellen van een aanvraag | 🟡 | buiten behandeling na onbeantwoorde aanvulling; gedeeltelijk niet |
 | VRG10 | Kunnen laten toetsen van de beschikking inclusief legesberekening c.q. -beschikking | ✅ | ter toetsing, besluit door een collega; leges in het besluit |
@@ -274,7 +276,7 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | VRG18 | Kunnen doen van verzoek om wijziging in omgevingsplan | ❌ |  |
 | VRG19 | Kunnen verwerken van meerdere activiteiten van hetzelfde type in het Verzoek | ✅ | elke activiteit telt in de leges, ook twee van hetzelfde type |
 | VRG20 | Kunnen tonen van vragen en antwoorden uit de vragenboom die meegestuurd zijn in het Verzoek-bericht | ✅ | vragenboom bij de aanvraag |
-| VRG21 | Kunnen publiceren van een aanvraag en besluit via het officiele publicatiemechanisme (DROP) | 🟡 | publicatie als resource (DROP gesimuleerd); geen koppeling met DROP |
+| VRG21 | Kunnen publiceren van een aanvraag en besluit via het officiele publicatiemechanisme (DROP) | 🟡 | kennisgeving van aanvraag en besluit aangeleverd bij DROP (fictief), met URL bij de publicatie; nog geen STOP-document |
 | VRG22 | Kunnen publiceren van een Buitenplanse Omgevingsplanactiviteit (ook wel BOPA of afwijkvergunning genoemd) via het officiële publicatiemechanisme (DROP) | ❌ |  |
 | VRG23 | Kunnen registreren van de aanvraag of melding buiten omgevingsloket om | ✅ | aanvraag zelf of door een medewerker |
 | VRG24 | Kunnen beschikbaarstellen van aanvraag en besluit ten behoeve van publicatie en ter inzagelegging | 🟡 | stukken openbaar markeren en ter inzage tot einde bezwaartermijn |
@@ -338,7 +340,7 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | Kenmerk | Eis | Stand | Toelichting |
 |---|---|---|---|
 | DI1 | Kunnen gebruiken van een toepassing voor digitale ter inzage legging | 🟡 | publicatie met stukken ter inzage (0.2.0) |
-| DI2 | Digitaal beschikbaar kunnen stellen van documenten | 🟡 | zie DI1; koppeling KOOP/DROP niet |
+| DI2 | Digitaal beschikbaar kunnen stellen van documenten | 🟡 | zie DI1; kennisgeving naar DROP (fictief), stukken ter inzage via OpenEvents |
 | DI3 | Kunnen genereren van een verwijzing naar ter inzage gelegde documenten | 🟡 | publicatie heeft een url |
 | DI4 | Automatisch kunnen beëindigen van digitale ter inzage legging. | ✅ | inzage sluit vanzelf na de bezwaartermijn |
 | DI5 | Automatisch kunnen verwijderen van documenten | 🟡 | lijst ter inzage leeg; bestanden uit een publicatieplatform verwijderen niet |
@@ -441,7 +443,7 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | KOP3 | Ondersteunen van verplichte koppelingen en standaarden | 🟡 | BRP (fictief) en BAG; overige basisregistraties niet |
 | KOP4 | Ondersteunen van verplichte koppelingen en standaarden | 🟡 | OIDC werkt; Entra ID niet getest |
 | KOP5 | Ondersteunen van verplichte koppelingen en standaarden | 🟡 | Notificaties en Documenten; Catalogi, Zaken, Besluiten als façade niet |
-| KOP6 | Ondersteunen van verplichte koppelingen en standaarden | ❌ | geen DSO-LV-koppelingen (STAM, SW, DROP) |
+| KOP6 | Ondersteunen van verplichte koppelingen en standaarden | 🟡 | DSO-LV gekoppeld: verzoeken, samenwerken en DROP (docs/dso.md), getest tegen een fictief DSO-LV; STAM/ebMS en de pre-productieomgeving nog niet |
 | KOP7 | Toepassen van REST API's bij ontbreken van standaarden | ✅ |  |
 | KOP8 | Beschikken over volledig gedocumenteerde koppelvlakken | ✅ | OpenAPI per profiel |
 | KOP9 | Koppelen met financieel systeem Unit4 ERPx | ❌ |  |
@@ -495,7 +497,7 @@ Uit bijlage 7 (programma van eisen en wensen) en bijlage 8 (invulformulier wense
 | WNS11 | Hergebruiken van taken, workflows en procesconfiguraties | 0.75 | 🟡 | gedeelde modules (toetsen, betaling); kopiëren van een workflow niet |
 | WNS12 | Kunnen toepassen van versiebeheer op configuraties | 1 | 🟡 | versies van legesverordening en sjablonen; herstellen niet |
 | WNS13 | Configureren van proceslogica via een low-code/no-code omgeving | 0.25 | ❌ |  |
-| WNS14 | Kunnen monitoren van de beschikbaarheid en status van koppelingen | 0.25 | ❌ |  |
+| WNS14 | Kunnen monitoren van de beschikbaarheid en status van koppelingen | 0.25 | 🟡 | `GET /dso/status` en het berichtenlog; nog geen overzicht van alle koppelingen |
 | WNS15 | Inzichtelijk kunnen maken van effectieve autorisaties | 0.25 | 🟡 | "Bekijk als" en "Wat ziet wie?" in de beheer-UI |
 | WNS16 | Inzicht bieden in impact van configuratiewijzigingen | 0.25 | ❌ |  |
 | WNS17 | Kunnen auditen van gegevens- en configuratiewijzigingen | 0.25 | ✅ | elke wijziging is een event met actor en tijd |

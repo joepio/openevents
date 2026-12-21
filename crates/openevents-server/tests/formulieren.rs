@@ -42,6 +42,7 @@ async fn app() -> Router {
         notificaties: vec![],
         klantinteracties: None,
         brp: None,
+        dso: None,
         modules: Some(Arc::new(host)),
     };
     openevents_server::modules::install(&state).await;

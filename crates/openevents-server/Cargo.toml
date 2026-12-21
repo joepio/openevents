@@ -34,6 +34,7 @@ url = "2"
 
 [dev-dependencies]
 openevents-brp-proef = { path = "../openevents-brp-proef" }
+openevents-dso-proef = { path = "../openevents-dso-proef" }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
 tempfile = "3"

@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -632,6 +632,92 @@
         "create": "false",
         "write": "false"
       }
+    },
+    "openevents.koppelbericht": {
+      "title": "Koppelbericht",
+      "description": "Een bericht van of naar een gekoppeld systeem (zoals het DSO-LV), met de status van de verwerking. Voor functioneel beheer: inzien wat er binnenkwam en uitging, en herverwerken wat uitviel. Alleen de server schrijft dit; de inhoud van een verzoek staat hier niet in, alleen het triggerbericht of een samenvatting.",
+      "queryable": [
+        "koppeling",
+        "richting",
+        "soort",
+        "status",
+        "zaak",
+        "sleutel",
+        "ontvangen"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "koppeling",
+          "richting",
+          "soort",
+          "sleutel",
+          "status",
+          "ontvangen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "koppeling": {
+            "type": "string",
+            "description": "Bijvoorbeeld dso"
+          },
+          "richting": {
+            "enum": [
+              "in",
+              "uit"
+            ]
+          },
+          "soort": {
+            "type": "string",
+            "description": "verzoeknotificatie, actieverzoek, actieverzoek-antwoord, kennisgeving, doorsturen"
+          },
+          "sleutel": {
+            "type": "string",
+            "description": "Waaraan het bericht te herkennen is, zoals verzoeknummer en versie"
+          },
+          "bericht": {
+            "type": "object",
+            "description": "Het bericht zelf als het geen persoonsgegevens bevat (triggerbericht), anders leeg"
+          },
+          "status": {
+            "enum": [
+              "ontvangen",
+              "verwerkt",
+              "fout"
+            ]
+          },
+          "reden": {
+            "type": "string"
+          },
+          "zaak": {
+            "type": "string"
+          },
+          "pogingen": {
+            "type": "integer"
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "verwerkt": {
+            "type": "string"
+          },
+          "herverwerktDoor": {
+            "type": "string"
+          },
+          "documenten": {
+            "type": "integer",
+            "description": "Hoeveel documenten er zijn opgehaald"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('rol') IN ('systeem', 'beheerder') OR actor('team') = 'functioneel-beheer'",
+        "create": "false",
+        "write": "false"
+      }
     }
   },
   "actions": {
@@ -1059,6 +1145,42 @@
         }
       ],
       "rule": "status = 'actief' AND (medewerker = actor() OR team = actor('team'))"
+    },
+    "openevents.koppelbericht.ontvangen": {
+      "title": "Koppelbericht ontvangen of verstuurd",
+      "description": "Alleen door de server, bij een koppeling.",
+      "commits": [
+        {
+          "type": "openevents.koppelbericht",
+          "op": "create",
+          "rule": "false"
+        }
+      ],
+      "rule": "false"
+    },
+    "openevents.koppelbericht.verwerkt": {
+      "title": "Koppelbericht verwerkt",
+      "description": "Alleen door de server, bij een koppeling.",
+      "commits": [
+        {
+          "type": "openevents.koppelbericht",
+          "op": "update",
+          "rule": "false"
+        }
+      ],
+      "rule": "false"
+    },
+    "openevents.koppelbericht.mislukt": {
+      "title": "Koppelbericht niet verwerkt",
+      "description": "Alleen door de server, bij een koppeling.",
+      "commits": [
+        {
+          "type": "openevents.koppelbericht",
+          "op": "update",
+          "rule": "false"
+        }
+      ],
+      "rule": "false"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "id": "nl.vng.omgevingsvergunning",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Omgevingsvergunning",
   "types": {
     "nl.vng.omgevingsvergunning.aanvraag": {
@@ -56,7 +56,8 @@
               "besluitvorming",
               "besloten",
               "buiten-behandeling",
-              "ingetrokken"
+              "ingetrokken",
+              "doorgestuurd"
             ]
           },
           "ontvangen": {
@@ -151,6 +152,20 @@
             "items": {
               "type": "string"
             }
+          },
+          "doorgestuurdNaar": {
+            "type": "object",
+            "properties": {
+              "oin": {
+                "type": "string"
+              },
+              "naam": {
+                "type": "string"
+              }
+            }
+          },
+          "doorgestuurdOp": {
+            "type": "string"
           }
         }
       },
@@ -181,7 +196,8 @@
         "adviseur",
         "status",
         "advies",
-        "extern"
+        "extern",
+        "actieverzoek"
       ],
       "references": [
         "zaak"
@@ -215,7 +231,8 @@
             "enum": [
               "positief",
               "negatief",
-              "positief-met-voorwaarden"
+              "positief-met-voorwaarden",
+              "zie-toelichting"
             ]
           },
           "toelichting": {
@@ -231,10 +248,12 @@
             "type": "string"
           },
           "samenwerking": {
-            "type": "string"
+            "type": "string",
+            "description": "Id van de samenwerking in het DSO-LV"
           },
           "actieverzoek": {
-            "type": "string"
+            "type": "string",
+            "description": "Id van het actieverzoek in het DSO-LV"
           },
           "gevraagd": {
             "type": "string"
@@ -247,6 +266,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "uitgezet": {
+            "type": "string",
+            "description": "Wanneer het actieverzoek in de samenwerkfunctionaliteit van het DSO-LV stond"
+          },
+          "ontvanger": {
+            "type": "string",
+            "description": "OIN van de ketenpartner"
           }
         }
       },
@@ -486,6 +513,17 @@
           },
           "inzageBeeindigd": {
             "type": "string"
+          },
+          "kennisgeving": {
+            "type": "string",
+            "description": "Id van de kennisgeving bij DROP"
+          },
+          "bekendmaking": {
+            "type": "string",
+            "description": "Waar de kennisgeving op officielebekendmakingen.nl staat"
+          },
+          "aangeleverd": {
+            "type": "string"
           }
         },
         "required": [
@@ -616,6 +654,11 @@
                 "openbaar": {
                   "type": "boolean",
                   "title": "Openbaar"
+                },
+                "inhoud": {
+                  "type": "string",
+                  "title": "Bestand",
+                  "description": "Opgehaald uit het DSO-LV, als /bijlagen/{id}"
                 }
               },
               "required": [
@@ -832,7 +875,7 @@
     "nl.vng.omgevingsvergunning.aanvraag.ingetrokken": {
       "title": "Aanvraag intrekken",
       "module": "omgevingsvergunning",
-      "rule": "aanvrager = actor()"
+      "rule": "aanvrager = actor() OR actor('rol') = 'dso'"
     },
     "nl.vng.omgevingsvergunning.aanvraag.gecorrigeerd": {
       "title": "Gegevens aanpassen",
@@ -882,19 +925,28 @@
               "type": "object",
               "properties": {
                 "id": {
-                  "type": "string"
+                  "type": "string",
+                  "title": "Document"
                 },
                 "naam": {
-                  "type": "string"
+                  "type": "string",
+                  "title": "Naam"
                 },
                 "documenttype": {
-                  "type": "string"
+                  "type": "string",
+                  "title": "Soort"
                 },
                 "hash": {
                   "type": "string"
                 },
                 "openbaar": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "title": "Openbaar"
+                },
+                "inhoud": {
+                  "type": "string",
+                  "title": "Bestand",
+                  "description": "Opgehaald uit het DSO-LV, als /bijlagen/{id}"
                 }
               },
               "required": [
@@ -988,7 +1040,7 @@
     "nl.vng.omgevingsvergunning.advies.extern-ontvangen": {
       "title": "Advies uit de samenwerkingsruimte",
       "module": "omgevingsvergunning",
-      "rule": "actor('rol') = 'dso' AND status = 'gevraagd'",
+      "rule": "actor('rol') = 'dso' AND status = 'gevraagd' AND extern = true",
       "input": {
         "type": "object",
         "properties": {
@@ -996,8 +1048,10 @@
             "enum": [
               "positief",
               "negatief",
-              "positief-met-voorwaarden"
-            ]
+              "positief-met-voorwaarden",
+              "zie-toelichting"
+            ],
+            "description": "zie-toelichting als het antwoord geen oordeel noemt: dan duidt een behandelaar het"
           },
           "toelichting": {
             "type": "string"
@@ -1102,6 +1156,115 @@
       "title": "Inzage beëindigd",
       "module": "omgevingsvergunning",
       "rule": "actor('rol') = 'systeem' AND status = 'gepubliceerd'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.omgevingsvergunning.advies.actieverzoek-uitgezet": {
+      "title": "Actieverzoek staat in de samenwerkingsruimte",
+      "description": "Door de DSO-koppeling, als het actieverzoek in de samenwerkfunctionaliteit van het DSO-LV is aangemaakt.",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'dso' AND status = 'gevraagd' AND extern = true",
+      "input": {
+        "type": "object",
+        "required": [
+          "samenwerking",
+          "actieverzoek"
+        ],
+        "properties": {
+          "samenwerking": {
+            "type": "string"
+          },
+          "actieverzoek": {
+            "type": "string"
+          },
+          "ontvanger": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.omgevingsvergunning.advies.geduid": {
+      "title": "Advies duiden",
+      "description": "Het antwoord van de ketenpartner noemde geen oordeel; de behandelaar leest het en legt het oordeel vast.",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen' AND status = 'gegeven' AND advies = 'zie-toelichting'",
+      "input": {
+        "type": "object",
+        "required": [
+          "advies"
+        ],
+        "properties": {
+          "advies": {
+            "enum": [
+              "positief",
+              "negatief",
+              "positief-met-voorwaarden"
+            ],
+            "title": "Oordeel"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
+        }
+      }
+    },
+    "nl.vng.omgevingsvergunning.publicatie.aangeleverd": {
+      "title": "Kennisgeving aangeleverd bij DROP",
+      "description": "Door de DSO-koppeling, als DROP de kennisgeving heeft aangenomen.",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'dso' AND status IN ('gepubliceerd', 'inzage-beeindigd')",
+      "input": {
+        "type": "object",
+        "required": [
+          "kennisgeving",
+          "bekendmaking"
+        ],
+        "properties": {
+          "kennisgeving": {
+            "type": "string"
+          },
+          "bekendmaking": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.doorgestuurd": {
+      "title": "Doorsturen naar ander bevoegd gezag",
+      "description": "De gemeente is niet bevoegd (Ow 16.15); het verzoek gaat via het DSO-LV naar wie wel bevoegd is (Awb 2:3).",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen' AND status = 'in-behandeling' AND kanaal = 'omgevingsloket'",
+      "input": {
+        "type": "object",
+        "required": [
+          "oin",
+          "naam",
+          "reden"
+        ],
+        "properties": {
+          "oin": {
+            "type": "string",
+            "pattern": "^[0-9]{20}$",
+            "title": "OIN van het bevoegd gezag"
+          },
+          "naam": {
+            "type": "string",
+            "title": "Bevoegd gezag"
+          },
+          "reden": {
+            "type": "string",
+            "title": "Waarom"
+          }
+        }
+      }
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.doorsturen-bevestigd": {
+      "title": "Doorsturen bevestigd door het DSO-LV",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'dso' AND status = 'doorgestuurd'",
       "input": {
         "type": "object",
         "properties": {}
