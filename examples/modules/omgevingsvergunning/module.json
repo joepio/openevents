@@ -1,10 +1,41 @@
 {
   "id": "omgevingsvergunning",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "title": "Omgevingsvergunning (reguliere en uitgebreide procedure)",
-  "description": "Aanvraag via het Omgevingsloket of zelf, leges naar bouwkosten, aanvullen met opschorting van de termijn, adviezen van welstand en brandweer, verlengen, en bij de uitgebreide procedure een ontwerpbesluit met zienswijzen. Het besluit is een eigen resource waartegen bezwaar kan (module bezwaar).",
+  "description": "Aanvraag via het Omgevingsloket of zelf, leges naar bouwkosten, aanvullen met opschorting van de termijn, adviezen van welstand en brandweer, verlengen, en bij de uitgebreide procedure een ontwerpbesluit met zienswijzen. Het besluit is een eigen resource waartegen bezwaar kan (module bezwaar). Sinds 0.2.0: intake en aanvullingen uit het Omgevingsloket (verzoeknummer, vragenboom, alleen nieuwe bijlagen, signaal na afsluiten), leges uit een legesverordening als data met versies, vaste en externe adviezen (samenwerkingsruimte) met een melding bij ontvangst, vier ogen, publicatie en inzage die vanzelf sluit, en een controle door toezicht na een verleende bouwvergunning.",
   "profile": "nl.vng.omgevingsvergunning",
-  "reageert": ["nl.vng.omgevingsvergunning.", "nl.vng.betalingen.betaling.voldaan"],
+  "reageert": [
+    "nl.vng.omgevingsvergunning.",
+    "nl.vng.betalingen.betaling.voldaan"
+  ],
   "actor": "urn:openevents:module:omgevingsvergunning",
-  "claims": { "rol": "systeem" }
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "leges": {
+      "title": "Leges berekenen",
+      "description": "Geef activiteiten en bouwkosten (euro); de module rekent met de legesverordening die op die dag geldt en geeft de specificatie.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "activiteiten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bouwkosten": {
+            "type": "integer"
+          },
+          "datum": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "activiteiten"
+        ]
+      }
+    }
+  }
 }

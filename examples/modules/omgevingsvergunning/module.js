@@ -13,8 +13,50 @@ const P = "nl.vng.omgevingsvergunning.";
 const A = P + "aanvraag";
 const h = (s) => P + "aanvraag." + s;
 
+const EXTERN = ["veiligheidsregio", "waterschap", "rce", "provincie"];
 const uitgebreid = (act) => act.includes("milieu") || act.includes("afwijken-omgevingsplan");
-const legesVan = (bouwkosten) => Math.max(15000, Math.round((bouwkosten || 0) * 100 * 0.03));
+const eq = (veld, waarde) => ({ op: "=", args: [{ property: veld }, waarde] });
+
+// ---------- leges ----------
+// De legesverordening is data: een functioneel beheerder stelt een versie vast met
+// `legesverordening.vastgesteld` (tarieven per activiteit, ingangsdatum). Een aanvraag
+// rekent met de versie die gold op de dag van ontvangst; staat er geen, dan met de
+// standaard hieronder. Een tariefregel: vast bedrag, of percentage van de bouwkosten
+// met een minimum en maximum (alles in eurocent). Elke activiteit in de aanvraag telt,
+// ook twee van hetzelfde type (VRG19).
+const STANDAARD = { id: "standaard", titel: "Standaardtarief (geen verordening vastgesteld)", geldigVanaf: "2000-01-01",
+  minimum: 15000, regels: [{ activiteit: "bouwen", omschrijving: "Bouwactiviteit, 3% van de bouwkosten", percentage: 3 }] };
+
+function verordeningOp(datum) {
+  const r = query(P + "legesverordening", eq("status", "vastgesteld"))
+    .filter((v) => v.geldigVanaf <= tijd.datum(datum)).sort((a, b) => (a.geldigVanaf < b.geldigVanaf ? 1 : -1));
+  return r.length ? { ...r[0], id: r[0]._meta.subject } : STANDAARD;
+}
+
+function legesVoor(activiteiten, bouwkosten, datum) {
+  const v = verordeningOp(datum);
+  const regels = [];
+  for (const act of activiteiten || []) {
+    const t = v.regels.find((r) => r.activiteit === act);
+    if (!t) continue;
+    let bedrag = t.bedrag || 0;
+    if (t.percentage) bedrag = Math.round((bouwkosten || 0) * 100 * t.percentage / 100);
+    if (t.minimum) bedrag = Math.max(t.minimum, bedrag);
+    if (t.maximum) bedrag = Math.min(t.maximum, bedrag);
+    regels.push({ activiteit: act, omschrijving: t.omschrijving || act, bedrag });
+  }
+  const som = regels.reduce((x, r) => x + r.bedrag, 0);
+  return { verordening: v.id, titel: v.titel, regels, totaal: Math.max(v.minimum || 0, som), ...(v.vierOgenVanaf != null ? { vierOgenVanaf: v.vierOgenVanaf } : {}) };
+}
+
+// Wat er bij een activiteit vanzelf gebeurt: een advies dat altijd nodig is.
+const VASTE_ADVIEZEN = { rijksmonument: { adviseur: "erfgoed", vraag: "Advies van de commissie erfgoed over de wijziging van het rijksmonument." } };
+
+// Vier ogen (VRG10): een besluit met een rijksmonument of hoge leges laat de behandelaar
+// toetsen door een collega. Wie het concept ter toetsing gaf, besluit niet zelf.
+// Vanaf welk legesbedrag dat geldt, staat in de verordening (`vierOgenVanaf`).
+const vierOgen = (a) => (a.activiteiten || []).includes("rijksmonument") ||
+  ((a.legesSpecificatie || {}).vierOgenVanaf != null && a.leges >= a.legesSpecificatie.vierOgenVanaf);
 
 function verwerk(i) {
   const e = i.handeling, d = e.data || {}, a = i.stand, nu = i.nu, zaak = e.subject;
@@ -25,20 +67,45 @@ function verwerk(i) {
     const rol = (i.actor.claims || {}).rol;
     const aanvrager = rol === "dso" ? d.namens : i.actor.id;
     if (!aanvrager) return weiger("Het Omgevingsloket geeft de aanvrager mee (namens).");
+    if (d.verzoeknummer && query(A, eq("verzoeknummer", d.verzoeknummer)).length)
+      return weiger(`Verzoek ${d.verzoeknummer} is al ontvangen; een aanvulling gaat met dso-aangevuld.`);
     const procedure = uitgebreid(d.activiteiten) ? "uitgebreid" : "regulier";
     const beslistermijn = tijd.eindeDag(procedure === "uitgebreid" ? tijd.maanden(nu, 6) : tijd.weken(nu, 8));
+    const leges = legesVoor(d.activiteiten, d.bouwkosten, nu);
+    // Monumentenregister (RCE, hier de stand-in in de BAG): is het pand een rijksmonument
+    // en zit die activiteit er niet in, dan signaleren (GVO16, WNS26).
+    const object = d.nummeraanduiding ? stand(d.nummeraanduiding) : null;
+    const signalen = [];
+    if (object && object.monument === "rijksmonument" && !d.activiteiten.includes("rijksmonument"))
+      signalen.push("Het pand is een rijksmonument (monumentenregister), maar de rijksmonumentenactiviteit ontbreekt in de aanvraag.");
+    const adviezen = [...new Set(d.activiteiten)].filter((x) => VASTE_ADVIEZEN[x]).map((x) => VASTE_ADVIEZEN[x]);
     return klaar([
       maak(zaak, A, {
         aanvrager, activiteiten: d.activiteiten, omschrijving: d.omschrijving, adres: d.adres,
         bouwkosten: d.bouwkosten || 0, procedure, status: "in-behandeling", ontvangen: nu,
-        beslistermijn, verlengd: false, leges: legesVan(d.bouwkosten), team: "vergunningen", stukken: d.stukken || [],
+        beslistermijn, verlengd: false, leges: leges.totaal, legesSpecificatie: leges, team: "vergunningen", stukken: d.stukken || [],
+        ...(d.verzoeknummer ? { verzoeknummer: d.verzoeknummer, kanaal: "omgevingsloket" } : { kanaal: rol === "dso" ? "omgevingsloket" : "zelf" }),
+        ...(d.verzoektype ? { verzoektype: d.verzoektype } : {}), ...(d.nummeraanduiding ? { nummeraanduiding: d.nummeraanduiding } : {}),
+        ...(d.vragenboom ? { vragenboom: d.vragenboom } : {}), bijlagen: d.bijlagen || [], aanvullingen: [], signalen,
+        ...(object && object.monument ? { monument: object.monument } : {}),
       }),
       taak.open(zaak, "beoordelen", { titel: `Aanvraag beoordelen: ${d.omschrijving}`, team: "vergunningen", handeling: h("besloten"), deadline: beslistermijn }, nu),
+      ...adviezen.flatMap((x) => [
+        maak(`${zaak}/advies/${x.adviseur}`, P + "advies", { zaak, adviseur: x.adviseur, vraag: x.vraag, status: "gevraagd", gevraagd: nu, extern: false }),
+        taak.open(zaak, "advies-" + x.adviseur, { titel: `Advies (${x.adviseur}): ${d.omschrijving}`, toelichting: x.vraag, team: x.adviseur, handeling: P + "advies.gegeven", onderwerp: `${zaak}/advies/${x.adviseur}`, deadline: tijd.dagen(beslistermijn, -14) }, nu),
+      ]),
+      maak(`${zaak}/publicatie/aanvraag`, P + "publicatie", { zaak, soort: "aanvraag", adres: d.adres, gepubliceerd: nu, status: "gepubliceerd",
+        kanaal: "officielebekendmakingen.nl (DROP, gesimuleerd)",
+        titel: `Aanvraag omgevingsvergunning ${d.adres}`, tekst: `Ontvangen op ${tijd.leesbaar(nu)}: ${d.omschrijving} (${d.activiteiten.join(", ")}). Hiertegen kunt u nog geen bezwaar maken.` }),
       wekkers.zet(zaak, "beslistermijn-bijna", tijd.dagen(beslistermijn, -7)),
       wekkers.zet(zaak, "beslistermijn", beslistermijn),
     ]);
   }
 
+  if (soort === "publicatie.inzage-beeindigd") {
+    if (!a || a.status !== "gepubliceerd") return weiger("Deze publicatie ligt niet ter inzage.");
+    return klaar([wijzig(zaak, { status: "inzage-beeindigd", inzageBeeindigd: nu, terInzage: [] })]);
+  }
   if (soort === "zienswijze.ingediend") {
     if (a) return weiger("Deze zienswijze bestaat al.");
     const z = stand(d.zaak);
@@ -47,6 +114,13 @@ function verwerk(i) {
     return klaar([maak(zaak, P + "zienswijze", { zaak: d.zaak, indiener: i.actor.id, tekst: d.tekst, ingediend: nu })]);
   }
 
+  if (soort === "advies.extern-ontvangen") {
+    if (!a || a.status !== "gevraagd" || !a.extern) return weiger("Er staat geen externe adviesvraag open.");
+    return klaar([
+      wijzig(zaak, { status: "gegeven", advies: d.advies, toelichting: d.toelichting || "", ontvangen: nu, ...(d.documenten ? { documenten: d.documenten } : {}) }),
+      taak.klaar(a.zaak, "advies-" + a.adviseur, nu),
+    ]);
+  }
   if (soort === "advies.gegeven") {
     if (!a || a.status !== "gevraagd") return weiger("Er staat geen adviesvraag open.");
     return klaar([
@@ -55,7 +129,56 @@ function verwerk(i) {
     ]);
   }
 
+  if (soort === "legesverordening.vastgesteld") {
+    if (a) return weiger("Deze versie bestaat al; stel een nieuwe versie vast.");
+    const vorige = verordeningOp(d.geldigVanaf);
+    return klaar([maak(zaak, P + "legesverordening", { titel: d.titel, geldigVanaf: d.geldigVanaf, minimum: d.minimum || 0, regels: d.regels,
+      ...(d.vierOgenVanaf != null ? { vierOgenVanaf: d.vierOgenVanaf } : {}),
+      status: "vastgesteld", vastgesteldDoor: i.actor.id, vastgesteld: nu, ...(vorige.id !== "standaard" ? { vorige: vorige.id } : {}) })]);
+  }
+  if (soort === "legesverordening.ingetrokken") {
+    if (!a || a.status !== "vastgesteld") return weiger("Deze versie is niet vastgesteld.");
+    return klaar([wijzig(zaak, { status: "ingetrokken", ingetrokkenDoor: i.actor.id })]);
+  }
+
   if (!a) return weiger("Deze aanvraag bestaat niet.");
+
+  // Een aanvullend verzoek uit het Omgevingsloket (STAM): dezelfde verzoeknummer, met
+  // verwijzingen naar alle bijlagen. Alleen nieuwe of gewijzigde bijlagen worden
+  // opgehaald (VRG27); wat er anders is dan eerder staat in de aanvulling (VRG26).
+  // Komt het binnen na het afsluiten, dan blijft de zaak dicht maar krijgt het team een
+  // signaal (VRG2).
+  if (soort === "aanvraag.dso-aangevuld") {
+    if (d.verzoeknummer !== a.verzoeknummer) return weiger("Dit verzoeknummer hoort niet bij deze zaak.");
+    const oud = new Map((a.bijlagen || []).map((b) => [b.id, b]));
+    const nieuw = d.bijlagen.filter((b) => !oud.has(b.id));
+    const gewijzigd = d.bijlagen.filter((b) => oud.has(b.id) && oud.get(b.id).hash !== b.hash);
+    const verwijderd = (a.bijlagen || []).filter((b) => !d.bijlagen.some((x) => x.id === b.id)).map((b) => b.id);
+    const gegevens = {};
+    for (const k of ["omschrijving", "bouwkosten", "activiteiten"]) if (d[k] !== undefined && JSON.stringify(d[k]) !== JSON.stringify(a[k])) gegevens[k] = { was: a[k], wordt: d[k] };
+    const aanvulling = { ontvangen: nu, nieuw: nieuw.map((b) => b.id), gewijzigd: gewijzigd.map((b) => b.id), verwijderd, gegevens, ...(d.toelichting ? { toelichting: d.toelichting } : {}) };
+    const bijlagen = [...(a.bijlagen || []).filter((b) => !verwijderd.includes(b.id) && !gewijzigd.some((x) => x.id === b.id)), ...gewijzigd, ...nieuw];
+    const patch = { aanvullingen: [...(a.aanvullingen || []), aanvulling], bijlagen };
+    for (const k of Object.keys(gegevens)) patch[k] = d[k];
+    const dicht = !["in-behandeling", "aanvulling-gevraagd", "ontwerp-ter-inzage", "besluitvorming"].includes(a.status);
+    if (dicht) return klaar([wijzig(zaak, { ...patch, signalen: [...(a.signalen || []), `Aanvulling ontvangen op ${tijd.leesbaar(nu)} terwijl de zaak ${a.status} is.`] }),
+      taak.open(zaak, "mutatie-na-afsluiten", { titel: `Aanvulling na afsluiten: ${a.omschrijving}`, toelichting: "Bekijk of de zaak heropend moet worden of een nieuwe zaak nodig is.", team: "vergunningen" }, nu)]);
+    if (a.status !== "aanvulling-gevraagd") return klaar([wijzig(zaak, patch)]);
+    const stil = Math.max(0, tijd.verschilDagen(a.opgeschortSinds, nu));
+    const beslistermijn = tijd.eindeDag(tijd.dagen(a.beslistermijn, stil));
+    return klaar([
+      wijzig(zaak, { ...patch, status: "in-behandeling", beslistermijn, opgeschortSinds: null, aanvullenVoor: null }),
+      taak.klaar(zaak, "aanvullen", nu), wekkers.annuleer(zaak, "aanvullen"),
+      wekkers.verzet(zaak, "beslistermijn-bijna", tijd.dagen(beslistermijn, -7)), wekkers.verzet(zaak, "beslistermijn", beslistermijn),
+      wijzig(taak.id(zaak, "beoordelen"), { deadline: beslistermijn }),
+    ]);
+  }
+  if (soort === "aanvraag.gerelateerd") {
+    const ander = stand(d.zaak);
+    if (!ander) return weiger("Die zaak kennen we niet.");
+    if ((a.gerelateerd || []).some((r) => r.zaak === d.zaak)) return weiger("Die relatie bestaat al.");
+    return klaar([wijzig(zaak, { gerelateerd: [...(a.gerelateerd || []), { zaak: d.zaak, type: ander._meta.type, relatie: d.relatie, door: i.actor.id, op: nu }] })]);
+  }
   const open = ["in-behandeling", "aanvulling-gevraagd", "ontwerp-ter-inzage", "besluitvorming"].includes(a.status);
   if (!open) return weiger(`De aanvraag is ${a.status}.`);
 
@@ -84,8 +207,17 @@ function verwerk(i) {
   if (soort === "aanvraag.advies-gevraagd") {
     const id = `${zaak}/advies/${d.adviseur}`;
     if (bestaat(id) && stand(id).status === "gevraagd") return weiger(`Er loopt al een adviesvraag bij ${d.adviseur}.`);
+    // Een ketenpartner (veiligheidsregio, waterschap, RCE) krijgt een actieverzoek in de
+    // samenwerkingsruimte van het DSO; het antwoord komt terug als advies.extern-ontvangen.
+    const extern = EXTERN.includes(d.adviseur);
+    const velden = { status: "gevraagd", vraag: d.vraag, gevraagd: nu, extern,
+      ...(extern ? { kanaal: "dso-samenwerken", samenwerking: a.verzoeknummer ? `${a.verzoeknummer}/samenwerking` : `${zaak}/samenwerking`, actieverzoek: `${zaak}/actieverzoek/${d.adviseur}` } : {}) };
+    if (extern) return klaar([
+      bestaat(id) ? wijzig(id, { ...velden, advies: null }) : maak(id, P + "advies", { zaak, adviseur: d.adviseur, ...velden }),
+      wekkers.zet(id, "advies", tijd.dagen(a.beslistermijn, -14)),
+    ]);
     return klaar([
-      bestaat(id) ? wijzig(id, { status: "gevraagd", vraag: d.vraag, advies: null }) : maak(id, P + "advies", { zaak, adviseur: d.adviseur, vraag: d.vraag, status: "gevraagd" }),
+      bestaat(id) ? wijzig(id, { ...velden, advies: null }) : maak(id, P + "advies", { zaak, adviseur: d.adviseur, ...velden }),
       taak.open(zaak, "advies-" + d.adviseur, { titel: `Advies (${d.adviseur}): ${a.omschrijving}`, toelichting: d.vraag, team: d.adviseur, handeling: P + "advies.gegeven", onderwerp: id, deadline: tijd.dagen(a.beslistermijn, -14) }, nu),
     ]);
   }
@@ -114,12 +246,19 @@ function verwerk(i) {
     if (a.status !== "ontwerp-ter-inzage") return weiger("Er ligt niets ter inzage.");
     return klaar([wijzig(zaak, { status: "besluitvorming" })]);
   }
+  if (soort === "aanvraag.ter-toetsing") {
+    if (a.status === "aanvulling-gevraagd") return weiger("Wacht op de aanvulling.");
+    return klaar([wijzig(zaak, { concept: { uitkomst: d.uitkomst, motivering: d.motivering, voorschriften: d.voorschriften || [] }, voorgesteldDoor: i.actor.id, terToetsingSinds: nu }),
+      taak.open(zaak, "toetsen", { titel: `Concept besluit toetsen (vier ogen): ${a.omschrijving}`, toelichting: `Leges ${euro(a.leges)}; voorgesteld: ${d.uitkomst}.`, team: "vergunningen", handeling: h("besloten") }, nu)]);
+  }
   if (soort === "aanvraag.besloten") {
     if (a.status === "aanvulling-gevraagd") return weiger("Wacht op de aanvulling, of laat de aanvraag buiten behandeling.");
     if (a.procedure === "uitgebreid" && a.status !== "besluitvorming")
       return weiger("Bij de uitgebreide procedure eerst het ontwerpbesluit ter inzage, en de zienswijzetermijn afwachten.");
     const lopend = query(P + "advies", `zaak = '${zaak}' AND status = 'gevraagd'`);
     if (lopend.length) return weiger(`Er wacht nog advies van ${lopend.map((x) => x.adviseur).join(", ")}.`);
+    if (vierOgen(a) && !a.concept) return weiger("Dit besluit gaat eerst ter toetsing naar een collega (vier ogen).");
+    if (a.concept && a.voorgesteldDoor === i.actor.id) return weiger("Vier ogen: wie het concept voorstelde, neemt het besluit niet zelf.");
     if (d.uitkomst === "geweigerd" && query(P + "advies", `zaak = '${zaak}' AND advies = 'negatief'`).length === 0 && !d.motivering.trim())
       return weiger("Een weigering moet gemotiveerd zijn.");
     const bezwaar = a.procedure === "regulier";
@@ -127,10 +266,20 @@ function verwerk(i) {
       zaak, voor: a.aanvrager, uitkomst: d.uitkomst, datum: nu, motivering: d.motivering, voorschriften: d.voorschriften || [],
       rechtsmiddel: bezwaar ? "bezwaar" : "beroep", bezwaarTot: tijd.eindeDag(tijd.weken(nu, 6)),
     };
+    if (a.concept) { besluit.voorgesteldDoor = a.voorgesteldDoor; besluit.getoetstDoor = i.actor.id; }
+    besluit.leges = a.leges; besluit.legesSpecificatie = a.legesSpecificatie || null;
+    // Publicatie van het besluit (Ow 16.1, Bekendmakingswet) met de stukken ter inzage tot
+    // het einde van de bezwaartermijn; daarna gaat de inzage vanzelf dicht (DI4, DI5).
+    const pub = `${zaak}/publicatie/besluit`;
     return klaar([
       maak(`${zaak}/besluit`, P + "besluit", besluit),
       wijzig(zaak, { status: "besloten", besluit: `${zaak}/besluit`, uitkomst: d.uitkomst }),
-      taak.klaar(zaak, "beoordelen", nu),
+      maak(pub, P + "publicatie", { zaak, soort: "besluit", adres: a.adres, gepubliceerd: nu, status: "gepubliceerd", kanaal: "officielebekendmakingen.nl (DROP, gesimuleerd)",
+        titel: `Omgevingsvergunning ${d.uitkomst}: ${a.adres}`, tekst: `${a.omschrijving} (${a.activiteiten.join(", ")}). Besluit van ${tijd.leesbaar(nu)}. ${besluit.rechtsmiddel === "bezwaar" ? "Bezwaar" : "Beroep"} kan tot ${tijd.leesbaar(besluit.bezwaarTot)}.`,
+        terInzage: [`${zaak}/besluit`, ...(a.bijlagen || []).filter((b) => b.openbaar).map((b) => b.id)], terInzageTot: besluit.bezwaarTot,
+        url: `/publicaties/${encodeURIComponent(pub)}` }),
+      wekkers.zet(pub, "einde-inzage", besluit.bezwaarTot),
+      taak.klaar(zaak, "beoordelen", nu), taak.klaar(zaak, "toetsen", nu),
       wekkers.annuleer(zaak, "beslistermijn"), wekkers.annuleer(zaak, "beslistermijn-bijna"),
     ]);
   }
@@ -186,11 +335,24 @@ function reageer(i) {
       ? `Bent u het er niet mee eens, dan kunt u tot ${tijd.leesbaar(b.bezwaarTot)} bezwaar maken (besluit ${s.besluit}).`
       : `Bent u het er niet mee eens, dan kunt u tot ${tijd.leesbaar(b.bezwaarTot)} in beroep bij de rechtbank.`;
     const uit = [verstuur(zaak, "besluit", s.aanvrager, `Besluit: vergunning ${b.uitkomst}`, `${b.motivering}\n\n${rm}`, i.nu)];
+    // Na een verleende vergunning met bouwen plant toezicht een controle bij de vergunning
+    // (casus 1 eindigt bij "toezicht inplannen"), met de voorschriften als checklist.
+    if (b.uitkomst === "verleend" && (s.activiteiten || []).some((x) => ["bouwen", "rijksmonument", "splitsen"].includes(x)))
+      uit.push({ type: "nl.vng.toezicht.controle.gepland", subject: `${zaak}/toezicht`,
+        data: { adres: s.adres, ...(s.nummeraanduiding ? { nummeraanduiding: s.nummeraanduiding } : {}), aanleiding: "vergunning", vergunning: zaak,
+          omschrijving: `Controle bouw: ${s.omschrijving}`, gepland: tijd.datum(tijd.weken(i.nu, 8)), themas: s.activiteiten } });
     // Wie een zienswijze gaf, hoort het besluit ook.
     for (const z of query(P + "zienswijze", `zaak = '${zaak}'`))
       uit.push(verstuur(z._meta.subject, "besluit", z.indiener, "Besluit op een aanvraag waarop u reageerde",
         `Op de aanvraag "${s.omschrijving}" is besloten: ${b.uitkomst}. ${rm}`, i.nu));
     return { handelingen: uit };
+  }
+  if (soort === "advies.gegeven" || soort === "advies.extern-ontvangen") {
+    const z = stand(s.zaak);
+    if (!z) return null;
+    const aan = (stand(taak.id(s.zaak, "beoordelen")) || {}).behandelaar || "team:vergunningen";
+    return { handelingen: [verstuur(zaak, "ontvangen", aan, `Advies ontvangen van ${s.adviseur}: ${s.advies}`,
+      `${z.omschrijving} (${z.adres}).\n${s.toelichting || ""}\n\nZaak: ${s.zaak}\nAdvies: ${zaak}`, i.nu)] };
   }
   if (soort === "zienswijze.ingediend")
     return { handelingen: [verstuur(zaak, "ontvangen", s.indiener, "Uw zienswijze is ontvangen", "We betrekken uw zienswijze bij het besluit en laten u het besluit weten.", i.nu)] };
@@ -200,6 +362,9 @@ function reageer(i) {
 function wekker(i) {
   const w = i.wekker, a = i.stand;
   if (!a) return null;
+  if (w.naam === "einde-inzage" && a.status === "gepubliceerd") return { handelingen: [{ type: P + "publicatie.inzage-beeindigd", subject: w.zaak, data: {} }] };
+  if (w.naam === "advies" && a.status === "gevraagd")
+    return { handelingen: [verstuur(w.zaak, "te-laat", "team:vergunningen", `Advies ${a.adviseur} is er nog niet`, `Het actieverzoek ${a.actieverzoek || ""} is nog niet beantwoord. Rappelleer via de samenwerkingsruimte.`, i.nu)] };
   if (w.naam === "aanvullen" && a.status === "aanvulling-gevraagd") return { handelingen: [{ type: h("buiten-behandeling"), subject: w.zaak, data: {} }] };
   if (w.naam === "zienswijzen" && a.status === "ontwerp-ter-inzage") return { handelingen: [{ type: h("zienswijzetermijn-voorbij"), subject: w.zaak, data: {} }] };
   const open = ["in-behandeling", "besluitvorming"].includes(a.status);
@@ -214,16 +379,29 @@ function wekker(i) {
 function mogelijk(i) {
   const a = i.stand;
   if (!a) return [h("ingediend"), P + "zienswijze.ingediend"];
-  if (a.adviseur) return a.status === "gevraagd" ? [P + "advies.gegeven"] : [];
+  if (a.adviseur) return a.status === "gevraagd" ? [a.extern ? P + "advies.extern-ontvangen" : P + "advies.gegeven"] : [];
+  if (a.soort && a.gepubliceerd) return [];
+  if (a.regels) return [P + "legesverordening.ingetrokken"];
   if (a.indiener) return [];
   const uit = [];
   if (a.status === "in-behandeling") {
     uit.push(h("aanvulling-gevraagd"), h("advies-gevraagd"));
-    if (a.procedure === "regulier") { uit.push(h("besloten")); if (!a.verlengd) uit.push(h("verlengd")); }
+    if (a.procedure === "regulier") { uit.push(h("besloten"), h("ter-toetsing")); if (!a.verlengd) uit.push(h("verlengd")); }
     else uit.push(h("ontwerp-ter-inzage"));
   }
   if (a.status === "aanvulling-gevraagd") uit.push(h("aangevuld"));
   if (a.status === "besluitvorming") uit.push(h("besloten"), h("advies-gevraagd"));
   if (["in-behandeling", "aanvulling-gevraagd", "ontwerp-ter-inzage", "besluitvorming"].includes(a.status)) uit.push(h("ingetrokken"));
+  if (a.verzoeknummer) uit.push(h("dso-aangevuld"));
+  uit.push(h("gerelateerd"));
   return uit;
+}
+
+// Leges vooraf berekenen, met dezelfde code als bij de aanvraag: voor het Omgevingsloket,
+// het KCC of een functioneel beheerder die een nieuwe verordening wil narekenen.
+function vraag(i) {
+  if (i.vraag !== "leges") return { fout: "Onbekende vraag." };
+  const d = i.data || {};
+  if (!Array.isArray(d.activiteiten) || !d.activiteiten.length) return { fout: "Geef de activiteiten." };
+  return legesVoor(d.activiteiten, d.bouwkosten || 0, d.datum || i.nu);
 }

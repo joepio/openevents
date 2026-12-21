@@ -1,0 +1,691 @@
+{
+  "id": "nl.vng.toezicht",
+  "version": "0.1.0",
+  "title": "Toezicht",
+  "personas": [
+    {
+      "id": "https://id.example.nl/tim",
+      "label": "Tim (toezichthouder)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "toezicht"
+      }
+    }
+  ],
+  "types": {
+    "nl.vng.toezicht.controle": {
+      "title": "Controle",
+      "queryable": [
+        "adres",
+        "status",
+        "aanleiding",
+        "vergunning",
+        "handhavingszaak",
+        "behandelaar",
+        "team",
+        "gepland",
+        "hercontroleVan"
+      ],
+      "references": [
+        "vergunning",
+        "handhavingszaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "adres",
+          "aanleiding",
+          "status",
+          "team"
+        ],
+        "properties": {
+          "adres": {
+            "type": "string",
+            "title": "Adres"
+          },
+          "punt": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "omschrijving": {
+            "type": "string"
+          },
+          "aanleiding": {
+            "enum": [
+              "vergunning",
+              "melding",
+              "project",
+              "hercontrole",
+              "eigen-waarneming"
+            ]
+          },
+          "vergunning": {
+            "type": "string"
+          },
+          "handhavingszaak": {
+            "type": "string"
+          },
+          "hercontroleVan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "themas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "gepland": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "gepland",
+              "in-uitvoering",
+              "uitgevoerd",
+              "rapport",
+              "afgerond"
+            ]
+          },
+          "terPlaatse": {
+            "type": "boolean"
+          },
+          "vastgelegdOp": {
+            "type": "string"
+          },
+          "gesynchroniseerd": {
+            "type": "string"
+          },
+          "uitgevoerd": {
+            "type": "string"
+          },
+          "bevindingen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "gesproken": {
+            "type": "string"
+          },
+          "naleefgedrag": {
+            "enum": [
+              "goed",
+              "matig",
+              "slecht"
+            ]
+          },
+          "overtredingen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "opgeheven": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rapport": {
+            "type": "string"
+          },
+          "nummeraanduiding": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('rol') = 'systeem' OR actor('team') IN ('toezicht', 'handhaving', 'vergunningen')",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "nl.vng.toezicht.overtreding": {
+      "title": "Overtreding",
+      "queryable": [
+        "controle",
+        "adres",
+        "status",
+        "thema",
+        "gevolgen",
+        "gedrag",
+        "partijen",
+        "handhavingszaak"
+      ],
+      "references": [
+        "controle",
+        "handhavingszaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "controle",
+          "omschrijving",
+          "status"
+        ],
+        "properties": {
+          "controle": {
+            "type": "string"
+          },
+          "adres": {
+            "type": "string"
+          },
+          "omschrijving": {
+            "type": "string"
+          },
+          "thema": {
+            "type": "string"
+          },
+          "regel": {
+            "type": "string"
+          },
+          "gevolgen": {
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "gedrag": {
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ]
+          },
+          "overtreders": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "partijen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aanwijzing": {
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "geconstateerd",
+              "aanwijzing",
+              "in-handhaving",
+              "opgeheven",
+              "gelegaliseerd"
+            ]
+          },
+          "geconstateerd": {
+            "type": "string"
+          },
+          "opgeheven": {
+            "type": "string"
+          },
+          "handhavingszaak": {
+            "type": "string"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "rules": {
+        "read": "partijen = actor() OR actor('rol') = 'systeem' OR actor('team') IN ('toezicht', 'handhaving', 'vergunningen')",
+        "create": "false",
+        "write": "false",
+        "mine": "partijen = actor()"
+      }
+    },
+    "nl.vng.toezicht.rapport": {
+      "title": "Controlerapport",
+      "queryable": [
+        "controle",
+        "ondertekendDoor"
+      ],
+      "references": [
+        "controle"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "controle",
+          "tekst",
+          "ondertekendDoor",
+          "ondertekend"
+        ],
+        "properties": {
+          "controle": {
+            "type": "string"
+          },
+          "titel": {
+            "type": "string"
+          },
+          "tekst": {
+            "type": "string"
+          },
+          "fotos": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "ondertekendDoor": {
+            "type": "string"
+          },
+          "ondertekend": {
+            "type": "string"
+          },
+          "handtekening": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('rol') = 'systeem' OR actor('team') IN ('toezicht', 'handhaving', 'vergunningen', 'juridisch')",
+        "create": "false",
+        "write": "false"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.toezicht.controle.gepland": {
+      "title": "Controle plannen",
+      "module": "toezicht",
+      "rule": "actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND actor('team') IN ('toezicht', 'handhaving', 'vergunningen'))",
+      "input": {
+        "type": "object",
+        "required": [
+          "adres",
+          "aanleiding"
+        ],
+        "properties": {
+          "adres": {
+            "type": "string",
+            "title": "Adres"
+          },
+          "punt": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "title": "Plek (lon, lat)"
+          },
+          "omschrijving": {
+            "type": "string",
+            "title": "Wat controleren we?"
+          },
+          "aanleiding": {
+            "enum": [
+              "vergunning",
+              "melding",
+              "project",
+              "hercontrole",
+              "eigen-waarneming"
+            ],
+            "title": "Aanleiding"
+          },
+          "vergunning": {
+            "type": "string",
+            "title": "Vergunning (zaak)"
+          },
+          "handhavingszaak": {
+            "type": "string",
+            "title": "Handhavingszaak"
+          },
+          "hercontroleVan": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Overtredingen die opnieuw bekeken worden"
+          },
+          "themas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Thema's"
+          },
+          "checklist": {
+            "type": "array",
+            "title": "Te controleren onderwerpen",
+            "items": {
+              "type": "object",
+              "required": [
+                "onderwerp"
+              ],
+              "properties": {
+                "onderwerp": {
+                  "type": "string",
+                  "title": "Onderwerp"
+                },
+                "vraag": {
+                  "type": "string",
+                  "title": "Vraag"
+                },
+                "verplicht": {
+                  "type": "boolean",
+                  "title": "Verplicht"
+                }
+              }
+            }
+          },
+          "gepland": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "toezichthouder": {
+            "type": "string",
+            "title": "Toezichthouder"
+          },
+          "terPlaatse": {
+            "type": "boolean",
+            "title": "Ter plaatse gestart (mobiel)"
+          },
+          "vastgelegdOp": {
+            "type": "string",
+            "title": "Vastgelegd op (offline)"
+          },
+          "nummeraanduiding": {
+            "type": "string",
+            "title": "BAG-nummeraanduiding"
+          }
+        }
+      }
+    },
+    "nl.vng.toezicht.controle.uitgevoerd": {
+      "title": "Controle vastleggen",
+      "module": "toezicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'toezicht' AND status IN ('gepland', 'in-uitvoering')",
+      "input": {
+        "type": "object",
+        "required": [
+          "bevindingen"
+        ],
+        "properties": {
+          "bevindingen": {
+            "type": "array",
+            "title": "Bevindingen per onderwerp",
+            "items": {
+              "type": "object",
+              "required": [
+                "onderwerp",
+                "antwoord"
+              ],
+              "properties": {
+                "onderwerp": {
+                  "type": "string",
+                  "title": "Onderwerp"
+                },
+                "antwoord": {
+                  "enum": [
+                    "voldoet",
+                    "voldoet-niet",
+                    "nvt"
+                  ],
+                  "title": "Uitkomst"
+                },
+                "toelichting": {
+                  "type": "string",
+                  "title": "Toelichting"
+                }
+              }
+            }
+          },
+          "fotos": {
+            "type": "array",
+            "title": "Foto's",
+            "items": {
+              "type": "object",
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "title": "Foto"
+                },
+                "onderwerp": {
+                  "type": "string",
+                  "title": "Bij onderwerp"
+                },
+                "genomen": {
+                  "type": "string",
+                  "title": "Genomen op"
+                },
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "breedte": {
+                  "type": "integer"
+                },
+                "hoogte": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "overtredingen": {
+            "type": "array",
+            "title": "Overtredingen",
+            "items": {
+              "type": "object",
+              "required": [
+                "omschrijving",
+                "gevolgen",
+                "gedrag",
+                "overtreders"
+              ],
+              "properties": {
+                "omschrijving": {
+                  "type": "string",
+                  "title": "Wat is er mis?"
+                },
+                "thema": {
+                  "type": "string",
+                  "title": "Thema"
+                },
+                "regel": {
+                  "type": "string",
+                  "title": "Overtreden regel"
+                },
+                "gevolgen": {
+                  "enum": [
+                    "A",
+                    "B",
+                    "C",
+                    "D"
+                  ],
+                  "title": "Gevolgen (LHSO: A gering tot D ernstig)"
+                },
+                "gedrag": {
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                  ],
+                  "title": "Gedrag (LHSO: 1 welwillend tot 4 crimineel)"
+                },
+                "overtreders": {
+                  "type": "array",
+                  "minItems": 1,
+                  "title": "Overtreders",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "partij",
+                      "rol"
+                    ],
+                    "properties": {
+                      "partij": {
+                        "type": "string",
+                        "title": "Wie (id)"
+                      },
+                      "naam": {
+                        "type": "string",
+                        "title": "Naam"
+                      },
+                      "rol": {
+                        "enum": [
+                          "eigenaar",
+                          "huurder",
+                          "gebruiker",
+                          "exploitant",
+                          "aannemer"
+                        ],
+                        "title": "Rol"
+                      }
+                    }
+                  }
+                },
+                "aanwijzing": {
+                  "type": "object",
+                  "title": "Aanwijzing ter plekke",
+                  "properties": {
+                    "tekst": {
+                      "type": "string",
+                      "title": "Wat moet er gebeuren?"
+                    },
+                    "herstelVoor": {
+                      "type": "string",
+                      "format": "date",
+                      "title": "Hersteld voor"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "opgeheven": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Opgeheven overtredingen (hercontrole)"
+          },
+          "gesproken": {
+            "type": "string",
+            "title": "Gesproken met"
+          },
+          "naleefgedrag": {
+            "enum": [
+              "goed",
+              "matig",
+              "slecht"
+            ],
+            "title": "Naleefgedrag"
+          },
+          "vastgelegdOp": {
+            "type": "string",
+            "title": "Vastgelegd op (offline)"
+          }
+        }
+      }
+    },
+    "nl.vng.toezicht.controle.rapport-vastgesteld": {
+      "title": "Controlerapport ondertekenen",
+      "module": "toezicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'toezicht' AND status = 'uitgevoerd'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "aanvulling": {
+            "type": "string",
+            "title": "Aanvulling op het rapport"
+          },
+          "handtekening": {
+            "type": "string",
+            "title": "Handtekening"
+          }
+        }
+      }
+    },
+    "nl.vng.toezicht.controle.afgerond": {
+      "title": "Controle afronden",
+      "module": "toezicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'toezicht' AND status = 'rapport'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.toezicht.overtreding.opgeheven": {
+      "title": "Overtreding opgeheven",
+      "module": "toezicht",
+      "rule": "(actor('rol') = 'systeem' OR actor('team') = 'toezicht') AND status IN ('geconstateerd', 'aanwijzing', 'in-handhaving')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
+        }
+      }
+    },
+    "nl.vng.toezicht.overtreding.in-handhaving": {
+      "title": "Overtreding in handhaving",
+      "module": "toezicht",
+      "rule": "actor('rol') = 'systeem' AND status IN ('geconstateerd', 'aanwijzing')",
+      "input": {
+        "type": "object",
+        "required": [
+          "handhavingszaak"
+        ],
+        "properties": {
+          "handhavingszaak": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.toezicht.overtreding.gelegaliseerd": {
+      "title": "Overtreding gelegaliseerd",
+      "module": "toezicht",
+      "rule": "actor('rol') = 'systeem' AND status IN ('geconstateerd', 'aanwijzing', 'in-handhaving')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "vergunning": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "toezicht",
+  "version": "0.1.0",
+  "title": "Toezicht (controles, bevindingen, overtredingen)",
+  "description": "Een controle plannen bij een vergunning, een melding of als hercontrole, voorbereiden met wat er over het object bekend is, op locatie uitvoeren (ook offline vastgelegd en later gesynchroniseerd) met een checklist, foto's met plek en tijd en overtredingen met meerdere overtreders, een overtreding ter plekke afdoen met een aanwijzing, en een controlerapport dat de toezichthouder ondertekent. Overtredingen die niet ter plekke zijn afgedaan gaan naar de module handhaving.",
+  "profile": "nl.vng.toezicht",
+  "reageert": ["nl.vng.toezicht.controle."],
+  "actor": "urn:openevents:module:toezicht",
+  "claims": { "rol": "systeem" },
+  "vragen": {
+    "voorbereiding": {
+      "title": "Controle voorbereiden",
+      "description": "Geef een controle (of een adres); de module zoekt de vergunningen, eerdere controles, open overtredingen en handhavingszaken op dat adres, en de gegevens uit de BAG en het monumentenregister.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "controle": { "type": "string" },
+          "adres": { "type": "string" }
+        }
+      }
+    }
+  }
+}

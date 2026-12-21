@@ -4,7 +4,7 @@ Een module is een klein, open pakket met de logica van één domein: bezwaar, me
 
 ## Wat er nu werkt (december 2026)
 
-Vijftien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
+Zeventien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
 
 | Module | Profiel | Wat erin zit |
 |---|---|---|
@@ -15,7 +15,9 @@ Vijftien modules draaien, elk met scenariotests. Ze wijken op een paar punten af
 | `openbareruimte` | `nl.vng.openbareruimte` | melding: dubbel binnen 25 m koppelen, team uit gebied, termijn in werkdagen, beheerder per plek (ProRail, Rijkswaterstaat: meteen door), heropenen, cijfer, melders zonder account (e-mail) |
 | `verhuizing` | `nl.vng.verhuizing` | toestemming hoofdbewoner, adresonderzoek bij meer dan 6 bewoners, schrijft in basisregistraties |
 | `parkeren` | `nl.vng.parkeren` | vergunning met wachtlijst, maximum per adres, naar rato, verlengen, opzeggen met teruggave, vervalt bij verhuizing (reageert op de verhuizingmodule) |
-| `omgevingsvergunning` | `nl.vng.omgevingsvergunning` | regulier en uitgebreid, aanvulling met opschorting, adviezen, zienswijzen, besluit, buiten behandeling |
+| `omgevingsvergunning` | `nl.vng.omgevingsvergunning` | regulier en uitgebreid, aanvulling met opschorting, adviezen, zienswijzen, besluit, buiten behandeling; sinds 0.2.0 intake en aanvullingen uit het Omgevingsloket (alleen nieuwe bijlagen, signaal na afsluiten), legesverordening als data met versies en vraag `leges`, vast advies bij een rijksmonument, extern advies via de samenwerkingsruimte met melding bij ontvangst, vier ogen, publicatie met inzage die vanzelf sluit, controle door toezicht na verlening |
+| `toezicht` | `nl.vng.toezicht` | controle bij een vergunning, melding of als hercontrole; vraag `voorbereiding` (wat is er bekend over het object); checklist met verplichte onderwerpen; offline vastleggen (eigen subject, `vastgelegdOp`); foto's met tijd en plek; overtredingen met LHSO-indeling en meerdere overtreders; aanwijzing ter plekke met vanzelf een hercontrole; controlerapport dat de toezichthouder ondertekent |
+| `handhaving` | `nl.vng.handhaving` | handhavingszaak uit een controle: LHSO-interventievoorstel (vraag `interventie`), prioriteren, voornemen per overtreder met zienswijzen, last onder dwangsom met vier ogen en mandaat, begunstigingstermijn met signaal en verlenging, hercontrole via toezicht, verbeurde dwangsom per overtreder via betaling tot het maximum, legalisatie met een vergunning |
 | `wmo` | `nl.vng.wmo` | melding, onderzoek binnen 6 weken, verslag, aanvraag, beschikking binnen 2 weken, zorg in natura of pgb, aanbieder start en stopt, herindicatie |
 | `woo` | `nl.vng.woo` | verzoek, beoordeling per document, zienswijze van derden met opschorting, verdagen, besluit en openbare publicatie |
 | `kwijtschelding` | `nl.vng.kwijtschelding` | verzoek per aanslag, geautomatiseerde toets (Inlichtingenbureau), betalingscapaciteit en vermogen, aanvullen met hersteltermijn, invordering stil tijdens behandeling, restant via betaling; de dienst (blueprint en doelbindingen) staat in [diensten/kwijtschelding](../diensten/kwijtschelding/) |

@@ -1,0 +1,622 @@
+{
+  "id": "nl.vng.handhaving",
+  "version": "0.1.0",
+  "title": "Handhaving",
+  "personas": [
+    {
+      "id": "https://id.example.nl/hanna",
+      "label": "Hanna (handhavingsjurist)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "handhaving"
+      }
+    },
+    {
+      "id": "https://id.example.nl/henk",
+      "label": "Henk (teamleider handhaving)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "handhaving",
+        "mandaat": "handhaving"
+      }
+    }
+  ],
+  "types": {
+    "nl.vng.handhaving.zaak": {
+      "title": "Handhavingszaak",
+      "queryable": [
+        "adres",
+        "status",
+        "controle",
+        "partijen",
+        "prioriteit",
+        "begunstigingTot",
+        "team"
+      ],
+      "references": [
+        "controle"
+      ],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "controle": {
+            "type": "string"
+          },
+          "adres": {
+            "type": "string"
+          },
+          "punt": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "overtredingen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "overtreders": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "partijen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interventie": {
+            "type": "object"
+          },
+          "prioriteit": {
+            "enum": [
+              "hoog",
+              "normaal",
+              "laag",
+              "niet-oppakken"
+            ]
+          },
+          "prioriteitMotivering": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "beoordelen",
+              "voornemen",
+              "besluitvorming",
+              "ter-vaststelling",
+              "begunstigingstermijn",
+              "hercontrole",
+              "invordering",
+              "maximum-bereikt",
+              "afgerond"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "gestart": {
+            "type": "string"
+          },
+          "voornemen": {
+            "type": "object"
+          },
+          "zienswijzeTot": {
+            "type": "string"
+          },
+          "voorstel": {
+            "type": "object"
+          },
+          "voorgesteldDoor": {
+            "type": "string"
+          },
+          "besluiten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "begunstigingTot": {
+            "type": "string"
+          },
+          "verlengingen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "verbeurd": {
+            "type": "integer"
+          },
+          "verbeuringen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "maximum": {
+            "type": "integer"
+          },
+          "resultaat": {
+            "enum": [
+              "opgeheven",
+              "gelegaliseerd",
+              "niet-opgepakt",
+              "overgedragen",
+              "anders"
+            ]
+          },
+          "toelichting": {
+            "type": "string"
+          },
+          "vergunning": {
+            "type": "string"
+          },
+          "afgerond": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "controle",
+          "adres",
+          "status",
+          "team"
+        ]
+      },
+      "rules": {
+        "read": "partijen = actor() OR actor('rol') = 'systeem' OR actor('team') IN ('handhaving', 'toezicht', 'vergunningen', 'juridisch', 'bezwaar')",
+        "create": "false",
+        "write": "false",
+        "mine": "partijen = actor()"
+      }
+    },
+    "nl.vng.handhaving.besluit": {
+      "title": "Last onder dwangsom",
+      "queryable": [
+        "zaak",
+        "voor",
+        "datum",
+        "soort"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string"
+          },
+          "naam": {
+            "type": "string"
+          },
+          "rol": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "last-onder-dwangsom",
+              "last-onder-bestuursdwang"
+            ]
+          },
+          "last": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "begunstigingTot": {
+            "type": "string"
+          },
+          "bedrag": {
+            "type": "integer"
+          },
+          "eenheid": {
+            "enum": [
+              "per-week",
+              "per-overtreding",
+              "ineens"
+            ]
+          },
+          "maximum": {
+            "type": "integer"
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "voorgesteldDoor": {
+            "type": "string"
+          },
+          "vastgesteldDoor": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          },
+          "bezwaarTot": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "geldig",
+              "ingetrokken",
+              "uitgewerkt"
+            ]
+          }
+        },
+        "required": [
+          "zaak",
+          "voor",
+          "soort",
+          "datum"
+        ]
+      },
+      "rules": {
+        "read": "voor = actor() OR actor('rol') = 'systeem' OR actor('team') IN ('handhaving', 'toezicht', 'juridisch', 'bezwaar')",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()"
+      }
+    },
+    "nl.vng.handhaving.zienswijze": {
+      "title": "Zienswijze op het voornemen",
+      "queryable": [
+        "zaak",
+        "indiener"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "indiener": {
+            "type": "string"
+          },
+          "tekst": {
+            "type": "string"
+          },
+          "ingediend": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "zaak",
+          "indiener",
+          "tekst"
+        ]
+      },
+      "rules": {
+        "read": "indiener = actor() OR actor('rol') = 'systeem' OR actor('team') IN ('handhaving', 'juridisch')",
+        "create": "false",
+        "write": "false",
+        "mine": "indiener = actor()"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.handhaving.zaak.gestart": {
+      "title": "Handhavingszaak starten",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND actor('team') = 'handhaving')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "controle": {
+            "type": "string",
+            "title": "Controle"
+          },
+          "overtredingen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Overtredingen",
+            "minItems": 1
+          }
+        },
+        "required": [
+          "controle",
+          "overtredingen"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.geprioriteerd": {
+      "title": "Prioriteren",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND status = 'beoordelen'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "prioriteit": {
+            "enum": [
+              "hoog",
+              "normaal",
+              "laag",
+              "niet-oppakken"
+            ],
+            "title": "Prioriteit"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Waarom deze prioriteit? (uitvoeringsbeleid)"
+          }
+        },
+        "required": [
+          "prioriteit",
+          "motivering"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.interventie-bepaald": {
+      "title": "Interventie bepalen",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND status = 'beoordelen'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "strategie": {
+            "enum": [
+              "informeel",
+              "aanwijzing",
+              "last-onder-dwangsom",
+              "last-onder-dwangsom-en-bestraffen",
+              "bestuursdwang-spoed"
+            ],
+            "title": "Interventie"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering (verplicht als je afwijkt van de LHSO)"
+          }
+        },
+        "required": [
+          "strategie"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.voornemen-verzonden": {
+      "title": "Voornemen last onder dwangsom versturen",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND status = 'beoordelen'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "last": {
+            "type": "string",
+            "title": "Wat moet de overtreder doen?"
+          },
+          "begunstigingsdagen": {
+            "type": "integer",
+            "title": "Begunstigingstermijn (dagen)",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "bedrag": {
+            "type": "integer",
+            "title": "Dwangsom (eurocent)",
+            "minimum": 1
+          },
+          "eenheid": {
+            "enum": [
+              "per-week",
+              "per-overtreding",
+              "ineens"
+            ],
+            "title": "Per"
+          },
+          "maximum": {
+            "type": "integer",
+            "title": "Maximum (eurocent)",
+            "minimum": 1
+          },
+          "zienswijzedagen": {
+            "type": "integer",
+            "title": "Termijn zienswijze (dagen)",
+            "minimum": 7,
+            "maximum": 28
+          }
+        },
+        "required": [
+          "last",
+          "begunstigingsdagen",
+          "bedrag",
+          "eenheid",
+          "maximum"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zienswijze.ingediend": {
+      "title": "Zienswijze geven op het voornemen",
+      "module": "handhaving",
+      "rule": "actor('rol') IN ('inwoner', 'ondernemer')",
+      "input": {
+        "type": "object",
+        "properties": {
+          "zaak": {
+            "type": "string",
+            "title": "Handhavingszaak"
+          },
+          "tekst": {
+            "type": "string",
+            "title": "Uw zienswijze"
+          }
+        },
+        "required": [
+          "zaak",
+          "tekst"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.zienswijzetermijn-voorbij": {
+      "title": "Zienswijzetermijn voorbij",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'systeem' AND status = 'voornemen'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.handhaving.zaak.besluit-voorgesteld": {
+      "title": "Besluit voorstellen (ter vaststelling)",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND status = 'besluitvorming'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "title": "Motivering, met de reactie op zienswijzen"
+          },
+          "begunstigingsdagen": {
+            "type": "integer",
+            "title": "Begunstigingstermijn (dagen)",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "bedrag": {
+            "type": "integer",
+            "title": "Dwangsom (eurocent)",
+            "minimum": 1
+          },
+          "maximum": {
+            "type": "integer",
+            "title": "Maximum (eurocent)",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "motivering"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.besluit-vastgesteld": {
+      "title": "Besluit vaststellen (vier ogen)",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND actor('mandaat') = 'handhaving' AND status = 'ter-vaststelling' AND voorgesteldDoor <> actor()",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.handhaving.zaak.besluit-teruggestuurd": {
+      "title": "Besluit terugsturen",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND status = 'ter-vaststelling'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Wat moet er anders?"
+          }
+        },
+        "required": [
+          "reden"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.begunstiging-verlengd": {
+      "title": "Begunstigingstermijn verlengen",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'handhaving' AND status = 'begunstigingstermijn'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "dagen": {
+            "type": "integer",
+            "title": "Dagen erbij",
+            "minimum": 1,
+            "maximum": 180
+          },
+          "reden": {
+            "type": "string",
+            "title": "Reden"
+          }
+        },
+        "required": [
+          "dagen",
+          "reden"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.hercontrole-gevraagd": {
+      "title": "Hercontrole vragen",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'systeem' AND status IN ('begunstigingstermijn', 'invordering')",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.handhaving.zaak.dwangsom-verbeurd": {
+      "title": "Dwangsom verbeurd",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'systeem' AND status = 'hercontrole'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "controle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "controle"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.gelegaliseerd": {
+      "title": "Gelegaliseerd met een vergunning",
+      "module": "handhaving",
+      "rule": "actor('rol') = 'systeem' AND status <> 'afgerond'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "vergunning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vergunning"
+        ]
+      }
+    },
+    "nl.vng.handhaving.zaak.afgerond": {
+      "title": "Handhavingszaak afronden",
+      "module": "handhaving",
+      "rule": "(actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND actor('team') = 'handhaving')) AND status <> 'afgerond'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "resultaat": {
+            "enum": [
+              "opgeheven",
+              "gelegaliseerd",
+              "niet-opgepakt",
+              "overgedragen",
+              "anders"
+            ],
+            "title": "Resultaat"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting"
+          }
+        },
+        "required": [
+          "resultaat"
+        ]
+      }
+    }
+  }
+}

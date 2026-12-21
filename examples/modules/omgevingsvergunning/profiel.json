@@ -1,6 +1,6 @@
 {
   "id": "nl.vng.omgevingsvergunning",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Omgevingsvergunning",
   "types": {
     "nl.vng.omgevingsvergunning.aanvraag": {
@@ -10,7 +10,10 @@
         "status",
         "procedure",
         "beslistermijn",
-        "team"
+        "team",
+        "adres",
+        "verzoeknummer",
+        "kanaal"
       ],
       "schema": {
         "type": "object",
@@ -85,6 +88,69 @@
           },
           "team": {
             "type": "string"
+          },
+          "verzoeknummer": {
+            "type": "string"
+          },
+          "verzoektype": {
+            "type": "string"
+          },
+          "kanaal": {
+            "type": "string"
+          },
+          "nummeraanduiding": {
+            "type": "string"
+          },
+          "monument": {
+            "type": "string"
+          },
+          "vragenboom": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "aanvullingen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "signalen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "legesSpecificatie": {
+            "type": "object"
+          },
+          "gerelateerd": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "concept": {
+            "type": "object"
+          },
+          "voorgesteldDoor": {
+            "type": "string"
+          },
+          "terToetsingSinds": {
+            "type": "string"
+          },
+          "stukken": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -114,7 +180,8 @@
         "zaak",
         "adviseur",
         "status",
-        "advies"
+        "advies",
+        "extern"
       ],
       "references": [
         "zaak"
@@ -156,11 +223,35 @@
           },
           "voor": {
             "type": "string"
+          },
+          "extern": {
+            "type": "boolean"
+          },
+          "kanaal": {
+            "type": "string"
+          },
+          "samenwerking": {
+            "type": "string"
+          },
+          "actieverzoek": {
+            "type": "string"
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "documenten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
       "rules": {
-        "read": "actor('rol') IN ('medewerker', 'systeem')",
+        "read": "actor('rol') IN ('medewerker', 'systeem') OR (actor('rol') = 'dso' AND extern = true)",
         "create": "false",
         "write": "false"
       }
@@ -253,6 +344,21 @@
           },
           "rechtsmiddel": {
             "type": "string"
+          },
+          "voorgesteldDoor": {
+            "type": "string"
+          },
+          "getoetstDoor": {
+            "type": "string"
+          },
+          "leges": {
+            "type": "integer"
+          },
+          "legesSpecificatie": {
+            "type": [
+              "object",
+              "null"
+            ]
           }
         }
       },
@@ -261,6 +367,137 @@
         "create": "false",
         "write": "false",
         "mine": "voor = actor()"
+      }
+    },
+    "nl.vng.omgevingsvergunning.legesverordening": {
+      "title": "Legesverordening (versie)",
+      "queryable": [
+        "status",
+        "geldigVanaf"
+      ],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "titel": {
+            "type": "string"
+          },
+          "geldigVanaf": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": "integer"
+          },
+          "vierOgenVanaf": {
+            "type": "integer"
+          },
+          "regels": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "status": {
+            "enum": [
+              "vastgesteld",
+              "ingetrokken"
+            ]
+          },
+          "vastgesteldDoor": {
+            "type": "string"
+          },
+          "vastgesteld": {
+            "type": "string"
+          },
+          "ingetrokkenDoor": {
+            "type": "string"
+          },
+          "vorige": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "titel",
+          "geldigVanaf",
+          "regels",
+          "status"
+        ]
+      },
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "nl.vng.omgevingsvergunning.publicatie": {
+      "title": "Publicatie (kennisgeving)",
+      "queryable": [
+        "zaak",
+        "soort",
+        "status",
+        "adres"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "aanvraag",
+              "besluit"
+            ]
+          },
+          "adres": {
+            "type": "string"
+          },
+          "titel": {
+            "type": "string"
+          },
+          "tekst": {
+            "type": "string"
+          },
+          "kanaal": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "gepubliceerd": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "gepubliceerd",
+              "inzage-beeindigd"
+            ]
+          },
+          "terInzage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "terInzageTot": {
+            "type": "string"
+          },
+          "inzageBeeindigd": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "zaak",
+          "soort",
+          "status"
+        ]
+      },
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false"
       }
     }
   },
@@ -287,7 +524,9 @@
                 "kappen",
                 "uitrit",
                 "milieu",
-                "afwijken-omgevingsplan"
+                "afwijken-omgevingsplan",
+                "rijksmonument",
+                "splitsen"
               ]
             },
             "title": "Activiteiten"
@@ -315,6 +554,76 @@
               "type": "string"
             },
             "title": "Tekeningen en stukken"
+          },
+          "verzoeknummer": {
+            "type": "string",
+            "title": "Verzoeknummer (Omgevingsloket)"
+          },
+          "verzoektype": {
+            "enum": [
+              "aanvraag",
+              "melding",
+              "vooroverleg",
+              "informatieplicht"
+            ],
+            "title": "Soort verzoek"
+          },
+          "nummeraanduiding": {
+            "type": "string",
+            "title": "BAG-nummeraanduiding"
+          },
+          "vragenboom": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vraag": {
+                  "type": "string",
+                  "title": "Vraag"
+                },
+                "antwoord": {
+                  "type": "string",
+                  "title": "Antwoord"
+                }
+              },
+              "required": [
+                "vraag",
+                "antwoord"
+              ]
+            },
+            "title": "Vragen en antwoorden uit het Omgevingsloket"
+          },
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "title": "Document"
+                },
+                "naam": {
+                  "type": "string",
+                  "title": "Naam"
+                },
+                "documenttype": {
+                  "type": "string",
+                  "title": "Soort"
+                },
+                "hash": {
+                  "type": "string"
+                },
+                "openbaar": {
+                  "type": "boolean",
+                  "title": "Openbaar"
+                }
+              },
+              "required": [
+                "id",
+                "naam"
+              ]
+            },
+            "title": "Bijlagen"
           }
         }
       }
@@ -382,7 +691,11 @@
               "welstand",
               "brandweer",
               "omgevingsdienst",
-              "erfgoed"
+              "erfgoed",
+              "veiligheidsregio",
+              "waterschap",
+              "rce",
+              "provincie"
             ],
             "title": "Adviseur"
           },
@@ -552,6 +865,247 @@
           "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen' AND status IN ('in-behandeling', 'aanvulling-gevraagd')"
         }
       ]
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.dso-aangevuld": {
+      "title": "Aanvulling uit het Omgevingsloket",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'dso'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "verzoeknummer": {
+            "type": "string"
+          },
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "naam": {
+                  "type": "string"
+                },
+                "documenttype": {
+                  "type": "string"
+                },
+                "hash": {
+                  "type": "string"
+                },
+                "openbaar": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "naam"
+              ]
+            }
+          },
+          "omschrijving": {
+            "type": "string"
+          },
+          "bouwkosten": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "activiteiten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toelichting": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verzoeknummer",
+          "bijlagen"
+        ]
+      }
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.gerelateerd": {
+      "title": "Zaak relateren",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "zaak": {
+            "type": "string",
+            "title": "Zaak"
+          },
+          "relatie": {
+            "enum": [
+              "vervolg",
+              "onderdeel",
+              "hangt-samen",
+              "legaliseert"
+            ],
+            "title": "Relatie"
+          }
+        },
+        "required": [
+          "zaak",
+          "relatie"
+        ]
+      }
+    },
+    "nl.vng.omgevingsvergunning.aanvraag.ter-toetsing": {
+      "title": "Concept besluit ter toetsing (vier ogen)",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen' AND status IN ('in-behandeling', 'besluitvorming')",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst",
+          "motivering"
+        ],
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "verleend",
+              "geweigerd"
+            ],
+            "title": "Uitkomst"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          },
+          "voorschriften": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Voorschriften"
+          }
+        }
+      }
+    },
+    "nl.vng.omgevingsvergunning.advies.extern-ontvangen": {
+      "title": "Advies uit de samenwerkingsruimte",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'dso' AND status = 'gevraagd'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "advies": {
+            "enum": [
+              "positief",
+              "negatief",
+              "positief-met-voorwaarden"
+            ]
+          },
+          "toelichting": {
+            "type": "string"
+          },
+          "documenten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "advies"
+        ]
+      }
+    },
+    "nl.vng.omgevingsvergunning.legesverordening.vastgesteld": {
+      "title": "Legesverordening vaststellen (nieuwe versie)",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'beheerder' OR actor('team') = 'functioneel-beheer'",
+      "input": {
+        "type": "object",
+        "properties": {
+          "titel": {
+            "type": "string",
+            "title": "Titel"
+          },
+          "geldigVanaf": {
+            "type": "string",
+            "title": "Geldig vanaf",
+            "format": "date"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum per aanvraag (eurocent)",
+            "minimum": 0
+          },
+          "vierOgenVanaf": {
+            "type": "integer",
+            "title": "Vier ogen vanaf leges (eurocent)",
+            "minimum": 0
+          },
+          "regels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "activiteit": {
+                  "type": "string",
+                  "title": "Activiteit"
+                },
+                "omschrijving": {
+                  "type": "string",
+                  "title": "Omschrijving"
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "title": "Vast bedrag (eurocent)",
+                  "minimum": 0
+                },
+                "percentage": {
+                  "type": "number",
+                  "minimum": 0,
+                  "title": "Percentage van de bouwkosten"
+                },
+                "minimum": {
+                  "type": "integer",
+                  "title": "Minimum (eurocent)",
+                  "minimum": 0
+                },
+                "maximum": {
+                  "type": "integer",
+                  "title": "Maximum (eurocent)",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "activiteit"
+              ]
+            },
+            "title": "Tarieven",
+            "minItems": 1
+          }
+        },
+        "required": [
+          "titel",
+          "geldigVanaf",
+          "regels"
+        ]
+      }
+    },
+    "nl.vng.omgevingsvergunning.legesverordening.ingetrokken": {
+      "title": "Versie intrekken",
+      "module": "omgevingsvergunning",
+      "rule": "(actor('rol') = 'beheerder' OR actor('team') = 'functioneel-beheer') AND status = 'vastgesteld'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "nl.vng.omgevingsvergunning.publicatie.inzage-beeindigd": {
+      "title": "Inzage beëindigd",
+      "module": "omgevingsvergunning",
+      "rule": "actor('rol') = 'systeem' AND status = 'gepubliceerd'",
+      "input": {
+        "type": "object",
+        "properties": {}
+      }
     }
   },
   "personas": [
@@ -569,6 +1123,14 @@
       "claims": {
         "rol": "medewerker",
         "team": "welstand"
+      }
+    },
+    {
+      "id": "https://id.example.nl/fleur",
+      "label": "Fleur (functioneel beheer)",
+      "claims": {
+        "rol": "medewerker",
+        "team": "functioneel-beheer"
       }
     }
   ]

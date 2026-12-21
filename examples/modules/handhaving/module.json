@@ -1,0 +1,24 @@
+{
+  "id": "handhaving",
+  "version": "0.1.0",
+  "title": "Handhaving (LHSO, last onder dwangsom)",
+  "description": "Een handhavingszaak uit een controle: interventievoorstel volgens de Landelijke Handhavingsstrategie Omgevingsrecht (gevolgen en gedrag), prioriteren met motivering, voornemen aan elke overtreder met zienswijzetermijn, besluit last onder dwangsom met vier ogen, begunstigingstermijn met signalering en verlenging, hercontrole via toezicht, verbeurde dwangsommen innen via betaling tot het maximum, en afronden als de overtreding is opgeheven of gelegaliseerd met een vergunning.",
+  "profile": "nl.vng.handhaving",
+  "reageert": ["nl.vng.handhaving.", "nl.vng.toezicht.controle.afgerond", "nl.vng.omgevingsvergunning.aanvraag.besloten"],
+  "actor": "urn:openevents:module:handhaving",
+  "claims": { "rol": "systeem" },
+  "vragen": {
+    "interventie": {
+      "title": "Interventie volgens de LHSO",
+      "description": "Geef gevolgen (A tot D) en gedrag (1 tot 4); de module geeft de interventie uit de matrix van de Landelijke Handhavingsstrategie Omgevingsrecht, met de sporen (bestuursrecht, strafrecht) en een toelichting.",
+      "input": {
+        "type": "object",
+        "required": ["gevolgen", "gedrag"],
+        "properties": {
+          "gevolgen": { "enum": ["A", "B", "C", "D"] },
+          "gedrag": { "enum": ["1", "2", "3", "4"] }
+        }
+      }
+    }
+  }
+}

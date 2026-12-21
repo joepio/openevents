@@ -115,6 +115,19 @@
           },
           "huisnummertoevoeging": {
             "type": "string"
+          },
+          "monument": {
+            "enum": [
+              "rijksmonument",
+              "gemeentelijk-monument"
+            ],
+            "description": "Uit het monumentenregister (RCE), hier als stand-in"
+          },
+          "bouwjaar": {
+            "type": "integer"
+          },
+          "beschermdGezicht": {
+            "type": "string"
           }
         }
       },
