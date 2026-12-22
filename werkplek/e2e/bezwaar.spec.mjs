@@ -220,9 +220,8 @@ test('deels gegrond: van bezwaar zonder gronden tot de beslisbrief',async({wie,o
     const plek=t=>{ expect(volgorde).toContain(t); return volgorde.indexOf(t); };
     const verwacht=['Bezwaar ingediend','Ontvangstbevestiging van uw bezwaar','Gronden aangevuld','Hoorzitting gepland','BRP geraadpleegd','Brief verzonden','Hoorzitting gehouden','Beslissing op bezwaar genomen','Notitie'].map(plek);
     expect(verwacht).toEqual([...verwacht].sort((a,b)=>a-b));
-    // The content is in the timeline itself, and what was opened stays open.
+    // The content is in the timeline itself, open from the start, and it stays open.
     const bericht=momenten.filter({hasText:'Ontvangstbevestiging van uw bezwaar'});
-    await bericht.getByText('Bericht lezen').click();
     await expect(bericht).toContainText('Uw bezwaar bevat nog geen gronden');
     await bram.page.getByLabel('Interne notitie toevoegen').fill('Tweede notitie.');
     await bram.knop('Plaatsen').click();

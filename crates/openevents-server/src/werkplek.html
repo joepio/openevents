@@ -739,11 +739,12 @@ function kern(delen) {
 }
 
 // Onder een moment staan knoppen, met een paneel eronder. De knoppen blijven staan waar ze
-// staan, en er is per moment een paneel open. Wat open is, blijft open als de pagina zichzelf
-// ververst. De events komen er pas in bij het openen: met een foto erin zijn ze al gauw een megabyte.
+// staan, en er is per moment een paneel open. Het bericht of de gegevens staan standaard open;
+// wat iemand dichtklapt of opent, blijft zo als de pagina zichzelf ververst. De events komen er pas in bij het openen: met een foto erin zijn ze al gauw een megabyte.
 const uitgeklapt = new Map();
+const openVan = (sleutel) => uitgeklapt.has(sleutel) ? uitgeklapt.get(sleutel) : S.panelen.get(sleutel)?.meer ? "meer" : "";
 function klappen(sleutel) {
-  const p = S.panelen.get(sleutel), open = uitgeklapt.get(sleutel);
+  const p = S.panelen.get(sleutel), open = openVan(sleutel);
   const knop = (welk, tekst, stil) => `<button type="button" class="klap ${stil}" data-klap="${welk}" aria-expanded="${open === welk}">${tekst}</button>`;
   if (!p.meer && !p.events) return "";
   return `<div class="klappen">${p.meer ? knop("meer", p.knop, "") : ""}${p.events ? knop("data", "Data", "stil") : ""}</div>${
@@ -755,7 +756,7 @@ document.addEventListener("click", async (e) => {
   if (!vak) return;
   const k = vak.dataset.moment, welk = knop.dataset.klap;
   if (welk) {
-    if (uitgeklapt.get(k) === welk) uitgeklapt.delete(k); else uitgeklapt.set(k, welk);
+    uitgeklapt.set(k, openVan(k) === welk ? "" : welk);
     vak.innerHTML = klappen(k);
     return vak.querySelector(`[data-klap="${welk}"]`).focus();
   }

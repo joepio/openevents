@@ -186,11 +186,14 @@ test('gegevens aanpassen kan op de zaak zelf, voor wie dat mag',async({wie,api})
     await expect(form.getByLabel('E-mailadres').first()).toHaveValue('geen adres');
     await merve.knop('Annuleren',form).click();
   });
-  await test.step('De knoppen in de tijdlijn blijven op hun plek; er is een paneel open',async()=>{
+  await test.step('Het bericht staat open; de knoppen blijven op hun plek; er is een paneel open',async()=>{
     const bericht=p.locator('#tijdlijn li').filter({hasText:'We hebben uw hulpvraag ontvangen'});
-    const lezen=merve.knop('Bericht lezen',bericht), data=merve.knop('Data',bericht), plek=await data.boundingBox();
-    await lezen.click();
+    const lezen=merve.knop('Bericht lezen',bericht), data=merve.knop('Data',bericht);
+    await expect(lezen).toHaveAttribute('aria-expanded','true');
     await expect(bericht.locator('.paneel')).toHaveCount(1);
+    const plek=await data.boundingBox();
+    await lezen.click();
+    await expect(bericht.locator('.paneel')).toHaveCount(0);
     const nu=await data.boundingBox();
     expect([nu.x,nu.y]).toEqual([plek.x,plek.y]);
     await data.click();
