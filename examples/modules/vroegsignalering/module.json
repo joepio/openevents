@@ -1,0 +1,55 @@
+{
+  "id": "vroegsignalering",
+  "version": "0.1.0",
+  "title": "Vroegsignalering van schulden",
+  "description": "Vroegsignalering (Wgs art. 3 lid 1 onder b): signalen per inwoner bundelen tot een melding, bekende klanten van schuldhulp eruit filteren, de contactvorm kiezen met een afwegingskader, contactpogingen vastleggen, automatisch sluiten na 28 dagen, en bij een geaccepteerd aanbod het traject bij schuldhulp starten. Het afwegingskader volgt de aanbesteding van Almere (2026); de invulling is een voorbeeld.",
+  "profile": "nl.vng.vroegsignalering",
+  "reageert": [
+    "nl.vng.vroegsignalering."
+  ],
+  "actor": "urn:openevents:module:vroegsignalering",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "route": {
+      "title": "Hoe leggen we contact?",
+      "description": "Het afwegingskader: de contactvorm bij een stapel signalen. Slaat niets op.",
+      "input": {
+        "type": "object",
+        "required": [
+          "signalen",
+          "totaal",
+          "maanden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "signalen": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Aantal signalen"
+          },
+          "totaal": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Totaal (centen)"
+          },
+          "maanden": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Maanden"
+          },
+          "bedreigend": {
+            "type": "boolean"
+          },
+          "recidive": {
+            "type": "boolean"
+          },
+          "jongere": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "naam": "Signalen bundelen, contactvorm uit het afwegingskader (Almere), aanbod geaccepteerd en door naar schuldhulp; bekende klant niet dubbel; 28 dagen geen contact",
+  "personen": {
+    "corporatie": { "rol": "signaalpartner", "naam": "Woningstichting Demodam" }, "energie": { "rol": "signaalpartner", "naam": "Energie BV" },
+    "mo": { "rol": "inwoner" }, "lisa": { "rol": "inwoner" }, "kim": { "rol": "inwoner" }, "bo": { "rol": "inwoner" },
+    "vera": { "rol": "medewerker", "team": "vroegsignalering" }, "noor": { "rol": "medewerker", "team": "schuldhulp" }
+  },
+  "stappen": [
+    { "nu": "2027-02-01T09:00:00Z", "gegeven": [ { "id": "urn:brp:kim", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/kim", "naam": "Kim", "geboortedatum": "2004-05-01" } ] },
+    { "door": "energie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:0", "data": { "inwoner": "https://id.example.nl/mo", "soort": "energie", "bedrag": 18000, "maanden": 2, "inspanningen": { "herinnering": true, "contact": false, "gewezenOpHulp": true, "geinformeerd": true } }, "verwacht": "geweigerd", "reden": "persoonlijk contact" },
+    { "door": "energie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:1", "data": { "inwoner": "https://id.example.nl/mo", "soort": "energie", "bedrag": 18000, "maanden": 2, "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "stand": "urn:vs:1/melding", "door": "vera", "bevat": { "route": "kaart", "status": "nieuw" } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "mo", "aantal": 1 },
+    { "nu": "2027-02-03T09:00:00Z", "door": "corporatie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:2", "data": { "inwoner": "https://id.example.nl/mo", "soort": "huur", "bedrag": 160000, "maanden": 3, "dreiging": "ontruiming", "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "stand": "urn:vs:1/melding", "door": "vera", "bevat": { "route": "huisbezoek", "signalen": 2, "totaal": 178000, "bedreigend": true, "contactVoor": "2027-02-08T23:59:59.000Z" } },
+    { "stand": "urn:vs:2", "door": "corporatie", "bevat": { "terugkoppeling": "in-behandeling" } },
+    { "stand": "urn:vs:1", "door": "corporatie", "verwacht": "onzichtbaar" },
+    { "stand": "urn:vs:1/melding", "door": "corporatie", "verwacht": "onzichtbaar" },
+    { "door": "vera", "doe": "nl.vng.vroegsignalering.melding.contact-geprobeerd", "subject": "urn:vs:1/melding", "data": { "wijze": "huisbezoek", "resultaat": "geen-gehoor" } },
+    { "door": "vera", "doe": "nl.vng.vroegsignalering.melding.contact-geprobeerd", "subject": "urn:vs:1/melding", "data": { "wijze": "huisbezoek", "resultaat": "gesproken" }, "verwacht": "geweigerd", "reden": "wat de inwoner wil" },
+    { "door": "vera", "doe": "nl.vng.vroegsignalering.melding.contact-geprobeerd", "subject": "urn:vs:1/melding", "data": { "wijze": "huisbezoek", "resultaat": "gesproken", "uitkomst": "denkt-na" } },
+    { "handelingen": "urn:vs:1/melding", "door": "mo", "wel": [ "hulp-geaccepteerd", "hulp-afgewezen" ], "niet": [ "contact-geprobeerd" ] },
+    { "door": "mo", "doe": "nl.vng.vroegsignalering.melding.hulp-geaccepteerd", "subject": "urn:vs:1/melding" },
+    { "stand": "urn:vs:2", "door": "corporatie", "bevat": { "terugkoppeling": "bekend-bij-schuldhulp" } },
+    { "stand": "urn:vs:1/melding/schuldhulp", "door": "noor", "bevat": { "status": "aangemeld", "bedreigend": "ontruiming", "inwoner": "https://id.example.nl/mo", "aanmelding": { "wijze": "vroegsignalering" } } },
+    { "stand": "urn:vs:1/melding/schuldhulp", "door": "vera", "verwacht": "onzichtbaar" },
+    { "door": "energie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:3", "data": { "inwoner": "https://id.example.nl/mo", "soort": "energie", "bedrag": 27000, "maanden": 3, "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "stand": "urn:vs:3", "door": "energie", "bevat": { "terugkoppeling": "bekend-bij-schuldhulp" }, "zonder": [ "melding" ] },
+    { "query": { "type": "nl.vng.vroegsignalering.melding", "filter": "inwoner = 'https://id.example.nl/mo'" }, "door": "vera", "aantal": 1 },
+
+    { "door": "corporatie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:4", "data": { "inwoner": "https://id.example.nl/lisa", "soort": "huur", "bedrag": 40000, "maanden": 1, "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "stand": "urn:vs:4/melding", "door": "vera", "bevat": { "route": "telefoon" } },
+    { "door": "energie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:5", "data": { "inwoner": "https://id.example.nl/kim", "soort": "energie", "bedrag": 35000, "maanden": 1, "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "stand": "urn:vs:5/melding", "door": "vera", "bevat": { "route": "sms", "jongere": true } },
+    { "door": "kim", "doe": "nl.vng.vroegsignalering.melding.hulp-afgewezen", "subject": "urn:vs:5/melding" },
+    { "stand": "urn:vs:5", "door": "energie", "bevat": { "terugkoppeling": "afgesloten" } },
+    { "wekkers": "2027-02-18T00:00:00Z" },
+    { "query": { "type": "openevents.bericht", "filter": "zaak = 'urn:vs:4/melding'" }, "door": "vera", "bevat": [ { "onderwerp": "Nog geen contact gezocht" } ] },
+    { "wekkers": "2027-03-04T00:00:00Z" },
+    { "stand": "urn:vs:4/melding", "door": "lisa", "bevat": { "status": "afgesloten", "resultaat": "geen-contact", "bereikt": false } },
+    { "door": "corporatie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:6", "data": { "inwoner": "https://id.example.nl/lisa", "soort": "huur", "bedrag": 24000, "maanden": 1, "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "stand": "urn:vs:6/melding", "door": "vera", "bevat": { "route": "e-mail", "recidive": true } },
+    { "door": "corporatie", "doe": "nl.vng.vroegsignalering.signaal.ontvangen", "subject": "urn:vs:7", "data": { "inwoner": "https://id.example.nl/bo", "soort": "huur", "bedrag": 24000, "maanden": 1, "inspanningen": { "herinnering": true, "contact": true, "gewezenOpHulp": true, "geinformeerd": true } } },
+    { "door": "vera", "doe": "nl.vng.vroegsignalering.melding.onterecht", "subject": "urn:vs:7/melding", "data": { "reden": "niet-in-gemeente" } },
+    { "stand": "urn:vs:7", "door": "corporatie", "bevat": { "terugkoppeling": "niet-in-gemeente" } },
+    { "vraag": "vroegsignalering/route", "door": "vera", "data": { "signalen": 1, "totaal": 26000, "maanden": 3 }, "bevat": { "route": "huisbezoek" } }
+  ]
+}

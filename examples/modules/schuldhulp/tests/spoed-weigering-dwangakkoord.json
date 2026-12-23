@@ -1,0 +1,56 @@
+{
+  "naam": "Dreigende ontruiming: gesprek binnen drie werkdagen; schuldbemiddeling met een weigeraar, dwangakkoord, sparen met hercontroles; stoppen kan pas na een waarschuwing",
+  "personen": {
+    "mo": { "rol": "inwoner" }, "tess": { "rol": "inwoner" }, "sam": { "rol": "inwoner" },
+    "noor": { "rol": "medewerker", "team": "schuldhulp" }, "kcc": { "rol": "kcc" }
+  },
+  "stappen": [
+    { "nu": "2027-03-25T09:00:00Z" },
+    { "door": "mo", "doe": "nl.vng.schuldhulp.traject.aangemeld", "subject": "urn:sh:2", "data": { "bedreigend": "ontruiming" } },
+    { "stand": "urn:sh:2", "door": "kcc", "bevat": { "status": "aangemeld", "eersteGesprekVoor": "2027-04-01T23:59:59.000Z" }, "zonder": [ "bedreigend", "inwoner" ] },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:sh:2'" }, "door": "noor", "bevat": [ { "prioriteit": "hoog" } ] },
+    { "wekkers": "2027-04-02T06:00:00Z" },
+    { "query": { "type": "openevents.bericht", "filter": "zaak = 'urn:sh:2'" }, "door": "noor", "bevat": [ { "onderwerp": "Eerste gesprek is te laat" } ] },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.eerste-gesprek-gevoerd", "subject": "urn:sh:2", "data": { "hulpvraag": "In mijn huis blijven", "burgerlijkeStaat": "alleenstaand", "wijze": "huisbezoek", "wilHulp": true } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.opgevoerd", "subject": "urn:sh:2/schuld/a", "data": { "traject": "urn:sh:2", "schuldeiser": "Woningstichting", "contact": "mailto:a@example.nl", "bedrag": 300000 } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.opgevoerd", "subject": "urn:sh:2/schuld/b", "data": { "traject": "urn:sh:2", "schuldeiser": "Webwinkel", "contact": "mailto:b@example.nl", "bedrag": 100000 } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.budget-vastgesteld", "subject": "urn:sh:2", "data": { "inkomsten": [ { "omschrijving": "Loon", "bedrag": 180000 } ], "uitgaven": [ { "omschrijving": "Alles", "bedrag": 170000 } ], "vtlb": 170000, "vtlbVersie": "januari 2027" } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.besloten", "subject": "urn:sh:2", "data": { "besluit": "toelating", "motivering": "Problematische schulden." } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.regeling-gestart", "subject": "urn:sh:2", "data": { "product": "schuldbemiddeling" } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.saldo-opgegeven", "subject": "urn:sh:2/schuld/a", "data": { "saldo": 300000 } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.saldo-opgegeven", "subject": "urn:sh:2/schuld/b", "data": { "saldo": 100000 } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.voorstel-gedaan", "subject": "urn:sh:2" },
+    { "stand": "urn:sh:2", "door": "mo", "bevat": { "beschikbaar": 180000, "percentage": 45 } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.voorstel-beantwoord", "subject": "urn:sh:2/schuld/a", "data": { "akkoord": true } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.voorstel-beantwoord", "subject": "urn:sh:2/schuld/b", "data": { "akkoord": false }, "verwacht": "geweigerd", "reden": "reden" },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.schuld.voorstel-beantwoord", "subject": "urn:sh:2/schuld/b", "data": { "akkoord": false, "reden": "Percentage te laag" } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:sh:2' AND status = 'open'" }, "door": "noor", "bevat": [ { "titel": "~dwangakkoord" } ] },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.dwangakkoord-gevraagd", "subject": "urn:sh:2", "data": { "zitting": "2027-05-20" } },
+    { "nu": "2027-05-20T14:00:00Z", "door": "noor", "doe": "nl.vng.schuldhulp.traject.dwangakkoord-uitgesproken", "subject": "urn:sh:2", "data": { "toegewezen": true } },
+    { "stand": "urn:sh:2/schuld/b", "door": "mo", "bevat": { "status": "akkoord-dwang", "reden": "Percentage te laag" } },
+    { "stand": "urn:sh:2", "door": "mo", "bevat": { "status": "aflossen", "aflossenTot": "2028-11-20T23:59:59.000Z" } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.uitgedeeld", "subject": "urn:sh:2", "verwacht": "geweigerd", "reden": "gespaard tot" },
+    { "wekkers": "2027-11-21T00:00:00Z" },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:sh:2' AND status = 'open'" }, "door": "noor", "aantal": 1, "bevat": [ { "titel": "~hercontrole" } ] },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.beeindigd", "subject": "urn:sh:2", "data": { "reden": "afspraken-niet-nagekomen", "motivering": "Geen gegevens" }, "verwacht": "geweigerd", "reden": "Waarschuw eerst" },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.gewaarschuwd", "subject": "urn:sh:2", "data": { "wat": "Stuur uw loonstroken." } },
+    { "wekkers": "2027-12-06T00:00:00Z" },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.beeindigd", "subject": "urn:sh:2", "data": { "reden": "afspraken-niet-nagekomen", "motivering": "We kregen de loonstroken niet." } },
+    { "stand": "urn:sh:2/beschikking/beeindiging", "door": "mo", "bevat": { "grondslag": "Wgs art. 4a lid 6" } },
+    { "query": { "type": "openevents.taak", "filter": "zaak = 'urn:sh:2' AND status = 'open'" }, "door": "noor", "aantal": 0 },
+
+    { "door": "tess", "doe": "nl.vng.schuldhulp.traject.aangemeld", "subject": "urn:sh:3" },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.eerste-gesprek-gevoerd", "subject": "urn:sh:3", "data": { "hulpvraag": "Een vraag over toeslagen", "burgerlijkeStaat": "alleenstaand", "wijze": "telefoon", "wilHulp": false } },
+    { "stand": "urn:sh:3", "door": "tess", "bevat": { "status": "geen-hulp" } },
+    { "stand": "urn:sh:3/beschikking/weigering", "door": "tess", "verwacht": "onzichtbaar" },
+    { "door": "tess", "doe": "nl.vng.schuldhulp.traject.aangemeld", "subject": "urn:sh:4" },
+
+    { "door": "sam", "doe": "nl.vng.schuldhulp.traject.aangemeld", "subject": "urn:sh:5" },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.eerste-gesprek-gevoerd", "subject": "urn:sh:5", "data": { "hulpvraag": "Schuld van de zaak", "burgerlijkeStaat": "alleenstaand", "wijze": "kantoor", "wilHulp": true } },
+    { "door": "noor", "doe": "nl.vng.schuldhulp.traject.besloten", "subject": "urn:sh:5", "data": { "besluit": "weigering", "motivering": "U kunt de betaling zelf regelen." } },
+    { "query": { "type": "openevents.bericht", "mine": true }, "door": "sam", "bevat": [ { "onderwerp": "Besluit over schuldhulp", "tekst": "~bezwaar" } ] },
+
+    { "vraag": "schuldhulp/verdeling", "door": "noor", "data": { "beschikbaar": 100000, "schulden": [ { "schuldeiser": "A", "bedrag": 40000, "preferent": true }, { "schuldeiser": "B", "bedrag": 80000 } ] },
+      "bevat": { "percentagePreferent": 100, "percentage": 75, "schulden": [ { "schuldeiser": "A", "krijgt": 40000 }, { "schuldeiser": "B", "krijgt": 60000 } ] } }
+  ]
+}

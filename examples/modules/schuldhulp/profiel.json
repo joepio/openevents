@@ -1,0 +1,1139 @@
+{
+  "id": "nl.vng.schuldhulp",
+  "version": "0.1.0",
+  "title": "Schuldhulpverlening",
+  "description": "Traject, schulden, budgetplannen, gesprekken en beschikkingen. Een schuldeiser ziet alleen de eigen vordering en het voorstel daarop, niet het budget of de andere schulden. Het KCC ziet alleen de voortgang.",
+  "types": {
+    "nl.vng.schuldhulp.traject": {
+      "title": "Schuldhulptraject",
+      "queryable": [
+        "inwoner",
+        "partner",
+        "status",
+        "behandelaar",
+        "team",
+        "beslisTot"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "status",
+          "aangemeld",
+          "team"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "burgerlijkeStaat": {
+            "enum": [
+              "alleenstaand",
+              "gehuwd",
+              "partnerschap",
+              "samenwonend"
+            ]
+          },
+          "gemeenschapVanGoederen": {
+            "type": "boolean"
+          },
+          "aanmelding": {
+            "type": "object",
+            "description": "wijze en eventueel de ketenpartner die aanmeldde",
+            "properties": {
+              "wijze": {
+                "type": "string"
+              },
+              "door": {
+                "type": "string"
+              },
+              "organisatie": {
+                "type": "string"
+              }
+            }
+          },
+          "bedreigend": {
+            "enum": [
+              "geen",
+              "ontruiming",
+              "afsluiting",
+              "royement"
+            ]
+          },
+          "aangemeld": {
+            "type": "string"
+          },
+          "eersteGesprekVoor": {
+            "type": "string"
+          },
+          "hulpvraag": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "hulpvraagVastgesteld": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "aangemeld",
+              "intake",
+              "stabilisatie",
+              "saldo-opgave",
+              "voorstel",
+              "akkoord",
+              "dwangakkoord",
+              "aflossen",
+              "nazorg",
+              "afgerond",
+              "beeindigd",
+              "geweigerd",
+              "geen-hulp"
+            ]
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "budgetplan": {
+            "type": "string"
+          },
+          "afloscapaciteit": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "product": {
+            "enum": [
+              "saneringskrediet",
+              "schuldbemiddeling",
+              "zonder-afloscapaciteit"
+            ]
+          },
+          "looptijd": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "beschikbaar": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "percentage": {
+            "type": "number"
+          },
+          "percentagePreferent": {
+            "type": "number"
+          },
+          "ronde": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "regelingVoor": {
+            "type": "string"
+          },
+          "zitting": {
+            "type": "string"
+          },
+          "aflossenTot": {
+            "type": "string"
+          },
+          "waarschuwing": {
+            "type": "object"
+          },
+          "afgesloten": {
+            "type": "string"
+          },
+          "resultaat": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'schuldhulp' OR actor('rol') = 'systeem' OR actor('rol') = 'kcc'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "status",
+              "aangemeld",
+              "eersteGesprekVoor",
+              "beslisTot",
+              "behandelaar"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.schuldhulp.schuld": {
+      "title": "Schuld in een traject",
+      "queryable": [
+        "traject",
+        "inwoner",
+        "partner",
+        "contact",
+        "status"
+      ],
+      "references": [
+        "traject"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "traject",
+          "inwoner",
+          "schuldeiser",
+          "bedrag",
+          "status"
+        ],
+        "properties": {
+          "traject": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "schuldeiser": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string",
+            "description": "actor-id of mailto: van de schuldeiser of gemachtigde"
+          },
+          "gemachtigde": {
+            "type": "string"
+          },
+          "ontstaanBij": {
+            "enum": [
+              "inwoner",
+              "partner",
+              "samen"
+            ]
+          },
+          "ontstaan": {
+            "type": "string"
+          },
+          "preferent": {
+            "type": "boolean"
+          },
+          "convenant": {
+            "type": "boolean",
+            "description": "NVVK-convenantpartner"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "saldo": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "status": {
+            "enum": [
+              "opgevoerd",
+              "opgave-gevraagd",
+              "opgave-ontvangen",
+              "voorstel",
+              "akkoord",
+              "niet-akkoord",
+              "akkoord-dwang",
+              "voldaan"
+            ]
+          },
+          "geschat": {
+            "type": "boolean"
+          },
+          "voorstel": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "reden": {
+            "type": "string"
+          },
+          "uitgekeerd": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "kwijtgescholden": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'schuldhulp' OR actor('rol') = 'systeem' OR contact = actor()",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()",
+        "fields": [
+          {
+            "when": "contact = actor()",
+            "show": [
+              "traject",
+              "schuldeiser",
+              "bedrag",
+              "saldo",
+              "status",
+              "voorstel",
+              "reden",
+              "uitgekeerd",
+              "kwijtgescholden"
+            ]
+          }
+        ]
+      }
+    },
+    "nl.vng.schuldhulp.budgetplan": {
+      "title": "Budgetplan",
+      "queryable": [
+        "traject"
+      ],
+      "references": [
+        "traject"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "traject",
+          "inwoner",
+          "versie",
+          "per"
+        ],
+        "properties": {
+          "traject": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "versie": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "per": {
+            "type": "string"
+          },
+          "inkomsten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "omschrijving",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "omschrijving": {
+                  "type": "string",
+                  "title": "Omschrijving",
+                  "minLength": 1
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Bedrag per maand (centen)"
+                }
+              }
+            },
+            "x-persoonsgegeven": "financieel"
+          },
+          "uitgaven": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "omschrijving",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "omschrijving": {
+                  "type": "string",
+                  "title": "Omschrijving",
+                  "minLength": 1
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Bedrag per maand (centen)"
+                }
+              }
+            },
+            "x-persoonsgegeven": "financieel"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "lasten": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "saldo": {
+            "type": "integer",
+            "x-persoonsgegeven": "financieel"
+          },
+          "vtlb": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "vtlbVersie": {
+            "type": "string"
+          },
+          "afloscapaciteit": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "opgesteldDoor": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'schuldhulp' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      }
+    },
+    "nl.vng.schuldhulp.gesprek": {
+      "title": "Gesprek in een traject",
+      "queryable": [
+        "traject",
+        "soort"
+      ],
+      "references": [
+        "traject"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "traject",
+          "inwoner",
+          "soort",
+          "op"
+        ],
+        "properties": {
+          "traject": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "soort": {
+            "enum": [
+              "intake",
+              "stabilisatie",
+              "hercontrole",
+              "nazorg",
+              "overig"
+            ]
+          },
+          "wijze": {
+            "enum": [
+              "kantoor",
+              "telefoon",
+              "huisbezoek",
+              "video"
+            ]
+          },
+          "verschenen": {
+            "type": "boolean"
+          },
+          "afspraken": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "door": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'schuldhulp' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      }
+    },
+    "nl.vng.schuldhulp.beschikking": {
+      "title": "Beschikking schuldhulpverlening",
+      "queryable": [
+        "zaak",
+        "inwoner"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "inwoner",
+          "soort",
+          "datum"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "soort": {
+            "enum": [
+              "toelating",
+              "weigering",
+              "beeindiging"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "planVanAanpak": {
+            "type": "object"
+          },
+          "grondslag": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'schuldhulp' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.schuldhulp.traject.aangemeld": {
+      "title": "Hulp bij schulden vragen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') IN ('inwoner','kcc','ketenpartner','systeem') OR (actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp')",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "namens": {
+            "type": "string",
+            "title": "Voor wie? (als u iemand anders aanmeldt)"
+          },
+          "partner": {
+            "type": "string",
+            "title": "Partner die meedoet"
+          },
+          "wijze": {
+            "enum": [
+              "website",
+              "telefoon",
+              "balie",
+              "ketenpartner",
+              "vroegsignalering"
+            ],
+            "title": "Hoe is er aangemeld?"
+          },
+          "bedreigend": {
+            "enum": [
+              "geen",
+              "ontruiming",
+              "afsluiting",
+              "royement"
+            ],
+            "title": "Dreigt een ontruiming of afsluiting?"
+          },
+          "organisatie": {
+            "type": "string",
+            "title": "Organisatie die doorverwijst"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.eerste-gesprek-gevoerd": {
+      "title": "Eerste gesprek vastleggen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "hulpvraag",
+          "burgerlijkeStaat",
+          "wijze",
+          "wilHulp"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "hulpvraag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Hulpvraag",
+            "x-vrijeTekst": true
+          },
+          "burgerlijkeStaat": {
+            "enum": [
+              "alleenstaand",
+              "gehuwd",
+              "partnerschap",
+              "samenwonend"
+            ],
+            "title": "Burgerlijke staat"
+          },
+          "gemeenschapVanGoederen": {
+            "type": "boolean",
+            "title": "Gemeenschap van goederen"
+          },
+          "wijze": {
+            "enum": [
+              "kantoor",
+              "telefoon",
+              "huisbezoek",
+              "video"
+            ],
+            "title": "Hoe?"
+          },
+          "afspraken": {
+            "type": "string",
+            "title": "Afspraken",
+            "x-vrijeTekst": true
+          },
+          "wilHulp": {
+            "type": "boolean",
+            "title": "Wil de inwoner verder?"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.budget-vastgesteld": {
+      "title": "Budgetplan vastleggen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "inkomsten",
+          "uitgaven"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "inkomsten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "omschrijving",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "omschrijving": {
+                  "type": "string",
+                  "title": "Omschrijving",
+                  "minLength": 1
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Bedrag per maand (centen)"
+                }
+              }
+            },
+            "title": "Inkomsten",
+            "minItems": 1
+          },
+          "uitgaven": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "omschrijving",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "omschrijving": {
+                  "type": "string",
+                  "title": "Omschrijving",
+                  "minLength": 1
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Bedrag per maand (centen)"
+                }
+              }
+            },
+            "title": "Uitgaven",
+            "minItems": 1
+          },
+          "vtlb": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Vrij te laten bedrag per maand (uit de Recofa-calculator, centen)"
+          },
+          "vtlbVersie": {
+            "type": "string",
+            "title": "Versie van de calculator"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Vermogen voor de schuldeisers (centen)"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.schuld.opgevoerd": {
+      "title": "Schuld toevoegen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "traject",
+          "schuldeiser",
+          "contact",
+          "bedrag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "traject": {
+            "type": "string",
+            "title": "Traject"
+          },
+          "schuldeiser": {
+            "type": "string",
+            "title": "Schuldeiser",
+            "minLength": 1
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact (account of mailto:)",
+            "minLength": 1
+          },
+          "gemachtigde": {
+            "type": "string",
+            "title": "Gemachtigde (deurwaarder of incasso)"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bedrag (centen)"
+          },
+          "preferent": {
+            "type": "boolean",
+            "title": "Preferent (bijvoorbeeld Belastingdienst)"
+          },
+          "convenant": {
+            "type": "boolean",
+            "title": "NVVK-convenantpartner"
+          },
+          "ontstaanBij": {
+            "enum": [
+              "inwoner",
+              "partner",
+              "samen"
+            ],
+            "title": "Schuld van"
+          },
+          "ontstaan": {
+            "type": "string",
+            "format": "date",
+            "title": "Ontstaan op"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.besloten": {
+      "title": "Besluit over toelating",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "besluit",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "besluit": {
+            "enum": [
+              "toelating",
+              "weigering"
+            ],
+            "title": "Besluit"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "doelen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Doelen in het plan van aanpak"
+          },
+          "verplichtingen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Verplichtingen"
+          },
+          "begeleiding": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "budgetbeheer",
+                "budgetcoaching",
+                "beschermingsbewind",
+                "geen"
+              ]
+            },
+            "title": "Begeleiding"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.gesprek-gevoerd": {
+      "title": "Gesprek vastleggen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "soort",
+          "wijze",
+          "verschenen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "soort": {
+            "enum": [
+              "stabilisatie",
+              "hercontrole",
+              "nazorg",
+              "overig"
+            ],
+            "title": "Soort"
+          },
+          "wijze": {
+            "enum": [
+              "kantoor",
+              "telefoon",
+              "huisbezoek",
+              "video"
+            ],
+            "title": "Hoe?"
+          },
+          "verschenen": {
+            "type": "boolean",
+            "title": "Verschenen"
+          },
+          "afspraken": {
+            "type": "string",
+            "title": "Afspraken",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.regeling-gestart": {
+      "title": "Schuldregeling starten",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "product"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "enum": [
+              "saneringskrediet",
+              "schuldbemiddeling",
+              "zonder-afloscapaciteit"
+            ],
+            "title": "Soort regeling"
+          },
+          "looptijd": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Looptijd (maanden)",
+            "maximum": 18
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.schuld.saldo-opgegeven": {
+      "title": "Saldo opgeven",
+      "module": "schuldhulp",
+      "rule": "contact = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp')",
+      "input": {
+        "type": "object",
+        "required": [
+          "saldo"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "saldo": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Saldo (centen)"
+          },
+          "geschat": {
+            "type": "boolean",
+            "title": "Geschat (geen reactie van de schuldeiser)"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.voorstel-gedaan": {
+      "title": "Voorstel aan alle schuldeisers",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting in de brief",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.schuld.voorstel-beantwoord": {
+      "title": "Reageren op het voorstel",
+      "module": "schuldhulp",
+      "rule": "contact = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp')",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord met het voorstel"
+          },
+          "reden": {
+            "type": "string",
+            "title": "Reden (verplicht bij niet akkoord)"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.dwangakkoord-gevraagd": {
+      "title": "Dwangakkoord vragen aan de rechtbank",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "zitting": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum zitting"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.dwangakkoord-uitgesproken": {
+      "title": "Uitspraak rechtbank vastleggen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "toegewezen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toegewezen": {
+            "type": "boolean",
+            "title": "Toegewezen"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Kern van de uitspraak",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.uitgedeeld": {
+      "title": "Uitdelen aan schuldeisers",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Uit te delen bedrag (centen), leeg = alles"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.gewaarschuwd": {
+      "title": "Waarschuwen: afspraken niet nagekomen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat moet de inwoner doen?",
+            "x-vrijeTekst": true
+          },
+          "termijnDagen": {
+            "type": "integer",
+            "minimum": 7,
+            "title": "Termijn (dagen)"
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.beeindigd": {
+      "title": "Traject beëindigen",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "enum": [
+              "op-verzoek",
+              "afspraken-niet-nagekomen",
+              "regeling-mislukt",
+              "verhuisd",
+              "overleden"
+            ],
+            "title": "Reden"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schuldhulp.traject.afgerond": {
+      "title": "Traject afronden",
+      "module": "schuldhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schuldhulp'",
+      "input": {
+        "type": "object",
+        "required": [
+          "resultaat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "resultaat": {
+            "enum": [
+              "schuldenvrij",
+              "schulden-hanteerbaar"
+            ],
+            "title": "Resultaat"
+          }
+        }
+      }
+    }
+  }
+}

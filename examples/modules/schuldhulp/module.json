@@ -1,0 +1,61 @@
+{
+  "id": "schuldhulp",
+  "version": "0.1.0",
+  "title": "Schuldhulpverlening",
+  "description": "Schuldhulpverlening volgens de Wgs: eerste gesprek binnen vier weken of drie werkdagen, beschikking binnen de gemeentelijke termijn, budgetplan met versies, stabilisatie met kennisgeving aan alle schuldeisers, schuldregeling binnen 120 dagen met herberekend voorstel per schuld, dwangakkoord, uitdeling en nazorg. De klantreis in de tests volgt de casus uit de aanbesteding van Gouda (2025).",
+  "profile": "nl.vng.schuldhulp",
+  "reageert": [
+    "nl.vng.schuldhulp.",
+    "nl.vng.vroegsignalering.melding.hulp-geaccepteerd",
+    "nl.vng.vroegsignalering.melding.contact-geprobeerd"
+  ],
+  "actor": "urn:openevents:module:schuldhulp",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "verdeling": {
+      "title": "Wat krijgt elke schuldeiser?",
+      "description": "Verdeelt een bedrag over schulden: een preferente schuldeiser krijgt het dubbele percentage, nooit meer dan de vordering. Slaat niets op.",
+      "input": {
+        "type": "object",
+        "required": [
+          "beschikbaar",
+          "schulden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "beschikbaar": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Beschikbaar (centen)"
+          },
+          "schulden": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "schuldeiser",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "schuldeiser": {
+                  "type": "string"
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "preferent": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

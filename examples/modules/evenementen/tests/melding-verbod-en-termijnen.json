@@ -1,0 +1,37 @@
+{
+  "naam": "Klein evenement melden, stilte is toestemming, verbieden met een grond, te laat, botsing op de kalender, advies blijft uit",
+  "personen": { "ria": { "rol": "inwoner" }, "tom": { "rol": "inwoner" }, "eva": { "rol": "medewerker", "team": "evenementen" }, "agent": { "rol": "ketenpartner", "team": "politie" } },
+  "stappen": [
+    { "nu": "2027-05-03T09:00:00Z" },
+    { "door": "ria", "doe": "nl.vng.evenementen.evenement.aangevraagd", "subject": "urn:ev:10", "data": { "naam": "Straatfeest Kerkstraat", "soort": "buurtfeest", "locatie": { "omschrijving": "Kerkstraat" }, "begin": "2027-05-29T13:00:00Z", "eind": "2027-05-29T20:30:00Z", "bezoekers": 60, "kenmerken": {} } },
+    { "stand": "urn:ev:10", "door": "ria", "bevat": { "procedure": "melding", "status": "gemeld", "beslisTot": "2027-05-08T23:59:59.000Z" } },
+    { "door": "tom", "doe": "nl.vng.evenementen.evenement.aangevraagd", "subject": "urn:ev:11", "data": { "naam": "Burenborrel", "soort": "buurtfeest", "locatie": { "omschrijving": "kerkstraat" }, "begin": "2027-05-29T15:00:00Z", "eind": "2027-05-29T21:30:00Z", "bezoekers": 80, "kenmerken": {} } },
+    { "stand": "urn:ev:11", "door": "tom", "bevat": { "procedure": "vergunning" } },
+    { "door": "tom", "doe": "nl.vng.evenementen.evenement.ingetrokken", "subject": "urn:ev:11" },
+    { "door": "tom", "doe": "nl.vng.evenementen.evenement.aangevraagd", "subject": "urn:ev:12", "data": { "naam": "Burenborrel", "soort": "buurtfeest", "locatie": { "omschrijving": "kerkstraat" }, "begin": "2027-05-29T15:00:00Z", "eind": "2027-05-29T20:00:00Z", "bezoekers": 80, "kenmerken": {} } },
+    { "stand": "urn:ev:12", "door": "eva", "bevat": { "botstMet": [ "urn:ev:10" ] } },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.verboden", "subject": "urn:ev:12", "data": { "weigeringsgrond": "openbare-orde", "motivering": "Er is op die dag al een feest in de straat." } },
+    { "stand": "urn:ev:12", "door": "tom", "bevat": { "status": "verboden" } },
+    { "door": "tom", "doe": "nl.vng.evenementen.evenement.aangevraagd", "subject": "urn:ev:13", "data": { "naam": "Snel feestje", "soort": "buurtfeest", "locatie": { "omschrijving": "Plein" }, "begin": "2027-05-12T13:00:00Z", "eind": "2027-05-12T18:00:00Z", "bezoekers": 20, "kenmerken": {} }, "verwacht": "geweigerd", "reden": "10 werkdagen" },
+    { "wekkers": "2027-05-09T01:00:00Z" },
+    { "stand": "urn:ev:10", "door": "ria", "bevat": { "status": "akkoord" } },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.verboden", "subject": "urn:ev:10", "data": { "weigeringsgrond": "milieu", "motivering": "x" }, "verwacht": "geweigerd", "reden": "binnen de termijn" },
+    { "wekkers": "2027-05-31T00:00:00Z" },
+    { "stand": "urn:ev:10", "door": "ria", "bevat": { "status": "geevalueerd" } },
+
+    { "door": "ria", "doe": "nl.vng.evenementen.evenement.aangevraagd", "subject": "urn:ev:20", "data": { "naam": "Braderie", "soort": "markt", "locatie": { "omschrijving": "Dorpsplein" }, "begin": "2027-09-04T08:00:00Z", "eind": "2027-09-04T16:00:00Z", "bezoekers": 3000, "kenmerken": { "wegafsluiting": true },
+      "documenten": { "plattegrond": { "url": "/b/1", "opSchaal": true, "nooduitgangen": true, "blusmiddelen": true, "afmetingen": true, "legenda": true, "noordpijl": true, "calamiteitenroute": true }, "veiligheidsplan": "/b/2", "verkeersplan": "/b/3" } } },
+    { "stand": "urn:ev:20", "door": "ria", "bevat": { "status": "ingediend", "risico": { "categorie": "B", "totaal": 4 } } },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.gecontroleerd", "subject": "urn:ev:20" },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.verdaagd", "subject": "urn:ev:20", "data": { "weken": 8, "motivering": "Drukte" }, "verwacht": "geweigerd", "reden": "na het evenement" },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.verdaagd", "subject": "urn:ev:20", "data": { "weken": 2, "motivering": "Drukte" } },
+    { "door": "agent", "doe": "nl.vng.evenementen.advies.uitgebracht", "subject": "urn:ev:20/advies/politie", "data": { "oordeel": "positief" } },
+    { "wekkers": "2027-06-15T00:00:00Z" },
+    { "stand": "urn:ev:20", "door": "eva", "bevat": { "status": "besluiten" } },
+    { "query": { "type": "openevents.bericht", "filter": "zaak = 'urn:ev:20'" }, "door": "eva", "bevat": [ { "onderwerp": "Adviestermijn voorbij", "tekst": "~Brandweer" } ] },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.besloten", "subject": "urn:ev:20", "data": { "uitkomst": "geweigerd" }, "verwacht": "geweigerd", "reden": "grond" },
+    { "door": "eva", "doe": "nl.vng.evenementen.evenement.besloten", "subject": "urn:ev:20", "data": { "uitkomst": "verleend" } },
+    { "door": "ria", "doe": "nl.vng.evenementen.evenement.afgelast", "subject": "urn:ev:20", "data": { "reden": "Te weinig kramen" } },
+    { "stand": "urn:ev:20", "door": "agent", "bevat": { "status": "afgelast" } }
+  ]
+}

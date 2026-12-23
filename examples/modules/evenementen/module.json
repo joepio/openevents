@@ -1,0 +1,127 @@
+{
+  "id": "evenementen",
+  "version": "0.1.0",
+  "title": "Evenementen",
+  "description": "Evenementen (Gemeentewet art. 174, model-APV art. 2:24 en 2:25): vooraankondiging op de kalender met botsingen, controle op indieningsvereisten bij het indienen, risicoscan naar A, B of C, advies in dezelfde zaak door de hulpdiensten met vertrouwelijke toelichting, afwijken van een negatief advies alleen met motivering, burgemeester besluit bij C, leges, schouw en evaluatie. Volgt de marktconsultatie van Veiligheidsregio Groningen (2026). Grenzen en leges zijn voorbeelden.",
+  "profile": "nl.vng.evenementen",
+  "reageert": [
+    "nl.vng.evenementen."
+  ],
+  "actor": "urn:openevents:module:evenementen",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "check": {
+      "title": "Vergunning, melding of niets?",
+      "description": "Wat is er nodig, voor wanneer, en welke stukken? Slaat niets op.",
+      "input": {
+        "type": "object",
+        "required": [
+          "begin",
+          "eind",
+          "bezoekers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "begin": {
+            "type": "string",
+            "title": "Begin",
+            "format": "date-time"
+          },
+          "eind": {
+            "type": "string",
+            "title": "Eind",
+            "format": "date-time"
+          },
+          "bezoekers": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bezoekers op het drukste moment"
+          },
+          "kenmerken": {
+            "type": "object",
+            "title": "Kenmerken",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "alcohol": {
+                "type": "boolean",
+                "title": "Wordt er alcohol geschonken?"
+              },
+              "versterkteMuziek": {
+                "type": "boolean",
+                "title": "Versterkte muziek?"
+              },
+              "tentOfPodium": {
+                "type": "boolean",
+                "title": "Tent, podium of tribune?"
+              },
+              "wegafsluiting": {
+                "type": "boolean",
+                "title": "Gaat er een weg dicht?"
+              },
+              "vuurwerkOfVuur": {
+                "type": "boolean",
+                "title": "Vuurwerk of open vuur?"
+              },
+              "water": {
+                "type": "boolean",
+                "title": "Op of bij het water?"
+              },
+              "kamperen": {
+                "type": "boolean",
+                "title": "Overnachten bezoekers op het terrein?"
+              },
+              "publiek": {
+                "enum": [
+                  "gezinnen",
+                  "gemengd",
+                  "jongeren",
+                  "rivaliserend"
+                ],
+                "title": "Welk publiek?"
+              },
+              "alcoholgebruikVerwacht": {
+                "enum": [
+                  "weinig",
+                  "normaal",
+                  "veel"
+                ],
+                "title": "Hoeveel alcohol wordt er gedronken?"
+              }
+            }
+          }
+        }
+      }
+    },
+    "kalender": {
+      "title": "Evenementenkalender",
+      "description": "Evenementen in een periode, met aantallen per categorie en gemeente. Openbaar: geen gegevens over de organisator.",
+      "input": {
+        "type": "object",
+        "required": [
+          "van",
+          "tot"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "van": {
+            "type": "string",
+            "format": "date",
+            "title": "Van"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Tot"
+          },
+          "gemeente": {
+            "type": "string",
+            "title": "Gemeente"
+          }
+        }
+      }
+    }
+  }
+}

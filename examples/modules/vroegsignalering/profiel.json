@@ -1,0 +1,476 @@
+{
+  "id": "nl.vng.vroegsignalering",
+  "version": "0.1.0",
+  "title": "Vroegsignalering van schulden",
+  "description": "Signalen over betalingsachterstanden van verhuurder, energie, water en zorgverzekeraar. De signaalpartner ziet alleen het eigen signaal en de terugkoppeling, niet wat de gemeente doet.",
+  "types": {
+    "nl.vng.vroegsignalering.signaal": {
+      "title": "Signaal van een betalingsachterstand",
+      "queryable": [
+        "inwoner",
+        "partner",
+        "melding",
+        "soort"
+      ],
+      "references": [
+        "melding"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "partner",
+          "soort",
+          "bedrag",
+          "ontvangen",
+          "terugkoppeling"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "description": "actor-id van de signaalpartner"
+          },
+          "partnerNaam": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "huur",
+              "energie",
+              "water",
+              "zorgverzekering"
+            ]
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "maanden": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dreiging": {
+            "enum": [
+              "geen",
+              "ontruiming",
+              "afsluiting",
+              "royement"
+            ]
+          },
+          "inspanningen": {
+            "type": "object",
+            "description": "wat de partner al deed: herinnering, contact, gewezen op hulp, gemeld dat de gemeente het hoort"
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "melding": {
+            "type": "string"
+          },
+          "terugkoppeling": {
+            "enum": [
+              "in-behandeling",
+              "bekend-bij-schuldhulp",
+              "onterecht",
+              "niet-in-gemeente",
+              "afgesloten"
+            ]
+          }
+        }
+      },
+      "rules": {
+        "read": "partner = actor() OR inwoner = actor() OR actor('team') = 'vroegsignalering' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()"
+      },
+      "retention": {
+        "from": "ontvangen",
+        "keep": "P2Y"
+      }
+    },
+    "nl.vng.vroegsignalering.melding": {
+      "title": "Vroegsignalering: contact met een inwoner",
+      "queryable": [
+        "inwoner",
+        "status",
+        "route",
+        "bedreigend",
+        "resultaat",
+        "team",
+        "ontvangen"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "signalen",
+          "totaal",
+          "route",
+          "status",
+          "ontvangen"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "signalen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "soorten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totaal": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "maanden": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bedreigend": {
+            "type": "boolean"
+          },
+          "recidive": {
+            "type": "boolean"
+          },
+          "jongere": {
+            "type": "boolean"
+          },
+          "route": {
+            "enum": [
+              "huisbezoek",
+              "telefoon",
+              "e-mail",
+              "sms",
+              "kaart"
+            ]
+          },
+          "routeReden": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "nieuw",
+              "in-contact",
+              "hulp-geaccepteerd",
+              "afgesloten"
+            ]
+          },
+          "resultaat": {
+            "enum": [
+              "hulp",
+              "zelf-geregeld",
+              "geen-hulp-gewenst",
+              "geen-contact",
+              "bekend-bij-schuldhulp",
+              "onterecht"
+            ]
+          },
+          "bereikt": {
+            "type": "boolean"
+          },
+          "pogingen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "contactVoor": {
+            "type": "string"
+          },
+          "einde": {
+            "type": "string"
+          },
+          "traject": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR actor('team') = 'vroegsignalering' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P2Y"
+      }
+    },
+    "nl.vng.vroegsignalering.contactpoging": {
+      "title": "Contactpoging",
+      "queryable": [
+        "melding"
+      ],
+      "references": [
+        "melding"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "melding",
+          "inwoner",
+          "wijze",
+          "resultaat",
+          "op"
+        ],
+        "properties": {
+          "melding": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "wijze": {
+            "enum": [
+              "huisbezoek",
+              "telefoon",
+              "e-mail",
+              "sms",
+              "kaart"
+            ]
+          },
+          "resultaat": {
+            "enum": [
+              "geen-gehoor",
+              "bericht-achtergelaten",
+              "gesproken"
+            ]
+          },
+          "notitie": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "door": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('team') = 'vroegsignalering' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false"
+      },
+      "retention": {
+        "from": "op",
+        "keep": "P2Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.vroegsignalering.signaal.ontvangen": {
+      "title": "Betalingsachterstand melden",
+      "module": "vroegsignalering",
+      "rule": "actor('rol') = 'signaalpartner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "soort",
+          "bedrag",
+          "maanden",
+          "inspanningen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "title": "Inwoner",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "huur",
+              "energie",
+              "water",
+              "zorgverzekering"
+            ],
+            "title": "Soort rekening"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Achterstand (centen)"
+          },
+          "maanden": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Aantal maanden achterstand"
+          },
+          "dreiging": {
+            "enum": [
+              "geen",
+              "ontruiming",
+              "afsluiting",
+              "royement"
+            ],
+            "title": "Dreigt er iets?"
+          },
+          "inspanningen": {
+            "type": "object",
+            "title": "Wat heeft u al gedaan?",
+            "required": [
+              "herinnering",
+              "contact",
+              "gewezenOpHulp",
+              "geinformeerd"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "herinnering": {
+                "type": "boolean",
+                "title": "Schriftelijke betalingsherinnering gestuurd"
+              },
+              "contact": {
+                "type": "boolean",
+                "title": "Persoonlijk contact geprobeerd"
+              },
+              "gewezenOpHulp": {
+                "type": "boolean",
+                "title": "Gewezen op schuldhulpverlening"
+              },
+              "geinformeerd": {
+                "type": "boolean",
+                "title": "Verteld dat de gemeente het hoort"
+              }
+            }
+          }
+        }
+      }
+    },
+    "nl.vng.vroegsignalering.melding.contact-geprobeerd": {
+      "title": "Contactpoging vastleggen",
+      "module": "vroegsignalering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vroegsignalering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wijze",
+          "resultaat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wijze": {
+            "enum": [
+              "huisbezoek",
+              "telefoon",
+              "e-mail",
+              "sms",
+              "kaart"
+            ],
+            "title": "Hoe?"
+          },
+          "resultaat": {
+            "enum": [
+              "geen-gehoor",
+              "bericht-achtergelaten",
+              "gesproken"
+            ],
+            "title": "Wat gebeurde er?"
+          },
+          "uitkomst": {
+            "enum": [
+              "wil-hulp",
+              "denkt-na",
+              "zelf-geregeld",
+              "geen-hulp-gewenst"
+            ],
+            "title": "Wat wil de inwoner? (na een gesprek)"
+          },
+          "notitie": {
+            "type": "string",
+            "title": "Notitie",
+            "maxLength": 2000,
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.vroegsignalering.melding.hulp-geaccepteerd": {
+      "title": "Ja, ik wil hulp",
+      "module": "vroegsignalering",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.vroegsignalering.melding.hulp-afgewezen": {
+      "title": "Nee, ik wil geen hulp",
+      "module": "vroegsignalering",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.vroegsignalering.melding.onterecht": {
+      "title": "Signaal is onterecht",
+      "module": "vroegsignalering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vroegsignalering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "enum": [
+              "onterecht",
+              "niet-in-gemeente"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.vroegsignalering.melding.afgesloten": {
+      "title": "Afsluiten zonder contact",
+      "module": "vroegsignalering",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "resultaat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "resultaat": {
+            "enum": [
+              "geen-contact",
+              "bekend-bij-schuldhulp"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

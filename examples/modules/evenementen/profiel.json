@@ -1,0 +1,1294 @@
+{
+  "id": "nl.vng.evenementen",
+  "version": "0.1.0",
+  "title": "Evenementen",
+  "description": "Evenementenkalender, melding van een klein evenement, vergunning, adviezen van politie, brandweer, GHOR en verkeer, besluit, schouw en evaluatie. Partners werken in dezelfde zaak en zien elkaars advies; een vertrouwelijke toelichting ziet alleen de burgemeester.",
+  "types": {
+    "nl.vng.evenementen.evenement": {
+      "title": "Evenement",
+      "queryable": [
+        "organisator",
+        "gemeente",
+        "status",
+        "categorie",
+        "begin",
+        "eind",
+        "team",
+        "procedure",
+        "beslisTot",
+        "behandelaar"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "organisator",
+          "naam",
+          "locatie",
+          "begin",
+          "eind",
+          "bezoekers",
+          "procedure",
+          "status"
+        ],
+        "properties": {
+          "organisator": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "organisatorNaam": {
+            "type": "string"
+          },
+          "kvk": {
+            "type": "string"
+          },
+          "gemeente": {
+            "type": "string"
+          },
+          "naam": {
+            "type": "string",
+            "title": "Naam van het evenement",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "muziek",
+              "markt",
+              "sport",
+              "buurtfeest",
+              "optocht",
+              "kermis",
+              "overig"
+            ],
+            "title": "Soort"
+          },
+          "locatie": {
+            "type": "object",
+            "title": "Locatie",
+            "required": [
+              "omschrijving"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "omschrijving": {
+                "type": "string",
+                "title": "Plek",
+                "minLength": 1
+              },
+              "lon": {
+                "type": "number"
+              },
+              "lat": {
+                "type": "number"
+              }
+            }
+          },
+          "begin": {
+            "type": "string",
+            "title": "Begin",
+            "format": "date-time"
+          },
+          "eind": {
+            "type": "string",
+            "title": "Eind",
+            "format": "date-time"
+          },
+          "bezoekers": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Verwachte bezoekers op het drukste moment"
+          },
+          "kenmerken": {
+            "type": "object",
+            "title": "Kenmerken",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "alcohol": {
+                "type": "boolean",
+                "title": "Wordt er alcohol geschonken?"
+              },
+              "versterkteMuziek": {
+                "type": "boolean",
+                "title": "Versterkte muziek?"
+              },
+              "tentOfPodium": {
+                "type": "boolean",
+                "title": "Tent, podium of tribune?"
+              },
+              "wegafsluiting": {
+                "type": "boolean",
+                "title": "Gaat er een weg dicht?"
+              },
+              "vuurwerkOfVuur": {
+                "type": "boolean",
+                "title": "Vuurwerk of open vuur?"
+              },
+              "water": {
+                "type": "boolean",
+                "title": "Op of bij het water?"
+              },
+              "kamperen": {
+                "type": "boolean",
+                "title": "Overnachten bezoekers op het terrein?"
+              },
+              "publiek": {
+                "enum": [
+                  "gezinnen",
+                  "gemengd",
+                  "jongeren",
+                  "rivaliserend"
+                ],
+                "title": "Welk publiek?"
+              },
+              "alcoholgebruikVerwacht": {
+                "enum": [
+                  "weinig",
+                  "normaal",
+                  "veel"
+                ],
+                "title": "Hoeveel alcohol wordt er gedronken?"
+              }
+            }
+          },
+          "documenten": {
+            "type": "object",
+            "title": "Documenten",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "plattegrond": {
+                "type": "object",
+                "title": "Plattegrond",
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "title": "Bestand"
+                  },
+                  "opSchaal": {
+                    "type": "boolean",
+                    "title": "Op schaal, tot op pandniveau"
+                  },
+                  "nooduitgangen": {
+                    "type": "boolean",
+                    "title": "Nooduitgangen"
+                  },
+                  "blusmiddelen": {
+                    "type": "boolean",
+                    "title": "Blusmiddelen"
+                  },
+                  "afmetingen": {
+                    "type": "boolean",
+                    "title": "Afmetingen van bouwsels"
+                  },
+                  "legenda": {
+                    "type": "boolean",
+                    "title": "Legenda"
+                  },
+                  "noordpijl": {
+                    "type": "boolean",
+                    "title": "Noordpijl"
+                  },
+                  "calamiteitenroute": {
+                    "type": "boolean",
+                    "title": "Route voor hulpdiensten"
+                  }
+                }
+              },
+              "veiligheidsplan": {
+                "type": "string",
+                "title": "Veiligheidsplan"
+              },
+              "verkeersplan": {
+                "type": "string",
+                "title": "Verkeersplan"
+              },
+              "geluidsplan": {
+                "type": "string",
+                "title": "Geluidsplan"
+              },
+              "constructie": {
+                "type": "string",
+                "title": "Constructiegegevens"
+              },
+              "zorgplan": {
+                "type": "string",
+                "title": "Zorgplan"
+              }
+            }
+          },
+          "procedure": {
+            "enum": [
+              "vooraankondiging",
+              "melding",
+              "vergunning"
+            ]
+          },
+          "status": {
+            "enum": [
+              "kalender",
+              "gemeld",
+              "ingediend",
+              "onvolledig",
+              "advies",
+              "besluiten",
+              "verleend",
+              "geweigerd",
+              "verboden",
+              "akkoord",
+              "ingetrokken",
+              "afgelast",
+              "buiten-behandeling",
+              "geweest",
+              "geevalueerd"
+            ]
+          },
+          "risico": {
+            "type": "object",
+            "description": "uitkomst van de risicoscan"
+          },
+          "categorie": {
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ]
+          },
+          "ontbreekt": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "teLaat": {
+            "type": "boolean"
+          },
+          "botstMet": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "verdaagd": {
+            "type": "boolean"
+          },
+          "herstelTot": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "besluit": {
+            "type": "string"
+          },
+          "nummer": {
+            "type": "string"
+          },
+          "schouw": {
+            "type": "object"
+          },
+          "evaluatie": {
+            "type": "object"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "organisator = actor() OR actor('team') = 'evenementen' OR actor('team') = 'burgemeester' OR actor('team') IN ('politie', 'brandweer', 'ghor', 'verkeer', 'toezicht') OR actor('rol') IN ('kcc', 'systeem')",
+        "create": "false",
+        "write": "false",
+        "mine": "organisator = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "naam",
+              "soort",
+              "locatie",
+              "begin",
+              "eind",
+              "bezoekers",
+              "status",
+              "beslisTot"
+            ]
+          },
+          {
+            "when": "actor('team') IN ('politie', 'brandweer', 'ghor', 'verkeer', 'toezicht')",
+            "show": [
+              "nummer",
+              "naam",
+              "soort",
+              "gemeente",
+              "locatie",
+              "begin",
+              "eind",
+              "bezoekers",
+              "kenmerken",
+              "documenten",
+              "status",
+              "risico",
+              "categorie",
+              "botstMet",
+              "organisatorNaam",
+              "team",
+              "besluit",
+              "schouw",
+              "evaluatie"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.evenementen.advies": {
+      "title": "Advies van een partner",
+      "queryable": [
+        "zaak",
+        "team",
+        "status",
+        "oordeel"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "partner",
+          "team",
+          "gevraagd",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "partner": {
+            "enum": [
+              "politie",
+              "brandweer",
+              "ghor",
+              "verkeer"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "gevraagd",
+              "uitgebracht",
+              "vervallen"
+            ]
+          },
+          "oordeel": {
+            "enum": [
+              "positief",
+              "positief-met-voorwaarden",
+              "negatief"
+            ]
+          },
+          "voorwaarden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toelichting": {
+            "type": "string"
+          },
+          "door": {
+            "type": "string"
+          },
+          "uitgebracht": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('team') = 'evenementen' OR actor('team') = 'burgemeester' OR actor('team') IN ('politie', 'brandweer', 'ghor', 'verkeer', 'toezicht') OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "nl.vng.evenementen.vertrouwelijk": {
+      "title": "Vertrouwelijke toelichting bij een advies",
+      "queryable": [
+        "zaak",
+        "team"
+      ],
+      "references": [
+        "zaak",
+        "advies"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "advies",
+          "team",
+          "tekst"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "advies": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "tekst": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "door": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "team = actor('team') OR actor('team') = 'burgemeester' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "nl.vng.evenementen.besluit": {
+      "title": "Besluit over een evenement",
+      "queryable": [
+        "zaak",
+        "uitkomst"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "voor",
+          "uitkomst",
+          "datum"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "voor": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "uitkomst": {
+            "enum": [
+              "verleend",
+              "geweigerd",
+              "verboden"
+            ]
+          },
+          "voorwaarden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "motivering": {
+            "type": "string"
+          },
+          "weigeringsgrond": {
+            "enum": [
+              "openbare-orde",
+              "openbare-veiligheid",
+              "volksgezondheid",
+              "milieu"
+            ]
+          },
+          "door": {
+            "type": "string"
+          },
+          "namens": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false",
+        "mine": "voor = actor()",
+        "fields": [
+          {
+            "when": "actor() <> voor AND actor('rol') IN ('inwoner','organisatie')",
+            "show": [
+              "zaak",
+              "uitkomst",
+              "voorwaarden",
+              "motivering",
+              "weigeringsgrond",
+              "datum",
+              "namens",
+              "rechtsmiddel"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.evenementen.evenement.vooraangekondigd": {
+      "title": "Evenement op de kalender zetten",
+      "module": "evenementen",
+      "rule": "actor('rol') IN ('inwoner', 'organisatie')",
+      "input": {
+        "type": "object",
+        "required": [
+          "naam",
+          "soort",
+          "locatie",
+          "begin",
+          "eind",
+          "bezoekers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naam": {
+            "type": "string",
+            "title": "Naam van het evenement",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "muziek",
+              "markt",
+              "sport",
+              "buurtfeest",
+              "optocht",
+              "kermis",
+              "overig"
+            ],
+            "title": "Soort"
+          },
+          "locatie": {
+            "type": "object",
+            "title": "Locatie",
+            "required": [
+              "omschrijving"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "omschrijving": {
+                "type": "string",
+                "title": "Plek",
+                "minLength": 1
+              },
+              "lon": {
+                "type": "number"
+              },
+              "lat": {
+                "type": "number"
+              }
+            }
+          },
+          "begin": {
+            "type": "string",
+            "title": "Begin",
+            "format": "date-time"
+          },
+          "eind": {
+            "type": "string",
+            "title": "Eind",
+            "format": "date-time"
+          },
+          "bezoekers": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Verwachte bezoekers op het drukste moment"
+          },
+          "gemeente": {
+            "type": "string",
+            "title": "Gemeente"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.aangevraagd": {
+      "title": "Evenement aanvragen of melden",
+      "module": "evenementen",
+      "rule": "actor('rol') IN ('inwoner', 'organisatie')",
+      "input": {
+        "type": "object",
+        "required": [
+          "naam",
+          "soort",
+          "locatie",
+          "begin",
+          "eind",
+          "bezoekers",
+          "kenmerken"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naam": {
+            "type": "string",
+            "title": "Naam van het evenement",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "muziek",
+              "markt",
+              "sport",
+              "buurtfeest",
+              "optocht",
+              "kermis",
+              "overig"
+            ],
+            "title": "Soort"
+          },
+          "locatie": {
+            "type": "object",
+            "title": "Locatie",
+            "required": [
+              "omschrijving"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "omschrijving": {
+                "type": "string",
+                "title": "Plek",
+                "minLength": 1
+              },
+              "lon": {
+                "type": "number"
+              },
+              "lat": {
+                "type": "number"
+              }
+            }
+          },
+          "begin": {
+            "type": "string",
+            "title": "Begin",
+            "format": "date-time"
+          },
+          "eind": {
+            "type": "string",
+            "title": "Eind",
+            "format": "date-time"
+          },
+          "bezoekers": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Verwachte bezoekers op het drukste moment"
+          },
+          "gemeente": {
+            "type": "string",
+            "title": "Gemeente"
+          },
+          "kenmerken": {
+            "type": "object",
+            "title": "Kenmerken",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "alcohol": {
+                "type": "boolean",
+                "title": "Wordt er alcohol geschonken?"
+              },
+              "versterkteMuziek": {
+                "type": "boolean",
+                "title": "Versterkte muziek?"
+              },
+              "tentOfPodium": {
+                "type": "boolean",
+                "title": "Tent, podium of tribune?"
+              },
+              "wegafsluiting": {
+                "type": "boolean",
+                "title": "Gaat er een weg dicht?"
+              },
+              "vuurwerkOfVuur": {
+                "type": "boolean",
+                "title": "Vuurwerk of open vuur?"
+              },
+              "water": {
+                "type": "boolean",
+                "title": "Op of bij het water?"
+              },
+              "kamperen": {
+                "type": "boolean",
+                "title": "Overnachten bezoekers op het terrein?"
+              },
+              "publiek": {
+                "enum": [
+                  "gezinnen",
+                  "gemengd",
+                  "jongeren",
+                  "rivaliserend"
+                ],
+                "title": "Welk publiek?"
+              },
+              "alcoholgebruikVerwacht": {
+                "enum": [
+                  "weinig",
+                  "normaal",
+                  "veel"
+                ],
+                "title": "Hoeveel alcohol wordt er gedronken?"
+              }
+            }
+          },
+          "documenten": {
+            "type": "object",
+            "title": "Documenten",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "plattegrond": {
+                "type": "object",
+                "title": "Plattegrond",
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "title": "Bestand"
+                  },
+                  "opSchaal": {
+                    "type": "boolean",
+                    "title": "Op schaal, tot op pandniveau"
+                  },
+                  "nooduitgangen": {
+                    "type": "boolean",
+                    "title": "Nooduitgangen"
+                  },
+                  "blusmiddelen": {
+                    "type": "boolean",
+                    "title": "Blusmiddelen"
+                  },
+                  "afmetingen": {
+                    "type": "boolean",
+                    "title": "Afmetingen van bouwsels"
+                  },
+                  "legenda": {
+                    "type": "boolean",
+                    "title": "Legenda"
+                  },
+                  "noordpijl": {
+                    "type": "boolean",
+                    "title": "Noordpijl"
+                  },
+                  "calamiteitenroute": {
+                    "type": "boolean",
+                    "title": "Route voor hulpdiensten"
+                  }
+                }
+              },
+              "veiligheidsplan": {
+                "type": "string",
+                "title": "Veiligheidsplan"
+              },
+              "verkeersplan": {
+                "type": "string",
+                "title": "Verkeersplan"
+              },
+              "geluidsplan": {
+                "type": "string",
+                "title": "Geluidsplan"
+              },
+              "constructie": {
+                "type": "string",
+                "title": "Constructiegegevens"
+              },
+              "zorgplan": {
+                "type": "string",
+                "title": "Zorgplan"
+              }
+            }
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.aangevuld": {
+      "title": "Aanvraag aanvullen",
+      "module": "evenementen",
+      "rule": "organisator = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "documenten"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "documenten": {
+            "type": "object",
+            "title": "Documenten",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "plattegrond": {
+                "type": "object",
+                "title": "Plattegrond",
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "title": "Bestand"
+                  },
+                  "opSchaal": {
+                    "type": "boolean",
+                    "title": "Op schaal, tot op pandniveau"
+                  },
+                  "nooduitgangen": {
+                    "type": "boolean",
+                    "title": "Nooduitgangen"
+                  },
+                  "blusmiddelen": {
+                    "type": "boolean",
+                    "title": "Blusmiddelen"
+                  },
+                  "afmetingen": {
+                    "type": "boolean",
+                    "title": "Afmetingen van bouwsels"
+                  },
+                  "legenda": {
+                    "type": "boolean",
+                    "title": "Legenda"
+                  },
+                  "noordpijl": {
+                    "type": "boolean",
+                    "title": "Noordpijl"
+                  },
+                  "calamiteitenroute": {
+                    "type": "boolean",
+                    "title": "Route voor hulpdiensten"
+                  }
+                }
+              },
+              "veiligheidsplan": {
+                "type": "string",
+                "title": "Veiligheidsplan"
+              },
+              "verkeersplan": {
+                "type": "string",
+                "title": "Verkeersplan"
+              },
+              "geluidsplan": {
+                "type": "string",
+                "title": "Geluidsplan"
+              },
+              "constructie": {
+                "type": "string",
+                "title": "Constructiegegevens"
+              },
+              "zorgplan": {
+                "type": "string",
+                "title": "Zorgplan"
+              }
+            }
+          },
+          "kenmerken": {
+            "type": "object",
+            "title": "Kenmerken",
+            "required": [],
+            "additionalProperties": false,
+            "properties": {
+              "alcohol": {
+                "type": "boolean",
+                "title": "Wordt er alcohol geschonken?"
+              },
+              "versterkteMuziek": {
+                "type": "boolean",
+                "title": "Versterkte muziek?"
+              },
+              "tentOfPodium": {
+                "type": "boolean",
+                "title": "Tent, podium of tribune?"
+              },
+              "wegafsluiting": {
+                "type": "boolean",
+                "title": "Gaat er een weg dicht?"
+              },
+              "vuurwerkOfVuur": {
+                "type": "boolean",
+                "title": "Vuurwerk of open vuur?"
+              },
+              "water": {
+                "type": "boolean",
+                "title": "Op of bij het water?"
+              },
+              "kamperen": {
+                "type": "boolean",
+                "title": "Overnachten bezoekers op het terrein?"
+              },
+              "publiek": {
+                "enum": [
+                  "gezinnen",
+                  "gemengd",
+                  "jongeren",
+                  "rivaliserend"
+                ],
+                "title": "Welk publiek?"
+              },
+              "alcoholgebruikVerwacht": {
+                "enum": [
+                  "weinig",
+                  "normaal",
+                  "veel"
+                ],
+                "title": "Hoeveel alcohol wordt er gedronken?"
+              }
+            }
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.gecontroleerd": {
+      "title": "Aanvraag controleren en indelen",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'evenementen'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "categorie": {
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "Categorie (leeg = uitkomst risicoscan)"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering bij een andere categorie"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.buiten-behandeling": {
+      "title": "Buiten behandeling laten",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'evenementen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.verboden": {
+      "title": "Klein evenement verbieden",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') IN ('evenementen', 'burgemeester')",
+      "input": {
+        "type": "object",
+        "required": [
+          "weigeringsgrond",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "weigeringsgrond": {
+            "enum": [
+              "openbare-orde",
+              "openbare-veiligheid",
+              "volksgezondheid",
+              "milieu"
+            ],
+            "title": "Grond"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.advies.uitgebracht": {
+      "title": "Advies geven",
+      "module": "evenementen",
+      "rule": "actor('rol') IN ('ketenpartner','medewerker') AND team = actor('team') AND status = 'gevraagd'",
+      "input": {
+        "type": "object",
+        "required": [
+          "oordeel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "oordeel": {
+            "enum": [
+              "positief",
+              "positief-met-voorwaarden",
+              "negatief"
+            ],
+            "title": "Advies"
+          },
+          "voorwaarden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Voorwaarden"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting (zichtbaar voor alle partners)"
+          },
+          "vertrouwelijk": {
+            "type": "string",
+            "title": "Vertrouwelijk (alleen burgemeester en uw organisatie)",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.verdaagd": {
+      "title": "Beslistermijn verlengen",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'evenementen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "weken",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "weken": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Weken",
+            "maximum": 8
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.besloten": {
+      "title": "Besluiten over de vergunning",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') IN ('evenementen', 'burgemeester')",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "verleend",
+              "geweigerd"
+            ],
+            "title": "Besluit"
+          },
+          "voorwaarden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Extra voorwaarden"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering"
+          },
+          "weigeringsgrond": {
+            "enum": [
+              "openbare-orde",
+              "openbare-veiligheid",
+              "volksgezondheid",
+              "milieu"
+            ],
+            "title": "Weigeringsgrond"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.geschouwd": {
+      "title": "Schouw vastleggen",
+      "module": "evenementen",
+      "rule": "actor('team') IN ('evenementen','toezicht','brandweer')",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Mag het evenement open?"
+          },
+          "punten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Punten"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.afgelast": {
+      "title": "Evenement afgelasten",
+      "module": "evenementen",
+      "rule": "organisator = actor() OR (actor('rol') = 'medewerker' AND actor('team') IN ('evenementen', 'burgemeester'))",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "evenementen",
+      "rule": "organisator = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.evenementen.evenement.geevalueerd": {
+      "title": "Evaluatie vastleggen",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'evenementen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verslag",
+          "incidenten"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bezoekers": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Werkelijk aantal bezoekers"
+          },
+          "incidenten": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Aantal incidenten"
+          },
+          "verslag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Verslag"
+          },
+          "aandachtspunten": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Aandachtspunten voor volgend jaar"
+          }
+        }
+      }
+    },
+    "nl.vng.evenementen.evenement.melding-akkoord": {
+      "title": "Melding akkoord (niets gehoord)",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.evenementen.evenement.adviestermijn-verstreken": {
+      "title": "Adviestermijn verstreken",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.evenementen.evenement.geweest": {
+      "title": "Evenement is geweest",
+      "module": "evenementen",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}
