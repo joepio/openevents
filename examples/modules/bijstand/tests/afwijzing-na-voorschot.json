@@ -1,0 +1,19 @@
+{
+  "naam": "Bijstand: een afwijzing na een voorschot maakt het voorschot een vordering; de gemeente kan ook afzien",
+  "personen": {"piet": {"rol": "inwoner"}, "ria": {"rol": "medewerker", "team": "inkomen"}, "ben": {"rol": "medewerker", "team": "inkomen"}},
+  "stappen": [
+    {"nu": "2027-01-04T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:piet", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/piet", "naam": "Piet", "geboortedatum": "1970-01-01", "adres": "urn:bag:a1"}]},
+    {"door": "piet", "doe": "nl.vng.bijstand.aanvraag.gemeld", "subject": "urn:bij:5", "data": {}},
+    {"door": "piet", "doe": "nl.vng.bijstand.aanvraag.ingediend", "subject": "urn:bij:5", "data": {"leefvorm": "alleenstaand", "inkomen": 100000, "vermogen": 0, "rekening": "NL91ABNA0417164300"}},
+    {"wekkers": "2027-02-01T10:00:00Z"},
+    {"door": "ria", "doe": "nl.vng.bijstand.aanvraag.voorgesteld", "subject": "urn:bij:5", "data": {"besluit": "afwijzing", "motivering": "Het inkomen blijkt hoger dan de norm."}},
+    {"door": "ben", "doe": "nl.vng.bijstand.aanvraag.getoetst", "subject": "urn:bij:5", "data": {"akkoord": true}},
+    {"stand": "urn:bij:5", "door": "piet", "bevat": {"status": "afgewezen"}},
+    {"stand": "urn:bij:5/vordering/1", "door": "piet", "bevat": {"soort": "voorschot", "bedrag": 31364, "status": "voorgenomen"}},
+    {"door": "ria", "doe": "nl.vng.bijstand.vordering.vastgesteld", "subject": "urn:bij:5/vordering/1", "data": {"terugvorderen": true, "bedrag": 20000, "motivering": "Deel kwijtgescholden: het onderzoek duurde te lang."}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "mine": true}, "door": "piet", "aantal": 1, "bevat": [{"bedrag": 20000}]},
+    {"door": "piet", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:bij:5/vordering/1/betaling", "data": {"transactie": "t1"}},
+    {"stand": "urn:bij:5/vordering/1", "door": "piet", "bevat": {"status": "voldaan", "open": 0}}
+  ]
+}

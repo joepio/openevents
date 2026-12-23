@@ -1,0 +1,1429 @@
+{
+  "id": "nl.vng.bijstand",
+  "version": "0.1.0",
+  "title": "Bijstand",
+  "description": "Bijstandsuitkering levensonderhoud: melding, zoektermijn, aanvraag, voorschot, besluit met vier ogen, maandelijkse betaling met inkomstenverrekening, wijzigingen met terugwerkende kracht, terugvordering, boete, maatregel, heronderzoek en einde.",
+  "types": {
+    "nl.vng.bijstand.aanvraag": {
+      "title": "Aanvraag bijstandsuitkering",
+      "queryable": [
+        "inwoner",
+        "partner",
+        "status",
+        "team",
+        "behandelaar",
+        "beslisTot"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "gemeld",
+          "status",
+          "team"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "zoektermijnTot": {
+            "type": "string"
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "leefvorm": {
+            "enum": [
+              "alleenstaand",
+              "alleenstaande-ouder",
+              "gehuwd"
+            ]
+          },
+          "huisgenoten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "leeftijd"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "leeftijd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Leeftijd"
+                },
+                "studeert": {
+                  "type": "boolean",
+                  "title": "Volgt een opleiding"
+                },
+                "commercieel": {
+                  "type": "boolean",
+                  "title": "Huurt of verhuurt een kamer tegen een normale prijs"
+                }
+              }
+            },
+            "title": "Volwassen huisgenoten (zonder partner)"
+          },
+          "kostendelers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "wisselendeInkomsten": {
+            "type": "boolean"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "pattern": "^NL\\d{2}[A-Z]{4}\\d{10}$",
+            "x-persoonsgegeven": "financieel"
+          },
+          "gewensteIngang": {
+            "type": "string"
+          },
+          "redenEerder": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "partnerAkkoord": {
+            "type": "boolean"
+          },
+          "gevraagd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gevraagdOp": {
+            "type": "string"
+          },
+          "herstelTot": {
+            "type": "string"
+          },
+          "aangeleverd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "voorschotten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "maand": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "x-persoonsgegeven": "financieel"
+                },
+                "op": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "voorstel": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "status": {
+            "enum": [
+              "zoektermijn",
+              "gemeld",
+              "ingediend",
+              "onvolledig",
+              "toetsen",
+              "toegekend",
+              "afgewezen",
+              "buiten-behandeling",
+              "ingetrokken"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "uitkering": {
+            "type": "string"
+          },
+          "opdrachten": {
+            "type": "array",
+            "x-persoonsgegeven": "financieel"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'inkomen' OR actor('rol') = 'systeem' OR actor('rol') = 'kcc'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "status",
+              "gemeld",
+              "ingediend",
+              "beslisTot",
+              "herstelTot"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P10Y"
+      }
+    },
+    "nl.vng.bijstand.uitkering": {
+      "title": "Bijstandsuitkering",
+      "queryable": [
+        "inwoner",
+        "partner",
+        "status",
+        "team"
+      ],
+      "references": [
+        "aanvraag"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "ingang",
+          "situaties",
+          "status",
+          "rekening"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "aanvraag": {
+            "type": "string"
+          },
+          "ingang": {
+            "type": "string"
+          },
+          "einde": {
+            "type": "string"
+          },
+          "situaties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "per",
+                "leefvorm",
+                "norm",
+                "normInclusief"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "per": {
+                  "type": "string"
+                },
+                "leefvorm": {
+                  "enum": [
+                    "alleenstaand",
+                    "alleenstaande-ouder",
+                    "gehuwd"
+                  ]
+                },
+                "kostendelers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "norm": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "x-persoonsgegeven": "financieel"
+                },
+                "normInclusief": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "x-persoonsgegeven": "financieel"
+                },
+                "vrijlating": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "percentage": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tot": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "wisselendeInkomsten": {
+            "type": "boolean"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "pattern": "^NL\\d{2}[A-Z]{4}\\d{10}$",
+            "x-persoonsgegeven": "financieel"
+          },
+          "nieuweRekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "pattern": "^NL\\d{2}[A-Z]{4}\\d{10}$",
+            "x-persoonsgegeven": "financieel"
+          },
+          "status": {
+            "enum": [
+              "lopend",
+              "opgeschort",
+              "beeindigd"
+            ]
+          },
+          "opschorting": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "maatregelen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "gemeldeWijziging": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "laatsteHeronderzoek": {
+            "type": "object"
+          },
+          "opdrachten": {
+            "type": "array",
+            "x-persoonsgegeven": "financieel"
+          },
+          "telling": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "team": {
+            "type": "string"
+          },
+          "redenEinde": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'inkomen' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P10Y"
+      }
+    },
+    "nl.vng.bijstand.maand": {
+      "title": "Maandspecificatie",
+      "queryable": [
+        "uitkering",
+        "maand",
+        "status"
+      ],
+      "references": [
+        "uitkering"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "uitkering",
+          "maand",
+          "status"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "uitkering": {
+            "type": "string"
+          },
+          "maand": {
+            "type": "string"
+          },
+          "norm": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "vrijgelaten": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "maatregel": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "recht": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "reservering": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "inhouding": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "uitbetaald": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "wacht-op-opgave",
+              "aangehouden",
+              "betaald"
+            ]
+          },
+          "herrekend": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "vakantiegeldBetaald": {
+            "type": "boolean"
+          },
+          "opgaveDoor": {
+            "enum": [
+              "inwoner",
+              "gemeente"
+            ]
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'inkomen' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      }
+    },
+    "nl.vng.bijstand.besluit": {
+      "title": "Besluit bijstand",
+      "queryable": [
+        "zaak",
+        "soort"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "zaak",
+          "soort",
+          "datum"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "zaak": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "toekenning",
+              "afwijzing",
+              "buiten-behandeling",
+              "wijziging",
+              "maatregel",
+              "terugvordering",
+              "boete",
+              "voortzetting",
+              "beeindiging",
+              "intrekking"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "grondslag": {
+            "type": "string"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "datum": {
+            "type": "string"
+          },
+          "voorbereid": {
+            "type": "string"
+          },
+          "door": {
+            "type": "string"
+          },
+          "rechtsmiddel": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'inkomen' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      }
+    },
+    "nl.vng.bijstand.vordering": {
+      "title": "Vordering op een uitkering",
+      "queryable": [
+        "uitkering",
+        "status",
+        "soort"
+      ],
+      "references": [
+        "uitkering"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "uitkering",
+          "soort",
+          "bedrag",
+          "open",
+          "status"
+        ],
+        "properties": {
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "uitkering": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "terugvordering",
+              "voorschot",
+              "boete"
+            ]
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "open": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "maanden": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reden": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "voorgenomen",
+              "vastgesteld",
+              "afgezien",
+              "voldaan"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "verwijtbaarheid": {
+            "type": "string"
+          },
+          "betaling": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR partner = actor() OR actor('team') = 'inkomen' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor() OR partner = actor()"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.bijstand.aanvraag.gemeld": {
+      "title": "Melden voor bijstand",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'inwoner' OR actor('rol') = 'kcc'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "namens": {
+            "type": "string",
+            "title": "Voor wie? (als de balie helpt)"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.zoektermijn-vervallen": {
+      "title": "Zoektermijn van vier weken overslaan",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waarom kan deze jongere niet wachten?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.zoektermijn-voorbij": {
+      "title": "Zoektermijn voorbij",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.bijstand.aanvraag.ingediend": {
+      "title": "Bijstand aanvragen",
+      "module": "bijstand",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "leefvorm",
+          "inkomen",
+          "vermogen",
+          "rekening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "leefvorm": {
+            "enum": [
+              "alleenstaand",
+              "alleenstaande-ouder",
+              "gehuwd"
+            ],
+            "title": "Hoe woont u?"
+          },
+          "partner": {
+            "type": "string",
+            "title": "Partner"
+          },
+          "huisgenoten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "leeftijd"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "leeftijd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Leeftijd"
+                },
+                "studeert": {
+                  "type": "boolean",
+                  "title": "Volgt een opleiding"
+                },
+                "commercieel": {
+                  "type": "boolean",
+                  "title": "Huurt of verhuurt een kamer tegen een normale prijs"
+                }
+              }
+            },
+            "title": "Volwassen huisgenoten (zonder partner)"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Netto inkomen per maand (centen)"
+          },
+          "wisselendeInkomsten": {
+            "type": "boolean",
+            "title": "Wisselt uw inkomen per maand?"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Spaargeld en bezit min schulden (centen)"
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "pattern": "^NL\\d{2}[A-Z]{4}\\d{10}$",
+            "x-persoonsgegeven": "financieel"
+          },
+          "gewensteIngang": {
+            "type": "string",
+            "format": "date",
+            "title": "Vanaf wanneer? (als dat eerder is dan uw melding)"
+          },
+          "redenEerder": {
+            "type": "string",
+            "title": "Waarom kon u zich niet eerder melden?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.medeondertekend": {
+      "title": "Meetekenen als partner",
+      "module": "bijstand",
+      "rule": "partner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.bijstand.aanvraag.aanvulling-gevraagd": {
+      "title": "Gegevens opvragen",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Wat ontbreekt er?",
+            "minItems": 1
+          },
+          "dagen": {
+            "type": "integer",
+            "minimum": 7,
+            "title": "Termijn (dagen)"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.aangevuld": {
+      "title": "Gegevens aanleveren",
+      "module": "bijstand",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "bijlagen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bestanden",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.buiten-behandeling": {
+      "title": "Buiten behandeling laten",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.voorschot-verstrekt": {
+      "title": "Voorschot verstrekken",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND actor('team') = 'inkomen')",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.bijstand.aanvraag.voorgesteld": {
+      "title": "Besluit voorbereiden",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "besluit",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "besluit": {
+            "enum": [
+              "toekenning",
+              "afwijzing"
+            ],
+            "title": "Voorstel"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "eerderAkkoord": {
+            "type": "boolean",
+            "title": "Eerdere ingangsdatum toekennen (individuele omstandigheden)"
+          },
+          "norm": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Afwijkende norm per maand (centen), bijvoorbeeld bij 18 tot 21 jaar"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.getoetst": {
+      "title": "Voorstel toetsen en besluiten",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord met het voorstel"
+          },
+          "opmerking": {
+            "type": "string",
+            "title": "Opmerking (verplicht bij niet akkoord)",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "bijstand",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.bijstand.uitkering.maand-berekend": {
+      "title": "Maand berekenen en betalen",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "maand"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "maand": {
+            "type": "string",
+            "title": "Maand (jjjj-mm)",
+            "pattern": "^\\d{4}-\\d{2}$"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.inkomsten-opgegeven": {
+      "title": "Inkomsten doorgeven",
+      "module": "bijstand",
+      "rule": "inwoner = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'inkomen')",
+      "input": {
+        "type": "object",
+        "required": [
+          "maand",
+          "inkomen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "maand": {
+            "type": "string",
+            "title": "Maand (jjjj-mm)",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Netto inkomen in die maand (centen)"
+          },
+          "bewijs": {
+            "type": "string",
+            "title": "Loonstrook"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.wijziging-gemeld": {
+      "title": "Verandering doorgeven",
+      "module": "bijstand",
+      "rule": "inwoner = actor() OR partner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "soort",
+          "per"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "soort": {
+            "enum": [
+              "samenwonen",
+              "huisgenoten",
+              "verhuizing",
+              "werk",
+              "vermogen",
+              "gift",
+              "verblijf-buitenland",
+              "anders"
+            ],
+            "title": "Wat verandert er?"
+          },
+          "per": {
+            "type": "string",
+            "format": "date",
+            "title": "Vanaf"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.wijziging-verwerkt": {
+      "title": "Verandering verwerken",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "per",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "per": {
+            "type": "string",
+            "title": "Maand (jjjj-mm)",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "leefvorm": {
+            "enum": [
+              "alleenstaand",
+              "alleenstaande-ouder",
+              "gehuwd"
+            ],
+            "title": "Leefvorm"
+          },
+          "huisgenoten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "leeftijd"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "leeftijd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Leeftijd"
+                },
+                "studeert": {
+                  "type": "boolean",
+                  "title": "Volgt een opleiding"
+                },
+                "commercieel": {
+                  "type": "boolean",
+                  "title": "Huurt of verhuurt een kamer tegen een normale prijs"
+                }
+              }
+            },
+            "title": "Volwassen huisgenoten (zonder partner)"
+          },
+          "vrijlating": {
+            "type": "object",
+            "title": "Inkomsten vrijlaten",
+            "required": [
+              "percentage",
+              "tot"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "percentage": {
+                "type": "integer",
+                "minimum": 1,
+                "title": "Percentage",
+                "maximum": 25
+              },
+              "tot": {
+                "type": "string",
+                "title": "Maand (jjjj-mm)",
+                "pattern": "^\\d{4}-\\d{2}$"
+              }
+            }
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.rekening-gewijzigd": {
+      "title": "Ander rekeningnummer doorgeven",
+      "module": "bijstand",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "rekening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "pattern": "^NL\\d{2}[A-Z]{4}\\d{10}$",
+            "x-persoonsgegeven": "financieel"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.rekening-gecontroleerd": {
+      "title": "Nieuw rekeningnummer controleren",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord",
+          "controle"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          },
+          "controle": {
+            "enum": [
+              "bankafschrift",
+              "iban-naamcontrole",
+              "gebeld"
+            ],
+            "title": "Hoe gecontroleerd?"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.opgeschort": {
+      "title": "Uitkering opschorten",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Welke gegevens ontbreken?",
+            "x-vrijeTekst": true
+          },
+          "dagen": {
+            "type": "integer",
+            "minimum": 7,
+            "title": "Hersteltermijn (dagen)"
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.gegevens-aangeleverd": {
+      "title": "Gegevens aanleveren",
+      "module": "bijstand",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "bijlagen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bestanden",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.opschorting-opgeheven": {
+      "title": "Opschorting opheffen",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.bijstand.uitkering.maatregel-opgelegd": {
+      "title": "Maatregel opleggen",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "gedraging",
+          "percentage",
+          "maanden",
+          "gehoord",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "gedraging": {
+            "enum": [
+              "geen-inspanning-werk",
+              "afspraak-gemist",
+              "traject-geweigerd",
+              "werk-verloren-door-eigen-toedoen"
+            ],
+            "title": "Gedraging"
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 5,
+            "title": "Verlaging (%)",
+            "maximum": 100
+          },
+          "maanden": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Aantal maanden",
+            "maximum": 3
+          },
+          "gehoord": {
+            "type": "boolean",
+            "title": "De inwoner kon reageren"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering, ook over de persoonlijke omstandigheden",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.heronderzocht": {
+      "title": "Heronderzoek afronden",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst",
+          "verslag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "ongewijzigd",
+              "wijzigen",
+              "beeindigen"
+            ],
+            "title": "Uitkomst"
+          },
+          "verslag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Verslag",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.uitkering.beeindigd": {
+      "title": "Uitkering beëindigen",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "per",
+          "reden",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "per": {
+            "type": "string",
+            "title": "Maand (jjjj-mm)",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "reden": {
+            "enum": [
+              "werk",
+              "samenwonen",
+              "verhuisd",
+              "vermogen",
+              "op-verzoek",
+              "gegevens-niet-aangeleverd",
+              "overleden",
+              "aow"
+            ],
+            "title": "Reden"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.vordering.vastgesteld": {
+      "title": "Terugvordering besluiten",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "terugvorderen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "terugvorderen": {
+            "type": "boolean",
+            "title": "Terugvorderen"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bedrag, als u een deel terugvordert (centen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.vordering.beboet": {
+      "title": "Boete opleggen",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verwijtbaarheid",
+          "gehoord",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verwijtbaarheid": {
+            "enum": [
+              "verminderd",
+              "normaal",
+              "grove-schuld",
+              "opzet",
+              "geen"
+            ],
+            "title": "Verwijtbaarheid"
+          },
+          "gehoord": {
+            "type": "boolean",
+            "title": "De inwoner kon reageren"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.bijstand.vordering.afgelost": {
+      "title": "Aflossing verwerken",
+      "module": "bijstand",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Bedrag"
+          }
+        }
+      }
+    }
+  }
+}
