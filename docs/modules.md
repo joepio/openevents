@@ -32,8 +32,20 @@ Vierentwintig modules draaien, elk met scenariotests. Ze wijken op een paar punt
 | `klachten` | `nl.vng.klachten` | Awb hoofdstuk 9: eerst bellen, onpartijdige behandelaar, reactie en horen, verdagen, verbetering als taak, vraag `jaarverslag` |
 | `burgerlijkestand` | `nl.vng.burgerlijkestand` | trouwen, partnerschap en omzetting: twee handtekeningen, wachttijd, vrije tijden (vraag `tijden`), geen dubbele boekingen, getuigen, voltrekking schrijft in basisregistraties |
 | `leerplicht` | `nl.vng.leerplicht` | verzuim per leerling van melding tot nazorg, hulp voor straf, Halt of proces-verbaal; verlof door directeur of leerplichtambtenaar |
+| `jeugdhulp` | `nl.vng.jeugdhulp` | hulpvraag of verwijzing, onderzoek en besluit; tekenen en meelezen naar leeftijd, eigen verhaal per ouder, plan voor achttien |
+| `leerlingenvervoer` | `nl.vng.leerlingenvervoer` | recht en vorm van vervoer (vraag `advies`), schema per dagdeel met twee adressen, ritlijst, kilometers declareren, schorsen |
+| `inburgering` | `nl.vng.inburgering` | aanmelding, intake, plan binnen tien weken, drie routes, uren en examens, boete pas na waarschuwing en door twee mensen |
+| `minima` | `nl.vng.minima` | inkomenstoeslag en bijzondere bijstand (vraag `berekening`), ook uit eigen beweging voor wie al jaren bijstand heeft |
+| `urgentie` | `nl.vng.urgentie` | voorrang op een woning: wijzer, leges, commissieadvies, verklaring, afgeschermd dossier na geweld |
+| `horeca` | `nl.vng.horeca` | alcoholvergunning met toetsen door politie en Bibob, leidinggevenden, schorsen, ontheffing voor een feest |
+| `woz` | `nl.vng.woz` | aanslag, betalen in termijnen, bezwaar met hertaxatie en verrekening |
+| `geboorte` | `nl.vng.geboorte` | erkennen, verklaring van de verloskundige, aangifte, naamkeuze, inschrijven in de demo-BRP |
+| `begraven` | `nl.vng.begraven` | aangifte van overlijden, verlof, uitvaart boeken, grafrecht uitgeven, verlengen en overschrijven |
+| `afval` | `nl.vng.afval` | grofvuil op afspraak, afvalpas, bezoek aan de milieustraat |
+| `schade` | `nl.vng.schade` | schadeclaim met eerdere meldingen van die plek, beheerder, verzekeraar, voorstel en uitbetaling |
+| `avgverzoek` | `nl.vng.avgverzoek` | inzage, correctie en wissen, met een deelvraag per afdeling |
 
-De laatste zeven hebben elk een map in [diensten/](../diensten/) met blueprint, doelbindingen en juridische bronnen. Wat gemeenten in uitvragen voor deze processen vragen, staat in [domein-eisen.md](domein-eisen.md).
+De laatste negentien hebben elk een map in [diensten/](../diensten/) met blueprint, doelbindingen en juridische bronnen. Wat gemeenten in uitvragen voor deze processen vragen, staat in [domein-eisen.md](domein-eisen.md).
 
 Een module is een map:
 

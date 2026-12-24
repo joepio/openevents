@@ -21,7 +21,7 @@ Tijdens het fieldlab MijnGesprekken (10 november 2026) bleek er belangstelling v
 | Profielen | types, handelingen en regels, tijdens runtime te registreren; elk event is een commit ([ADR-0008](docs/adr/0008-events-zijn-commits.md)) |
 | Autorisatie | een recht is een query: per type een leesregel in dezelfde filtertaal, met `actor()` uit het token en paden naar teams en deelnames; altijd met AND bij de query, vóór paginering, ook op de stroom |
 | Wissen | crypto-shredding per onderwerp, plus tombstone-events |
-| Modules | domeinlogica als kleine open modules in een WASM-sandbox (JS): verwerken, reageren, wekkers, mogelijke handelingen, vragen. Vierentwintig modules met scenariotests, onder meer bezwaar, betaling, paspoort, meldingen openbare ruimte, verhuizing, parkeren, omgevingsvergunning, toezicht, handhaving, Wmo, Woo, bijstand, schuldhulp, evenementen, klachten, trouwen, leerplicht en basisregistraties |
+| Modules | domeinlogica als kleine open modules in een WASM-sandbox (JS): verwerken, reageren, wekkers, mogelijke handelingen, vragen. Zesendertig modules met scenariotests, onder meer bezwaar, betaling, paspoort, meldingen openbare ruimte, verhuizing, parkeren, omgevingsvergunning, toezicht, handhaving, Wmo, Woo, bijstand, schuldhulp, evenementen, klachten, trouwen, leerplicht en basisregistraties |
 | Opslag | eigen kern in Rust op een key-value-store achter een trait |
 
 ## Documentatie
