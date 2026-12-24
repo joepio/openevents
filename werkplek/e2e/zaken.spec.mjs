@@ -191,11 +191,15 @@ test('gegevens aanpassen kan op de zaak zelf, voor wie dat mag',async({wie,api})
     const lezen=merve.knop('Bericht lezen',bericht), data=merve.knop('Data',bericht);
     await expect(lezen).toHaveAttribute('aria-expanded','true');
     await expect(bericht.locator('.paneel')).toHaveCount(1);
-    const plek=await data.boundingBox();
+    // Within the message: a click may scroll the page, depending on the height of the fonts.
+    const plek=()=>bericht.evaluate(li=>{
+      const knop=[...li.querySelectorAll('button')].find(b=>b.textContent.trim()==='Data').getBoundingClientRect(), vak=li.getBoundingClientRect();
+      return [knop.x-vak.x,knop.y-vak.y];
+    });
+    const eerst=await plek();
     await lezen.click();
     await expect(bericht.locator('.paneel')).toHaveCount(0);
-    const nu=await data.boundingBox();
-    expect([nu.x,nu.y]).toEqual([plek.x,plek.y]);
+    expect(await plek()).toEqual(eerst);
     await data.click();
     await expect(bericht.locator('.paneel')).toHaveCount(1);
     await expect(bericht.locator('pre.ruw')).toContainText('openevents.bericht');
