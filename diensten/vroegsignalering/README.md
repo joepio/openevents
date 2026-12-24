@@ -25,7 +25,6 @@ Klantreizen als test:
 - Aanlevering in bulk en matching op BSN met de landelijke standaard.
 - Maandcijfers voor de landelijke monitor.
 - Leesfilters uit de doelbindingen dwingt de engine nog niet af.
-- Elke medewerker kan berichten lezen, ook als het dossier zelf dicht is. Daarom staan er geen bedragen of redenen in berichten. De echte oplossing is een leesregel op berichten die de zaak volgt.
 
 ## De reis
 

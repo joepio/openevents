@@ -5,7 +5,7 @@
 //! the action and its rule, idempotency and `previousCommit`. Every event is a commit
 //! (ADR-0008); the state of a resource is its commits applied in order.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, RwLock};
 
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{broadcast, Mutex};
 
-use crate::cql2::{self, ActorContext, Expr, Refs};
+use crate::cql2::{self, Access, ActorContext, Expr, Refs};
 use crate::kv::{prefix_end, KvError, KvStore, Op};
 use crate::profile::{self, Action, CommitOp, CommitSpec, Profile, SubjectType};
 use crate::tekst;
@@ -306,7 +306,7 @@ fn k_counter(key: &str) -> Vec<u8> {
     format!("counter/{key}").into_bytes()
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Profiles {
     by_id: HashMap<String, Arc<Profile>>,
     type_owner: HashMap<String, String>,
@@ -327,7 +327,7 @@ impl Profiles {
 
 pub struct Register {
     kv: Arc<dyn KvStore>,
-    profiles: RwLock<Profiles>,
+    profiles: RwLock<Arc<Profiles>>,
     write_lock: Mutex<()>,
     tx: broadcast::Sender<Arc<StoredEvent>>,
 }
@@ -396,9 +396,65 @@ struct RuleRefs<'a> {
     reg: &'a Register,
     overlay: Option<&'a HashMap<String, Option<SubjectRecord>>>,
     cache: RefCell<HashMap<String, Option<Value>>>,
+    access: RefCell<HashMap<(String, String), Access>>,
+    /// How many `readable()` rules deep we are.
+    depth: Cell<usize>,
+}
+
+/// A `readable()` rule may lead to a type that has one too (a bericht under a besluit
+/// under a zaak). Deeper than this, or in a circle, nobody reads it.
+const MAX_READABLE: usize = 4;
+
+impl RuleRefs<'_> {
+    fn record(&self, subject: &str) -> Option<SubjectRecord> {
+        match self.overlay.and_then(|o| o.get(subject)) {
+            Some(r) => r.clone(),
+            None => self.reg.load_record(subject).ok().flatten(),
+        }
+        .filter(|r| !r.deleted)
+    }
 }
 
 impl Refs for RuleRefs<'_> {
+    fn access(&self, subject: &str, actor: &ActorContext) -> Access {
+        let depth = self.depth.get();
+        if depth >= MAX_READABLE {
+            return Access::None;
+        }
+        let key = (
+            subject.to_string(),
+            format!("{} {}", actor.id, actor.claims),
+        );
+        if let Some(a) = self.access.borrow().get(&key) {
+            return *a;
+        }
+        let who = Actor {
+            id: actor.id.clone(),
+            claims: actor.claims.clone(),
+            admin: false,
+        };
+        self.depth.set(depth + 1);
+        let found = self.record(subject).and_then(|r| {
+            let ps = self.reg.profiles();
+            let (p, name) = ps.subject_type(&r.type_name)?;
+            let t = &p.types[name];
+            if !readable_by(t, &r, &who, self) {
+                return None;
+            }
+            Some(match visible_fields(t, &r.state, &who, self) {
+                Some(_) => Access::Limited,
+                None => Access::Full,
+            })
+        });
+        self.depth.set(depth);
+        let a = found.unwrap_or(Access::None);
+        // Deeper answers may have been cut off by the limit.
+        if depth == 0 {
+            self.access.borrow_mut().insert(key, a);
+        }
+        a
+    }
+
     fn get(&self, subject: &str) -> Option<Value> {
         if let Some(r) = self.overlay.and_then(|o| o.get(subject)) {
             return r.as_ref().filter(|r| !r.deleted).map(|r| r.state.clone());
@@ -432,7 +488,7 @@ impl Refs for ReaderRefs<'_> {
             return v.clone();
         }
         let v = self.reg.load_record(subject).ok().flatten().and_then(|r| {
-            let ps = self.reg.profiles.read().unwrap();
+            let ps = self.reg.profiles();
             let (p, name) = ps.subject_type(&r.type_name)?;
             let t = &p.types[name];
             let rules = self.reg.rule_refs(None);
@@ -494,7 +550,7 @@ impl Register {
         let (tx, _) = broadcast::channel(1024);
         let reg = Register {
             kv,
-            profiles: RwLock::new(Profiles::default()),
+            profiles: RwLock::default(),
             write_lock: Mutex::new(()),
             tx,
         };
@@ -522,7 +578,7 @@ impl Register {
     /// extra entry only makes a query check one resource more.
     fn ensure_indexes(&self) -> Result<(), RegisterError> {
         let defs: Vec<(String, Arc<Profile>)> = {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             ps.by_id
                 .values()
                 .flat_map(|p| p.types.keys().map(move |n| (n.clone(), p.clone())))
@@ -619,7 +675,7 @@ impl Register {
                     return Ok(None);
                 }
                 let targets: Vec<String> = {
-                    let ps = self.profiles.read().unwrap();
+                    let ps = self.profiles();
                     ps.by_id
                         .values()
                         .flat_map(|p| p.types.values())
@@ -687,6 +743,8 @@ impl Register {
             reg: self,
             overlay,
             cache: RefCell::default(),
+            access: RefCell::default(),
+            depth: Cell::new(0),
         }
     }
 
@@ -716,8 +774,15 @@ impl Register {
 
     // ---------- profiles ----------
 
+    /// The profiles as they are now. A snapshot, not a lock: a rule that reads another
+    /// type looks here again while the caller still uses its own.
+    fn profiles(&self) -> Arc<Profiles> {
+        self.profiles.read().unwrap().clone()
+    }
+
     fn install(&self, p: Profile) {
-        let mut ps = self.profiles.write().unwrap();
+        let mut guard = self.profiles.write().unwrap();
+        let ps = Arc::make_mut(&mut guard);
         if let Some(old) = ps.by_id.remove(&p.id) {
             for t in old.types.keys() {
                 ps.type_owner.remove(t);
@@ -748,7 +813,7 @@ impl Register {
             );
         }
         {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             for t in p.types.keys() {
                 if let Some(owner) = ps.type_owner.get(t) {
                     if owner != id {
@@ -798,17 +863,17 @@ impl Register {
 
     /// The profile that owns this type.
     pub fn profile_of_type(&self, type_name: &str) -> Option<String> {
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         ps.subject_type(type_name).map(|(p, _)| p.id.clone())
     }
 
     /// Is this action (event type) registered in one of the profiles?
     pub fn knows_action(&self, name: &str) -> bool {
-        self.profiles.read().unwrap().action(name).is_some()
+        self.profiles().action(name).is_some()
     }
 
     pub fn list_profiles(&self) -> Vec<Value> {
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let mut list: Vec<_> = ps
             .by_id
             .values()
@@ -830,7 +895,7 @@ impl Register {
     }
 
     fn readable(&self, record: &SubjectRecord, actor: &Actor) -> bool {
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         match ps.subject_type(&record.type_name) {
             Some((p, name)) => readable_by(&p.types[name], record, actor, &self.rule_refs(None)),
             None => actor.admin,
@@ -850,7 +915,7 @@ impl Register {
         let Some(r) = self.load_record(subject)? else {
             return Err(RegisterError::NotFound);
         };
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let refs = self.rule_refs(None);
         match ps.subject_type(&r.type_name) {
             Some((p, name)) if readable_by(&p.types[name], &r, actor, &refs) => {
@@ -909,7 +974,7 @@ impl Register {
             return Err(RegisterError::NotFound);
         }
         let mut refs: Vec<(String, String)> = {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             ps.by_id
                 .values()
                 .flat_map(|p| {
@@ -1080,7 +1145,7 @@ impl Register {
                 (Visibility::Hidden, false)
             });
         };
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         Ok(match ps.subject_type(&r.type_name) {
             Some((p, name)) => {
                 let t = &p.types[name];
@@ -1137,7 +1202,7 @@ impl Register {
         }
         let feed_cursor = self.head()?;
         let mut types: Vec<String> = {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             ps.by_id
                 .values()
                 .flat_map(|p| {
@@ -1234,7 +1299,7 @@ impl Register {
                 subjects.insert(subject.to_string());
             }
         }
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let rules = self.rule_refs(None);
         // A record this actor may read, as it may be seen.
         let visible =
@@ -1306,7 +1371,7 @@ impl Register {
     fn query_type(&self, actor: &Actor, req: &QueryRequest) -> Result<Value, RegisterError> {
         let feed_cursor = self.head()?;
         let (profile, type_name) = {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             match ps.subject_type(&req.type_name) {
                 Some((p, n)) => (p, n.to_string()),
                 None => {
@@ -1334,7 +1399,7 @@ impl Register {
                 })?;
                 if e.uses_actor() {
                     return invalid(
-                        "actor() is only allowed in profile rules.",
+                        "actor() and readable() are only allowed in profile rules.",
                         vec![ip(
                             "/filter",
                             "actor-not-allowed",
@@ -1633,7 +1698,7 @@ impl Register {
                 )],
             );
         }
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let mut out = Vec::new();
         for (i, inc) in list.iter().enumerate() {
             let at = format!("/include/{i}");
@@ -1689,7 +1754,7 @@ impl Register {
     ) -> Result<Value, RegisterError> {
         let show =
             |r: &SubjectRecord, fields: &Option<Vec<String>>, via: Option<&str>| -> Option<Value> {
-                let ps = self.profiles.read().unwrap();
+                let ps = self.profiles();
                 let (p, n) = ps.subject_type(&r.type_name)?;
                 let ty = &p.types[n];
                 let refs = self.rule_refs(None);
@@ -1774,7 +1839,7 @@ impl Register {
     /// the current state of the subject (an empty object when there is none yet).
     pub fn check_handeling(&self, actor: &Actor, envelope: &Value) -> Result<(), RegisterError> {
         let ty = envelope["type"].as_str().unwrap_or("");
-        let Some(p) = self.profiles.read().unwrap().action(ty) else {
+        let Some(p) = self.profiles().action(ty) else {
             return Ok(());
         };
         let a = &p.actions[ty];
@@ -1822,7 +1887,7 @@ impl Register {
             .filter(|r| !r.deleted)
             .map(|r| r.state)
             .unwrap_or_else(|| json!({}));
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let refs = self.rule_refs(None);
         let mut out = Vec::new();
         for pid in profiles {
@@ -1922,7 +1987,7 @@ impl Register {
         let profile = if bare {
             None
         } else {
-            match self.profiles.read().unwrap().action(&event_type) {
+            match self.profiles().action(&event_type) {
                 Some(p) => Some(p),
                 None => {
                     return invalid(
@@ -2095,7 +2160,7 @@ impl Register {
         }
         {
             // Keep the indexes in step, in the same batch.
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             let keys = |r: &SubjectRecord| {
                 ps.subject_type(&r.type_name)
                     .map(|(p, n)| index_keys(&p.types[n], r))
@@ -2180,7 +2245,7 @@ impl Register {
     /// Resources whose reference field holds `subject`, from the indexes.
     fn referrers(&self, subject: &str) -> Result<Vec<String>, RegisterError> {
         let refs: Vec<(String, String)> = {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             ps.by_id
                 .values()
                 .flat_map(|p| {
@@ -2239,7 +2304,7 @@ impl Register {
             ops.push(Op::Delete(k));
         }
         {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             if let Some((p, n)) = ps.subject_type(&record.type_name) {
                 ops.extend(index_keys(&p.types[n], &record).into_iter().map(Op::Delete));
             }
@@ -2280,7 +2345,7 @@ impl Register {
         let Some(r) = self.load_record(subject)? else {
             return Err(RegisterError::NotFound);
         };
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let refs = self.rule_refs(None);
         match ps.subject_type(&r.type_name) {
             Some((p, name)) if actor.admin || readable_by(&p.types[name], &r, actor, &refs) => {
@@ -2296,7 +2361,7 @@ impl Register {
     /// Resources past their bewaartermijn (`retention` in the profile) at `at`.
     pub fn expired(&self, at: DateTime<Utc>) -> Result<Vec<String>, RegisterError> {
         let types: Vec<(String, Arc<Profile>)> = {
-            let ps = self.profiles.read().unwrap();
+            let ps = self.profiles();
             ps.by_id
                 .values()
                 .flat_map(|p| {
@@ -2422,7 +2487,7 @@ impl Register {
                     _ => None,
                 }
             });
-        let ps = self.profiles.read().unwrap();
+        let ps = self.profiles();
         let type_name = match (&live_before, &declared) {
             (Some(b), Some(d)) if !type_matches(&b.type_name, d) => {
                 return bad(

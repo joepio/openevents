@@ -26,7 +26,6 @@ Klantreizen als test:
 - De vtlb-berekening zelf, kredietverlening door een kredietbank, moratorium (Wgs art. 5) en de Wsnp.
 - Schuldenknooppunt.
 - Leesfilters uit de doelbindingen dwingt de engine nog niet af.
-- Elke medewerker kan berichten lezen, ook als het dossier zelf dicht is. Daarom staan er geen bedragen of redenen in berichten. De echte oplossing is een leesregel op berichten die de zaak volgt.
 
 ## De reis
 

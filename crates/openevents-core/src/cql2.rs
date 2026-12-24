@@ -41,7 +41,23 @@ pub enum Expr {
     /// `a LIKE 'patroon%'`: `%` is any run of characters, `_` exactly one.
     Like(Operand, Operand),
     IsNull(Operand),
+    /// `readable(zaak)`: the actor may read the subject this path points at, by the read
+    /// rule of that subject's own type. `readable(zaak, 'all')`: and no field is hidden.
+    /// For profile rules only.
+    Readable {
+        path: String,
+        all: bool,
+    },
     Bool(bool),
+}
+
+/// What an actor sees of a subject.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    None,
+    /// Readable, but a field rule hides part of it.
+    Limited,
+    Full,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq)]
@@ -64,6 +80,12 @@ pub struct ActorContext {
 /// visible fields) for client filters.
 pub trait Refs {
     fn get(&self, subject: &str) -> Option<Value>;
+
+    /// What this actor sees of a subject, for `readable()`. Nothing, unless the register
+    /// answers it.
+    fn access(&self, _subject: &str, _actor: &ActorContext) -> Access {
+        Access::None
+    }
 }
 
 /// No references: a path into a string matches nothing.
@@ -79,7 +101,7 @@ impl Refs for NoRefs {
 pub const MAX_HOPS: usize = 3;
 
 impl Expr {
-    /// Does the filter use `actor()`? Client filters may not; profile rules may.
+    /// Does the filter depend on who asks: `actor()` or `readable()`? Client filters may not; profile rules may.
     pub fn uses_actor(&self) -> bool {
         fn op(o: &Operand) -> bool {
             matches!(o, Operand::Actor(_))
@@ -91,6 +113,7 @@ impl Expr {
             Expr::In(a, list) => op(a) || list.iter().any(op),
             Expr::IsNull(a) => op(a),
             Expr::Like(a, b) => op(a) || op(b),
+            Expr::Readable { .. } => true,
             Expr::Bool(_) => false,
         }
     }
@@ -120,6 +143,7 @@ impl Expr {
                     op(a, out);
                     op(b, out)
                 }
+                Expr::Readable { path, .. } => out.push(path.clone()),
                 Expr::Bool(_) => {}
             }
         }
@@ -134,6 +158,13 @@ impl Expr {
     pub fn eval_with(&self, doc: &Value, actor: &ActorContext, refs: &dyn Refs) -> bool {
         match self {
             Expr::Bool(b) => *b,
+            Expr::Readable { path, all } => lookup_refs(doc, path, refs).iter().any(|v| {
+                v.as_str().is_some_and(|s| match refs.access(s, actor) {
+                    Access::Full => true,
+                    Access::Limited => !all,
+                    Access::None => false,
+                })
+            }),
             Expr::And(v) => v.iter().all(|e| e.eval_with(doc, actor, refs)),
             Expr::Or(v) => v.iter().any(|e| e.eval_with(doc, actor, refs)),
             Expr::Not(e) => !e.eval_with(doc, actor, refs),
@@ -177,6 +208,13 @@ impl Expr {
         }
         match self {
             Expr::Bool(b) => json!(b),
+            Expr::Readable { path, all } => {
+                let mut args = vec![json!({ "property": path })];
+                if *all {
+                    args.push(json!("all"));
+                }
+                json!({ "op": "readable", "args": args })
+            }
             Expr::And(v) => {
                 json!({ "op": "and", "args": v.iter().map(|e| e.to_json()).collect::<Vec<_>>() })
             }
@@ -387,6 +425,13 @@ fn parse_json_expr(v: &Value, depth: usize) -> Result<Expr, FilterError> {
                 parse_json_operand(&args[1])?,
             ))
         }
+        "readable" => {
+            let args = args
+                .iter()
+                .map(parse_json_operand)
+                .collect::<Result<Vec<_>, _>>()?;
+            readable(args)
+        }
         "isNull" => {
             if args.len() != 1 {
                 return ferr("isNull: needs one arg");
@@ -457,6 +502,18 @@ fn parse_json_operand(v: &Value) -> Result<Operand, FilterError> {
             Ok(Operand::Literal(v.clone()))
         }
         _ => ferr("unsupported operand"),
+    }
+}
+
+/// `readable(path)` or `readable(path, 'all')`.
+fn readable(args: Vec<Operand>) -> Result<Expr, FilterError> {
+    let mut args = args.into_iter();
+    match (args.next(), args.next(), args.next()) {
+        (Some(Operand::Property(path)), None, None) => Ok(Expr::Readable { path, all: false }),
+        (Some(Operand::Property(path)), Some(Operand::Literal(v)), None) if v == "all" => {
+            Ok(Expr::Readable { path, all: true })
+        }
+        _ => ferr("readable: takes a property and optionally 'all'"),
     }
 }
 
@@ -625,6 +682,16 @@ impl Parser {
             let b = self.keyword("true");
             self.pos += 1;
             return Ok(Expr::Bool(b));
+        }
+        if self.keyword("readable") && self.toks.get(self.pos + 1) == Some(&Tok::LParen) {
+            self.pos += 2;
+            let mut args = vec![self.operand()?];
+            while self.peek() == Some(&Tok::Comma) {
+                self.pos += 1;
+                args.push(self.operand()?);
+            }
+            self.expect(Tok::RParen)?;
+            return readable(args);
         }
         let left = self.operand()?;
         if self.keyword("is") {
@@ -843,5 +910,43 @@ mod tests {
     fn detects_actor() {
         assert!(parse_text("a = actor()").unwrap().uses_actor());
         assert!(!parse_text("a = 'x'").unwrap().uses_actor());
+    }
+
+    #[test]
+    fn readable_follows_the_reference() {
+        struct Zaken;
+        impl Refs for Zaken {
+            fn get(&self, _: &str) -> Option<Value> {
+                None
+            }
+            fn access(&self, subject: &str, actor: &ActorContext) -> Access {
+                match (subject, actor.id.as_str()) {
+                    ("urn:z:1", "team") => Access::Full,
+                    ("urn:z:1", "kcc") => Access::Limited,
+                    _ => Access::None,
+                }
+            }
+        }
+        let doc = json!({ "zaak": "urn:z:1" });
+        let any = parse_text("readable(zaak)").unwrap();
+        let all = parse_text("readable(zaak, 'all')").unwrap();
+        for (who, a, b) in [
+            ("team", true, true),
+            ("kcc", true, false),
+            ("x", false, false),
+        ] {
+            let c = actor(who, json!({}));
+            assert_eq!(any.eval_with(&doc, &c, &Zaken), a, "{who}");
+            assert_eq!(all.eval_with(&doc, &c, &Zaken), b, "{who}");
+            assert!(!any.eval_with(&json!({}), &c, &Zaken), "no zaak, no right");
+            assert!(!any.eval(&doc, &c), "no register, no right");
+        }
+        assert_eq!(parse_json(&any.to_json()).unwrap(), any);
+        assert_eq!(parse_json(&all.to_json()).unwrap(), all);
+        assert!(any.uses_actor(), "not for client filters");
+        assert!(parse_text("readable('urn:z:1')").is_err());
+        assert!(parse_text("readable(zaak, 'some')").is_err());
+        // Still a normal property name.
+        assert!(parse_text("readable = true").is_ok());
     }
 }

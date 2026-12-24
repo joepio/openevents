@@ -84,7 +84,7 @@ Voor leerplicht vonden we een aanbesteding van Amsterdam ([379960](https://www.t
 
 ## Wat de zeven samen laten zien
 
-- **Berichten lekken.** Elke medewerker kan `openevents.bericht` lezen, ook als de zaak zelf voor die persoon dicht is. Voor notities en documenten geldt hetzelfde, en het KCC ziet alle taken. In berichten aan inwoners staan daarom geen bedragen of redenen. Dat is een lapmiddel: het onderwerp verraadt nog dat iemand schuldhulp of bijstand heeft, brieven aan schuldeisers noemen hun bedrag, en de gedeelde modules betaling en uitbetaling noemen het bedrag ook. De goede oplossing zit in de kern: een leesregel op berichten, taken, notities en documenten die de zaak volgt.
+- **Leesrechten volgen de zaak.** Bij het bouwen bleek dat elke medewerker berichten, notities en documenten kon lezen, ook van een zaak die voor die persoon dicht is. Dat is opgelost in de kern met de regel `readable(zaak)` ([autorisatie](autorisatie.md#leesrechten-volgen-de-zaak)). Het KCC ziet bij een zaak die het maar deels mag zien nog wel dát er een bericht is, niet het onderwerp of de tekst.
 - **Een geheim deel is een eigen resource,** geen verborgen veld. Dat werkt voor het politieadvies en zou ook voor een handhavingsonderzoek werken.
 - **Terugwerkende kracht hoort in het model.** Per maand een specificatie die opnieuw kan worden uitgerekend is eenvoudiger dan correctieboekingen.
 - **Belastende stappen wachten op een mens.** De module rekent en stelt voor; terugvorderen, beboeten, weigeren en beëindigen doet een medewerker met een motivering.

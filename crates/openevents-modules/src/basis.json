@@ -1,6 +1,6 @@
 {
   "id": "openevents.basis",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "title": "Basis voor modules: wekkers, berichten en taken",
   "description": "Wat elke module nodig heeft en niet zelf hoeft te modelleren. Alleen modules schrijven hierin (op eigen gezag); mensen lezen. Zie docs/modules.md.",
   "types": {
@@ -56,7 +56,7 @@
         }
       },
       "rules": {
-        "read": "actor('rol') IN ('medewerker', 'systeem')",
+        "read": "actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND readable(zaak, 'all'))",
         "create": "false",
         "write": "false"
       }
@@ -110,11 +110,17 @@
         }
       },
       "rules": {
-        "read": "aan = actor() OR aan LIKE actor('namens') OR actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "read": "aan = actor() OR aan LIKE actor('namens') OR actor('rol') = 'systeem' OR (actor('rol') = 'medewerker' AND readable(zaak, 'all')) OR (actor('rol') = 'kcc' AND readable(zaak))",
         "create": "false",
         "write": "false",
         "mine": "aan = actor() OR aan LIKE actor('namens')",
-        "about": "actor('rol') IN ('kcc', 'systeem')"
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc' AND aan <> actor() AND NOT readable(zaak, 'all')",
+            "show": ["aan", "zaak", "module", "soort", "verstuurd"]
+          }
+        ]
       }
     },
     "openevents.taak": {
@@ -212,11 +218,17 @@
         }
       },
       "rules": {
-        "read": "voor = actor() OR voor LIKE actor('namens') OR behandelaar = actor() OR team = actor('team') OR actor('rol') IN ('kcc', 'systeem')",
+        "read": "voor = actor() OR voor LIKE actor('namens') OR behandelaar = actor() OR team = actor('team') OR actor('rol') = 'systeem' OR (actor('rol') = 'kcc' AND readable(zaak))",
         "create": "false",
         "write": "false",
         "mine": "voor = actor() OR voor LIKE actor('namens')",
-        "about": "actor('rol') IN ('kcc', 'systeem')"
+        "about": "actor('rol') IN ('kcc', 'systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc' AND NOT voor = actor() AND NOT readable(zaak, 'all')",
+            "show": ["module", "zaak", "naam", "titel", "voor", "team", "handeling", "status", "deadline", "aangemaakt", "afgerond", "behandelaar", "prioriteit"]
+          }
+        ]
       }
     },
     "openevents.notitie": {
@@ -254,7 +266,7 @@
         }
       },
       "rules": {
-        "read": "actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "read": "actor('rol') = 'systeem' OR (actor('rol') IN ('medewerker', 'kcc') AND (readable(zaak, 'all') OR (auteur = actor() AND readable(zaak))))",
         "create": "false",
         "write": "false"
       }
@@ -571,7 +583,7 @@
         }
       },
       "rules": {
-        "read": "actor('rol') IN ('medewerker', 'kcc', 'systeem')",
+        "read": "actor('rol') = 'systeem' OR (actor('rol') IN ('medewerker', 'kcc') AND (readable(zaak, 'all') OR (auteur = actor() AND readable(zaak))))",
         "create": "false",
         "write": "false"
       }
@@ -882,7 +894,7 @@
             "auteur": "$actor",
             "geplaatst": "$time"
           },
-          "rule": "actor('rol') IN ('medewerker', 'kcc')"
+          "rule": "actor('rol') IN ('medewerker', 'kcc') AND readable(zaak)"
         }
       ],
       "rule": "actor('rol') IN ('medewerker', 'kcc')"
@@ -1025,7 +1037,7 @@
             "toegevoegd": "$time",
             "status": "actief"
           },
-          "rule": "actor('rol') IN ('medewerker', 'kcc')"
+          "rule": "actor('rol') IN ('medewerker', 'kcc') AND readable(zaak)"
         }
       ],
       "rule": "actor('rol') IN ('medewerker', 'kcc')"

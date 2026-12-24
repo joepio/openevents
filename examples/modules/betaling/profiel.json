@@ -68,7 +68,7 @@
         }
       },
       "rules": {
-        "read": "voor = actor() OR actor('rol') IN ('medewerker', 'systeem', 'kcc', 'psp')",
+        "read": "voor = actor() OR actor('rol') IN ('systeem', 'psp') OR (actor('rol') IN ('medewerker', 'kcc') AND readable(zaak))",
         "create": "false",
         "write": "false",
         "mine": "voor = actor()",

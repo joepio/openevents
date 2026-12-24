@@ -27,7 +27,7 @@
       },
       "retention": { "from": "uitgevoerdOp", "keep": "P7Y" },
       "rules": {
-        "read": "aan = actor() OR (kvk <> '' AND kvk = actor('kvk')) OR actor('team') = 'financien' OR actor('rol') IN ('systeem', 'medewerker', 'kcc')",
+        "read": "aan = actor() OR (kvk <> '' AND kvk = actor('kvk')) OR actor('team') = 'financien' OR actor('rol') = 'systeem' OR (actor('rol') IN ('medewerker', 'kcc') AND readable(zaak))",
         "create": "false",
         "write": "false",
         "mine": "aan = actor() OR kvk = actor('kvk')",

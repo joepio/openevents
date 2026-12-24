@@ -34,6 +34,27 @@ De regels zijn [CQL2](query.md#filtertaal)-tekst, dezelfde taal als een query. Z
 - Een pad door een lijst matcht als *een* element matcht, per vergelijking apart. `gespreksdeelnames.partij = actor() AND gespreksdeelnames.namens = 'x'` kan dus waar zijn met de partij uit de ene deelname en de rol uit de andere. Wil je dat onderscheid, zet het onderscheid dan in een eigen veld of in een eigen regel per handeling.
 - `fields` bepaalt welke velden je ziet. Zonder regel zie je alle velden van onderwerpen die je mag lezen.
 
+## Leesrechten volgen de zaak
+
+Een bericht, notitie, document of taak hangt onder een zaak. Wie de zaak niet mag zien, mag ook niet zien wat eronder hangt: alleen al dát er een bericht over schuldhulp is, zegt genoeg. Het basisprofiel kent de zaaktypen niet en kan hun regels dus niet overschrijven. Daarom is er een functie voor:
+
+- `readable(zaak)` is waar als de lezer het onderwerp waar `zaak` naar wijst mag lezen, volgens de leesregel van dat type.
+- `readable(zaak, 'all')` is waar als de lezer daarbij ook alle velden ziet, dus zonder veldregel die iets verbergt.
+
+Een profiel gebruikt het zoals elke andere regel. Wijst de verwijzing nergens heen, of is de zaak gewist, dan is het antwoord nee. Een regel mag naar een type leiden dat zelf ook `readable()` gebruikt, tot vier stappen diep. In een filter van een client mag het niet, net als `actor()`.
+
+| Wie | bericht | notitie, document | taak |
+|---|---|---|---|
+| ziet de hele zaak (medewerker) | alles | alles | die van het eigen team of die persoon zelf |
+| ziet een deel van de zaak (KCC) | dat het er is: soort, aan wie, wanneer | alleen wat die zelf toevoegde | alles behalve de toelichting |
+| ziet een deel van de zaak (medewerker, zoals een adviseur) | niets | alleen wat die zelf toevoegde | die van het eigen team of die persoon zelf |
+| ziet de zaak niet | niets | niets | alleen een taak voor het eigen team of die persoon zelf |
+| geadresseerde | het eigen bericht, altijd | niets | de eigen taak |
+
+Een notitie of document toevoegen kan alleen bij een zaak die je mag zien. Een zaak die er niet is en een zaak die je niet mag zien, geven dezelfde weigering. Voor `/query`, `/zoeken`, `/related`, `/audit`, de stroom en het bestand van een document geldt dezelfde regel; `tests/zaakrechten.rs` loopt ze per rol na.
+
+Een bestand via `/bijlagen/{id}` heeft geen eigen controle: wie de onraadbare url heeft, kan het openen. De url staat alleen in onderwerpen die je mag lezen.
+
 ## Rechten zijn relaties, en relaties zijn data
 
 De kracht zit in de paden. Teams, zaaktypen en lidmaatschappen zijn gewone onderwerpen in het register, met een eigen klein profiel (`nl.vng.organisatie`): een team heeft `leden`, een zaaktype verwijst naar een `team`. De leesregel loopt via een pad naar `actor()`.

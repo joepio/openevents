@@ -29,7 +29,6 @@ Klantreizen als test:
 - Vrijstellingen (art. 5), voortijdig schoolverlaten (RMC) en de melding aan de SVB.
 - Aanlevering via het verzuimloket van DUO.
 - Leesfilters uit de doelbindingen dwingt de engine nog niet af.
-- Elke medewerker kan berichten lezen, ook als het dossier zelf dicht is. Daarom staan er geen bedragen of redenen in berichten. De echte oplossing is een leesregel op berichten die de zaak volgt.
 
 ## De reis
 

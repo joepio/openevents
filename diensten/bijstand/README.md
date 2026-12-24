@@ -32,7 +32,6 @@ Klantreizen als test:
 - Loonheffing, brutering en jaaropgave; koppelingen met SUWI, Inlichtingenbureau en CBS.
 - Recidive bij boetes en het zelf melden binnen zestig dagen als automatische regel.
 - Leesfilters uit de doelbindingen dwingt de engine nog niet af.
-- Elke medewerker kan berichten lezen, ook als het dossier zelf dicht is. Daarom staan er geen bedragen of redenen in berichten. De echte oplossing is een leesregel op berichten die de zaak volgt.
 
 ## De reis
 

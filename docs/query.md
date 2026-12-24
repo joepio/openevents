@@ -70,6 +70,7 @@ Het profiel van OpenEvents op CQL2:
 | lijsten | `a_contains`, `a_overlaps` | Array Functions (deel) |
 | tekst | `text(veld, 'zoekterm')`, alleen op velden die het profiel als doorzoekbaar markeert | eigen functie |
 | wie vraagt | `actor()`, `actor('rol')` | eigen functie, alleen in regels van het profiel |
+| mag de lezer dit zien | `readable(zaak)`, `readable(zaak, 'all')` | eigen functie, alleen in regels van het profiel ([autorisatie](autorisatie.md#leesrechten-volgen-de-zaak)) |
 
 En twee afspraken die het filter krachtig maken:
 
