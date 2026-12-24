@@ -1,0 +1,153 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.woz.aanslag",
+  "schemaFrom": "../../examples/modules/woz/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/woz/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De eigenaar ziet aanslag en bezwaar; een gemachtigde alleen het bezwaar.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Wet WOZ, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.woz.aanslag": {
+          "read": "eigenaar = actor()",
+          "fields": "*"
+        },
+        "nl.vng.woz.bezwaar": {
+          "read": "eigenaar = actor() OR gemachtigde = actor()",
+          "fields": "*"
+        },
+        "nl.vng.woz.regeling": {
+          "read": "inwoner = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/woz/belastingen",
+      "version": "0.1.0",
+      "title": "Belastingen heffen en bezwaar behandelen",
+      "description": "Het team ziet aanslag, bezwaar en regeling.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet WOZ en Gemeentewet, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'belastingen'",
+      "access": {
+        "nl.vng.woz.aanslag": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.woz.bezwaar": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.woz.regeling": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/woz/taxeren",
+      "version": "0.1.0",
+      "title": "Waarde opnieuw bepalen",
+      "description": "De taxateur ziet object, gronden en waarden, niet de naam of de betaling.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet WOZ art. 17, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'taxateurs'",
+      "access": {
+        "nl.vng.woz.aanslag": {
+          "read": "true",
+          "fields": [
+            "nummer",
+            "adres",
+            "jaar",
+            "waarde",
+            "vorigeWaarde",
+            "object",
+            "vergelijking"
+          ]
+        },
+        "nl.vng.woz.bezwaar": {
+          "read": "true",
+          "fields": [
+            "nummer",
+            "zaak",
+            "gronden",
+            "eigenWaarde",
+            "taxatie",
+            "status",
+            "beslisTot"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/woz/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.woz.aanslag": {
+          "read": "eigenaar = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "jaar",
+            "dagtekening",
+            "bezwaarTot",
+            "status"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/woz/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "belastingen",
+      "purpose": "https://example.org/doelen/woz/belastingen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/woz"
+    },
+    {
+      "workflow": "taxeren",
+      "purpose": "https://example.org/doelen/woz/taxeren",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/woz"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/woz/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "naam": "Een pas per huishouden, een nieuwe pas blokkeert de oude, en betalen vanaf het vierde bezoek",
+  "personen": {"ida": {"rol": "inwoner"}, "huis": {"rol": "inwoner"}, "bob": {"rol": "inwoner"}, "cas": {"rol": "inwoner"}, "dik": {"rol": "inwoner"}, "af": {"rol": "medewerker", "team": "afval"}, "wim": {"rol": "medewerker", "team": "wmo"}, "wagen": {"rol": "inzamelaar"}, "poort": {"rol": "milieustraat"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-04-05T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:ida", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/ida", "naam": "Ida", "geboortedatum": "1980-01-01", "adres": "urn:bag:1"}, {"id": "urn:brp:huis", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/huis", "naam": "Huis", "geboortedatum": "1980-01-01", "adres": "urn:bag:1"}]},
+    {"door": "ida", "doe": "nl.vng.afval.pas.aangevraagd", "subject": "urn:ap:1", "data": {}},
+    {"door": "huis", "doe": "nl.vng.afval.pas.aangevraagd", "subject": "urn:ap:2", "data": {}, "verwacht": "geweigerd", "reden": "al een pas"},
+    {"door": "huis", "doe": "nl.vng.afval.pas.aangevraagd", "subject": "urn:ap:2", "data": {"verloren": true}},
+    {"stand": "urn:ap:1", "door": "ida", "bevat": {"status": "geblokkeerd"}},
+    {"stand": "urn:ap:2", "door": "kcc", "bevat": {"status": "actief"}, "zonder": ["houder", "adres"]},
+    {"door": "poort", "doe": "nl.vng.afval.bezoek.geregistreerd", "subject": "urn:bz:0", "data": {"pas": "AP-0000001", "soorten": [{"soort": "hout", "m3": 1}]}, "verwacht": "geweigerd", "reden": "geblokkeerd"},
+    {"door": "poort", "doe": "nl.vng.afval.bezoek.geregistreerd", "subject": "urn:bz:1", "data": {"pas": "AP-0000002", "soorten": [{"soort": "hout", "m3": 0.5}]}},
+    {"door": "poort", "doe": "nl.vng.afval.bezoek.geregistreerd", "subject": "urn:bz:2", "data": {"pas": "AP-0000002", "soorten": [{"soort": "hout", "m3": 0.5}]}},
+    {"door": "poort", "doe": "nl.vng.afval.bezoek.geregistreerd", "subject": "urn:bz:3", "data": {"pas": "AP-0000002", "soorten": [{"soort": "hout", "m3": 0.5}]}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:bz:3'"}, "door": "huis", "bevat": []},
+    {"door": "poort", "doe": "nl.vng.afval.bezoek.geregistreerd", "subject": "urn:bz:4", "data": {"pas": "AP-0000002", "soorten": [{"soort": "hout", "m3": 0.5}]}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:bz:4'"}, "door": "huis", "bevat": [{"bedrag": 1500}]},
+    {"stand": "urn:bz:4", "door": "huis", "bevat": {"nummerDitJaar": 4}},
+    {"stand": "urn:bz:4", "door": "ida", "verwacht": "onzichtbaar"},
+    {"door": "poort", "doe": "nl.vng.afval.bezoek.geregistreerd", "subject": "urn:bz:5", "data": {"pas": "AP-0000002", "soorten": [{"soort": "asbest", "m3": 1}]}, "verwacht": "geweigerd", "reden": "sloopmelding"}
+  ]
+}

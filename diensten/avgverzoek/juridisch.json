@@ -1,0 +1,136 @@
+{
+  "dienst": "avgverzoek",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "privacy": "behandelaar",
+    "deel-leveren": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "avg-12",
+      "titel": "AVG art. 12 en 15 tot en met 22: rechten en termijn",
+      "soort": "wet",
+      "url": "https://eur-lex.europa.eu/legal-content/NL/TXT/?uri=CELEX:32016R0679",
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "Termijnen gelezen in de uitleg van Banning, niet in de verordening zelf."
+    },
+    {
+      "id": "uavg",
+      "titel": "UAVG art. 34 en 41: besluit en uitzonderingen",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0040940&artikel=34",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "banning",
+      "titel": "Banning, waar overheden op moeten letten bij een inzageverzoek",
+      "soort": "uitleg",
+      "url": "https://www.banning.nl/kennisbank/waar-dienen-overheden-op-te-letten-bij-een-inzageverzoek-op-grond-van-artikel-15-avg",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:4 en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "AVG-TERMIJN",
+      "tekst": "Antwoord binnen een maand. Twee maanden erbij kan als dat binnen de eerste maand wordt gemeld.",
+      "soort": "wet",
+      "bronnen": [
+        "avg-12",
+        "banning"
+      ],
+      "stappen": [
+        "verlengen",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.verlengd",
+        "nl.vng.avgverzoek.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort het binnen een maand, of u hoort binnen een maand waarom het langer duurt."
+      }
+    },
+    {
+      "id": "AVG-ANDEREN",
+      "tekst": "Gegevens van anderen gaan eruit voordat de inwoner het antwoord krijgt.",
+      "soort": "wet",
+      "bronnen": [
+        "avg-12",
+        "uavg",
+        "banning"
+      ],
+      "stappen": [
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.besloten"
+      ],
+      "uitleg": {
+        "behandelaar": "Heeft een afdeling dat aangegeven, dan vraagt het systeem om een bevestiging."
+      }
+    },
+    {
+      "id": "AVG-WEIGEREN",
+      "tekst": "Weigeren kan alleen met een grond, zoals een bewaarplicht of de rechten van anderen.",
+      "soort": "wet",
+      "bronnen": [
+        "uavg",
+        "banning"
+      ],
+      "stappen": [
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Doen we iets niet, dan staat erbij waarom."
+      }
+    },
+    {
+      "id": "AVG-DOORGEVEN",
+      "tekst": "Een correctie of wissing gaat ook naar wie de gegevens eerder kreeg.",
+      "soort": "wet",
+      "bronnen": [
+        "avg-12"
+      ],
+      "stappen": [
+        "inlichten"
+      ],
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.ontvangers-ingelicht"
+      ],
+      "uitleg": {
+        "behandelaar": "Dit is AVG artikel 19."
+      }
+    },
+    {
+      "id": "AVG-BEZWAAR",
+      "tekst": "Tegen het besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar"
+      ],
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens met ons besluit? Maak binnen zes weken bezwaar.",
+        "behandelaar": "Noem de termijn en de manier in elk besluit."
+      }
+    }
+  ]
+}

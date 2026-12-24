@@ -53,6 +53,10 @@
           },
           "inOnderzoek": {
             "type": "boolean"
+          },
+          "overleden": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

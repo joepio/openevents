@@ -1,0 +1,172 @@
+{
+  "dienst": "jeugdhulp",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "jeugd": "behandelaar",
+    "jeugd-verwijzen": "ketenpartner",
+    "jeugd-aanbieder": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "jw-2-3",
+      "titel": "Jeugdwet art. 2.3 en 2.6: voorziening treffen en toegang via verwijzers",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0034925&artikel=2.3",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "jw-7-3",
+      "titel": "Jeugdwet art. 7.3.4 en verder: toestemming en inzage naar leeftijd",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0034925&artikel=7.3.4",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "ameland",
+      "titel": "Verordening jeugdhulp gemeente Ameland 2026",
+      "soort": "verordening",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR756341/1",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "dijkenwaard",
+      "titel": "Gemeente Dijk en Waard, marktverkenning sociaal domein, casus Jeugd",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/289848",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "rijswijk",
+      "titel": "Gemeente Rijswijk, uitvraag sociaal domein, perceel 2",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/430137",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:4 en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "JH-TERMIJN",
+      "tekst": "Onderzoek binnen zes weken, besluit binnen tien weken. Bij spoed begint hulp meteen en volgt het besluit binnen vier weken.",
+      "soort": "verordening",
+      "bronnen": [
+        "ameland"
+      ],
+      "stappen": [
+        "onderzoek",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.onderzocht",
+        "nl.vng.jeugdhulp.hulpvraag.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort binnen tien weken welke hulp er komt. Kan het niet wachten, dan helpen we eerder.",
+        "behandelaar": "Termijnen staan in de zaak."
+      }
+    },
+    {
+      "id": "JH-VERWIJZING",
+      "tekst": "Een verwijzing van een arts of rechter geeft toegang zonder nieuw onderzoek door de gemeente.",
+      "soort": "wet",
+      "bronnen": [
+        "jw-2-3",
+        "ameland"
+      ],
+      "stappen": [
+        "verwijzen",
+        "oppakken"
+      ],
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.verwezen",
+        "nl.vng.jeugdhulp.hulpvraag.opgepakt"
+      ],
+      "uitleg": {
+        "ketenpartner": "Noem de hulp en de aanbieder.",
+        "behandelaar": "Controleer alleen of deze gemeente verantwoordelijk is."
+      }
+    },
+    {
+      "id": "JH-LEEFTIJD",
+      "tekst": "Onder twaalf tekenen de ouders, van twaalf tot zestien ouders en jongere, vanaf zestien de jongere alleen.",
+      "soort": "wet",
+      "bronnen": [
+        "jw-7-3",
+        "rijswijk"
+      ],
+      "stappen": [
+        "tekenen",
+        "inzage"
+      ],
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.ondertekend",
+        "nl.vng.jeugdhulp.hulpvraag.inzage-gewijzigd"
+      ],
+      "uitleg": {
+        "inwoner": "Ben je zestien of ouder? Dan beslis je zelf, ook wie er meeleest."
+      }
+    },
+    {
+      "id": "JH-EIGEN",
+      "tekst": "Eerst kijken wat het gezin zelf kan; het gezin mag een eigen plan maken.",
+      "soort": "verordening",
+      "bronnen": [
+        "ameland"
+      ],
+      "stappen": [
+        "onderzoek",
+        "vragen"
+      ],
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.onderzocht"
+      ],
+      "uitleg": {
+        "inwoner": "U mag eerst zelf een plan maken met familie en vrienden."
+      }
+    },
+    {
+      "id": "JH-VERHAAL",
+      "tekst": "Bij gescheiden ouders ziet elke ouder alleen het eigen deel van het verhaal.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "dijkenwaard"
+      ],
+      "stappen": [
+        "verhaal"
+      ],
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.verhaal-gedaan"
+      ],
+      "uitleg": {
+        "inwoner": "Wat u vertelt, ziet de andere ouder niet."
+      }
+    },
+    {
+      "id": "JH-BEZWAAR",
+      "tekst": "Tegen het besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar"
+      ],
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens met ons besluit? Maak binnen zes weken bezwaar.",
+        "behandelaar": "Noem de termijn en de manier in elk besluit."
+      }
+    }
+  ]
+}

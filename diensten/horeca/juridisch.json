@@ -1,0 +1,160 @@
+{
+  "dienst": "horeca",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "ondernemen": "ondernemer",
+    "vergunningen": "behandelaar",
+    "burgemeester": "medewerker",
+    "politie": "ketenpartner",
+    "bibob": "medewerker",
+    "horeca-toezicht": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "alcoholwet",
+      "titel": "Alcoholwet, artikelen 3, 8, 10, 27, 29 tot en met 33 en 35",
+      "soort": "wet",
+      "url": "https://maxius.nl/alcoholwet",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "vng-alcohol",
+      "titel": "VNG, factsheet Alcoholwet",
+      "soort": "handreiking",
+      "url": "https://vng.nl/sites/default/files/2023-05/factsheet_alcoholwet.pdf",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "bibob",
+      "titel": "Wet Bibob: eigen onderzoek en advies",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0013798&artikel=7a",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-4-8",
+      "titel": "Awb art. 4:8: eerst kunnen reageren op een voornemen",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:8",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "HO-LEIDING",
+      "tekst": "Leidinggevenden zijn minstens 21, hebben sociale hygiëne en geen slecht levensgedrag. Een vereniging heeft er minstens twee.",
+      "soort": "wet",
+      "bronnen": [
+        "alcoholwet"
+      ],
+      "stappen": [
+        "aanvragen",
+        "leiding",
+        "leiding-besluit"
+      ],
+      "handelingen": [
+        "nl.vng.horeca.vergunning.aangevraagd",
+        "nl.vng.horeca.vergunning.wijziging-besloten"
+      ],
+      "uitleg": {
+        "ondernemer": "Meld een nieuwe leidinggevende. Met onze bevestiging mag die alvast werken."
+      }
+    },
+    {
+      "id": "HO-RUIMTE",
+      "tekst": "Een horecazaak heeft een ruimte van minstens 35 vierkante meter.",
+      "soort": "wet",
+      "bronnen": [
+        "alcoholwet"
+      ],
+      "stappen": [
+        "aanvragen"
+      ],
+      "handelingen": [
+        "nl.vng.horeca.vergunning.aangevraagd"
+      ],
+      "uitleg": {
+        "ondernemer": "Is uw zaak kleiner, dan kan er geen vergunning komen."
+      }
+    },
+    {
+      "id": "HO-WEIGEREN",
+      "tekst": "Weigeren kan alleen op een wettelijke grond en na een voornemen waarop de ondernemer kon reageren.",
+      "soort": "wet",
+      "bronnen": [
+        "alcoholwet",
+        "bibob",
+        "awb-4-8"
+      ],
+      "stappen": [
+        "besluit",
+        "bibob",
+        "politie"
+      ],
+      "handelingen": [
+        "nl.vng.horeca.vergunning.besloten"
+      ],
+      "uitleg": {
+        "medewerker": "Een toets die niet akkoord is, vraagt om voorschriften of een weigering."
+      }
+    },
+    {
+      "id": "HO-SCHORSEN",
+      "tekst": "Schorsen kan hoogstens twaalf weken.",
+      "soort": "wet",
+      "bronnen": [
+        "alcoholwet"
+      ],
+      "stappen": [
+        "schorsen",
+        "controle"
+      ],
+      "handelingen": [
+        "nl.vng.horeca.vergunning.geschorst",
+        "nl.vng.horeca.vergunning.ingetrokken"
+      ],
+      "uitleg": {
+        "ondernemer": "Tijdens de schorsing mag u geen alcohol schenken."
+      }
+    },
+    {
+      "id": "HO-VERVALT",
+      "tekst": "De vergunning vervalt als die zes maanden niet is gebruikt.",
+      "soort": "wet",
+      "bronnen": [
+        "alcoholwet"
+      ],
+      "stappen": [
+        "openen"
+      ],
+      "handelingen": [
+        "nl.vng.horeca.vergunning.vervallen",
+        "nl.vng.horeca.vergunning.in-gebruik-genomen"
+      ],
+      "uitleg": {
+        "ondernemer": "Meld uw opening."
+      }
+    },
+    {
+      "id": "HO-FEEST",
+      "tekst": "Een ontheffing geldt voor een bijzondere gelegenheid van hoogstens twaalf dagen.",
+      "soort": "wet",
+      "bronnen": [
+        "alcoholwet"
+      ],
+      "stappen": [
+        "feest",
+        "feest-besluit"
+      ],
+      "handelingen": [
+        "nl.vng.horeca.ontheffing.aangevraagd",
+        "nl.vng.horeca.ontheffing.besloten"
+      ],
+      "uitleg": {
+        "ondernemer": "Vraag de ontheffing op tijd aan en geef een leidinggevende van 21 jaar of ouder op."
+      }
+    }
+  ]
+}

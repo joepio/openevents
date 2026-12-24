@@ -1,0 +1,37 @@
+{
+  "id": "geboorte",
+  "version": "0.1.0",
+  "title": "Geboorte en erkenning",
+  "description": "Geboorte (Burgerlijk Wetboek boek 1): erkenning met toestemming van de moeder, medische verklaring rechtstreeks van de verloskundige, aangifte binnen drie dagen met weekend- en feestdagenregel, achternaam die beide ouders bevestigen, akte door de ambtenaar en inschrijving van het kind in de demo-BRP.",
+  "profile": "nl.vng.geboorte",
+  "reageert": [
+    "nl.vng.geboorte."
+  ],
+  "actor": "urn:openevents:module:geboorte",
+  "claims": {
+    "rol": "systeem"
+  },
+  "schrijft": [
+    "nl.vng.basisregistraties"
+  ],
+  "vragen": {
+    "termijn": {
+      "title": "Tot wanneer kan ik aangifte doen?",
+      "description": "Laatste dag van de aangifte bij een geboortemoment.",
+      "input": {
+        "type": "object",
+        "required": [
+          "geborenOp"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "geborenOp": {
+            "type": "string",
+            "title": "Geboren op",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

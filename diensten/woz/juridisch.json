@@ -1,0 +1,121 @@
+{
+  "dienst": "woz",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "belastingen": "behandelaar",
+    "taxeren": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "wetwoz",
+      "titel": "Wet waardering onroerende zaken art. 17, 22 en 30",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0007119&artikel=30",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awr",
+      "titel": "Algemene wet inzake rijksbelastingen: bezwaar en uitspraak",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002320&artikel=22j",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "rijk-woz",
+      "titel": "Rijksoverheid, bezwaar tegen de WOZ-beschikking",
+      "soort": "handreiking",
+      "url": "https://www.rijksoverheid.nl/vraag-en-antwoord/waardering-onroerende-zaken-woz/bezwaar-woz-beschikking",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "helmond",
+      "titel": "Gemeente Helmond, uitvraag belastingapplicatie",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/396950",
+      "gecontroleerd": "2026-12-24"
+    }
+  ],
+  "regels": [
+    {
+      "id": "WOZ-TERMIJN",
+      "tekst": "Bezwaar kan zes weken na de dagtekening. De gemeente beslist in hetzelfde kalenderjaar.",
+      "soort": "wet",
+      "bronnen": [
+        "rijk-woz",
+        "awr"
+      ],
+      "stappen": [
+        "indienen",
+        "uitspraak"
+      ],
+      "handelingen": [
+        "nl.vng.woz.bezwaar.ingediend",
+        "nl.vng.woz.bezwaar.uitspraak-gedaan"
+      ],
+      "uitleg": {
+        "inwoner": "Bezwaar is gratis en kan binnen zes weken. Bel ons gerust eerst.",
+        "behandelaar": "Komt het bezwaar in de laatste weken van het jaar, dan rekent de module zes weken. Dat is nog te verifiëren."
+      }
+    },
+    {
+      "id": "WOZ-UITSTEL",
+      "tekst": "Het deel waarover bezwaar loopt, hoeft nog niet betaald te worden.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "helmond"
+      ],
+      "stappen": [
+        "indienen",
+        "betalen"
+      ],
+      "handelingen": [
+        "nl.vng.woz.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "U betaalt nu alleen het deel waar u het mee eens bent."
+      }
+    },
+    {
+      "id": "WOZ-HOREN",
+      "tekst": "Wie gehoord wil worden, wordt gehoord voor de uitspraak.",
+      "soort": "wet",
+      "bronnen": [
+        "awr",
+        "helmond"
+      ],
+      "stappen": [
+        "bellen",
+        "uitspraak"
+      ],
+      "handelingen": [
+        "nl.vng.woz.bezwaar.gehoord",
+        "nl.vng.woz.bezwaar.uitspraak-gedaan"
+      ],
+      "uitleg": {
+        "behandelaar": "Zonder verslag kan er geen uitspraak komen."
+      }
+    },
+    {
+      "id": "WOZ-LAGER",
+      "tekst": "In bezwaar gaat de waarde omlaag of blijft gelijk. Is het bezwaar te laat, dan kan de gemeente zelf verlagen.",
+      "soort": "wet",
+      "bronnen": [
+        "awr"
+      ],
+      "stappen": [
+        "uitspraak",
+        "taxeren"
+      ],
+      "handelingen": [
+        "nl.vng.woz.bezwaar.uitspraak-gedaan",
+        "nl.vng.woz.aanslag.ambtshalve-verminderd"
+      ],
+      "uitleg": {
+        "inwoner": "Uw bezwaar kan niet slechter uitpakken."
+      }
+    }
+  ]
+}

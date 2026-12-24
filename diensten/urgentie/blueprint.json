@@ -1,0 +1,186 @@
+{
+  "dienst": "urgentie",
+  "titel": "Voorrang op een woning",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "urgentie",
+  "profiel": "nl.vng.urgentie",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "oriënteren",
+    "aanvragen",
+    "beoordelen",
+    "zoeken",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "wijzer",
+      "fase": "oriënteren",
+      "bouwblok": "orienteren",
+      "klant": "Kijkt of aanvragen zin heeft",
+      "frontstage": "Antwoord met redenen; aanvragen mag altijd",
+      "backstage": "",
+      "ondersteunend": "Urgentiewijzer als vraag",
+      "handelingen": [],
+      "werkstap": "mijn-zaken",
+      "vragen": [
+        "urgentie/wijzer"
+      ]
+    },
+    {
+      "id": "aanvragen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Vertelt wat er aan de hand is",
+      "frontstage": "Bevestiging",
+      "backstage": "Na geweld een afgeschermd dossier",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.ingediend",
+        "nl.vng.urgentie.aanvraag.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "leges",
+      "fase": "aanvragen",
+      "bouwblok": "betalen",
+      "klant": "Betaalt",
+      "frontstage": "Niet na geweld",
+      "backstage": "Niet betaald: aanvraag vervalt",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.betaald",
+        "nl.vng.urgentie.aanvraag.vervallen",
+        "nl.vng.betalingen.betaling.voldaan"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "aanvullen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvullen",
+      "klant": "Stuurt gegevens na",
+      "frontstage": "De termijn staat stil",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.aanvulling-gevraagd",
+        "nl.vng.urgentie.aanvraag.aangevuld"
+      ],
+      "werkstap": "urgentie"
+    },
+    {
+      "id": "intake",
+      "fase": "beoordelen",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Praat met de gemeente",
+      "frontstage": "Gesprek",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.intake-gedaan",
+        "nl.vng.urgentie.aanvraag.termijn-verlengd"
+      ],
+      "werkstap": "urgentie"
+    },
+    {
+      "id": "advies",
+      "fase": "beoordelen",
+      "bouwblok": "toetsen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Commissie adviseert",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.geadviseerd"
+      ],
+      "werkstap": "urgentiecommissie"
+    },
+    {
+      "id": "besluit",
+      "fase": "beoordelen",
+      "bouwblok": "besluiten",
+      "klant": "Hoort of er urgentie komt",
+      "frontstage": "Besluit met zoekprofiel",
+      "backstage": "Een ander dan wie het gesprek voerde",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.besloten"
+      ],
+      "werkstap": "urgentie"
+    },
+    {
+      "id": "zoeken",
+      "fase": "zoeken",
+      "bouwblok": "leveren",
+      "klant": "Reageert op woningen",
+      "frontstage": "",
+      "backstage": "Corporatie legt aanbod en weigering vast",
+      "ondersteunend": "Met toestemming",
+      "handelingen": [
+        "nl.vng.urgentie.verklaring.woning-aangeboden"
+      ],
+      "werkstap": "corporatie",
+      "ontbreekt": "Koppeling met het woonruimteverdeelsysteem."
+    },
+    {
+      "id": "verlengen",
+      "fase": "zoeken",
+      "bouwblok": "verlengen",
+      "klant": "Heeft nog geen woning",
+      "frontstage": "Bericht vier weken voor het einde",
+      "backstage": "Beoordeling op reacties en weigeringen",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.urgentie.verklaring.verlenging-gevraagd",
+        "nl.vng.urgentie.verklaring.verlenging-besloten"
+      ],
+      "werkstap": "urgentie"
+    },
+    {
+      "id": "stoppen",
+      "fase": "afronden",
+      "bouwblok": "afsluiten",
+      "klant": "Weigerde een passende woning, of de tijd is om",
+      "frontstage": "Bericht met reden",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.urgentie.verklaring.ingetrokken",
+        "nl.vng.urgentie.verklaring.vervallen"
+      ],
+      "werkstap": "urgentie"
+    },
+    {
+      "id": "status",
+      "fase": "aanvragen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "beoordelen",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met het besluit",
+      "frontstage": "Uitleg over bezwaar in het bericht",
+      "backstage": "Team bezwaar behandelt het",
+      "ondersteunend": "Module bezwaar",
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "werkstap": "mijn-zaken"
+    }
+  ]
+}

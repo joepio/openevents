@@ -1,0 +1,133 @@
+{
+  "dienst": "begraven",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "uitvaart": "ketenpartner",
+    "officier": "ketenpartner",
+    "overlijden": "behandelaar",
+    "uitstel": "medewerker",
+    "begraafplaats": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "wlb-16",
+      "titel": "Wet op de lijkbezorging art. 16 en 17: termijnen en uitstel",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005009&artikel=16",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "wlb-27a",
+      "titel": "Wet op de lijkbezorging art. 27a en 28: einde en verlenging van een grafrecht",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005009&artikel=27a",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "opsterland",
+      "titel": "Beheersverordening begraafplaatsen Opsterland 2024",
+      "soort": "verordening",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR725237/1",
+      "gecontroleerd": "2026-12-24"
+    }
+  ],
+  "regels": [
+    {
+      "id": "BG-TERMIJN",
+      "tekst": "De uitvaart is niet binnen 36 uur en uiterlijk op de zesde werkdag. De burgemeester kan uitstel geven.",
+      "soort": "wet",
+      "bronnen": [
+        "wlb-16"
+      ],
+      "stappen": [
+        "verlof",
+        "boeken",
+        "uitstel"
+      ],
+      "handelingen": [
+        "nl.vng.begraven.overlijden.geboekt",
+        "nl.vng.begraven.overlijden.uitstel-verleend"
+      ],
+      "uitleg": {
+        "inwoner": "We laten u weten welke dagen kunnen.",
+        "ketenpartner": "Vraag uitstel op tijd aan."
+      }
+    },
+    {
+      "id": "BG-VRIJGAVE",
+      "tekst": "Bij een niet-natuurlijke dood geeft de officier van justitie eerst het lichaam vrij.",
+      "soort": "wet",
+      "bronnen": [
+        "wlb-16"
+      ],
+      "stappen": [
+        "vrijgave"
+      ],
+      "handelingen": [
+        "nl.vng.begraven.overlijden.vrijgegeven"
+      ],
+      "uitleg": {
+        "ketenpartner": "Tot de vrijgave kan er geen verlof komen."
+      }
+    },
+    {
+      "id": "BG-RECHT",
+      "tekst": "Een grafrecht duurt 20 of 30 jaar en kan steeds tien jaar langer.",
+      "soort": "verordening",
+      "bronnen": [
+        "opsterland",
+        "wlb-27a"
+      ],
+      "stappen": [
+        "uitgeven",
+        "verlengen"
+      ],
+      "handelingen": [
+        "nl.vng.begraven.graf.aangevraagd",
+        "nl.vng.begraven.graf.verlenging-gevraagd"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort een jaar vooraf dat het recht afloopt."
+      }
+    },
+    {
+      "id": "BG-AANKONDIGEN",
+      "tekst": "De rechthebbende krijgt minstens een half jaar voor het einde bericht.",
+      "soort": "wet",
+      "bronnen": [
+        "wlb-27a"
+      ],
+      "stappen": [
+        "aankondigen",
+        "vervallen"
+      ],
+      "handelingen": [
+        "nl.vng.begraven.graf.medegedeeld",
+        "nl.vng.begraven.graf.vervallen"
+      ],
+      "uitleg": {
+        "medewerker": "Zonder bericht kan het recht niet vervallen."
+      }
+    },
+    {
+      "id": "BG-OVERSCHRIJVEN",
+      "tekst": "Overlijdt de rechthebbende, dan kan het graf binnen een jaar op een andere naam.",
+      "soort": "verordening",
+      "bronnen": [
+        "opsterland"
+      ],
+      "stappen": [
+        "overschrijven"
+      ],
+      "handelingen": [
+        "nl.vng.begraven.graf.overgeschreven"
+      ],
+      "uitleg": {
+        "medewerker": "De taak ontstaat vanzelf bij het verlof."
+      }
+    }
+  ]
+}

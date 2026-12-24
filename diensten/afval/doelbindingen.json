@@ -1,0 +1,155 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.afval.afspraak",
+  "schemaFrom": "../../examples/modules/afval/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/afval/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de eigen zaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Wet milieubeheer, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.afval.afspraak": {
+          "read": "inwoner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.afval.pas": {
+          "read": "houder = actor()",
+          "fields": "*"
+        },
+        "nl.vng.afval.bezoek": {
+          "read": "houder = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/afval/afval",
+      "version": "0.1.0",
+      "title": "Afval inzamelen",
+      "description": "Het team ziet afspraken, passen en bezoeken.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet milieubeheer art. 10.21, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'afval'",
+      "access": {
+        "nl.vng.afval.afspraak": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.afval.pas": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.afval.bezoek": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/afval/inzamelen",
+      "version": "0.1.0",
+      "title": "Grofvuil ophalen",
+      "description": "De inzamelaar ziet adres, datum en spullen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet milieubeheer art. 10.21, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inzamelaar'",
+      "access": {
+        "nl.vng.afval.afspraak": {
+          "read": "status = 'gepland'",
+          "fields": [
+            "nummer",
+            "adres",
+            "datum",
+            "spullen",
+            "status",
+            "reden",
+            "gemistGemeld"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/afval/milieustraat",
+      "version": "0.1.0",
+      "title": "Een bezoek registreren",
+      "description": "De poort leest een pasnummer en ziet geen gegevens.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Afvalstoffenverordening, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'milieustraat'",
+      "access": {}
+    },
+    {
+      "id": "https://example.org/doelen/afval/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.afval.afspraak": {
+          "read": "inwoner = actor('contactPersoon')",
+          "fields": "*"
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/afval/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "afval",
+      "purpose": "https://example.org/doelen/afval/afval",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/afval"
+    },
+    {
+      "workflow": "inzamelen",
+      "purpose": "https://example.org/doelen/afval/inzamelen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/afval"
+    },
+    {
+      "workflow": "milieustraat",
+      "purpose": "https://example.org/doelen/afval/milieustraat",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/afval"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/afval/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

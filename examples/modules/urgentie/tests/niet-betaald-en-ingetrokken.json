@@ -1,0 +1,23 @@
+{
+  "naam": "Niet betaald, dan vervalt de aanvraag; termijn een keer verlengen; intrekken; en een verklaring die verloopt",
+  "personen": {"lea": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "wout": {"rol": "medewerker", "team": "wonen"}, "wies": {"rol": "medewerker", "team": "wonen"}, "cor": {"rol": "medewerker", "team": "urgentiecommissie"}, "rob": {"rol": "medewerker", "team": "burgerzaken"}, "kcc": {"rol": "kcc"}, "corp": {"rol": "corporatie"}},
+  "stappen": [
+    {"nu": "2027-01-11T09:00:00Z"},
+    {"door": "lea", "doe": "nl.vng.urgentie.aanvraag.ingediend", "subject": "urn:ur:1", "data": {"categorie": "medisch", "woontHier": 10, "zelfOplossen": false, "zelfVeroorzaakt": false, "inkomen": 2800000, "situatie": "Kan geen trap meer lopen.", "huishouden": 2, "toestemmingDelen": true}},
+    {"wekkers": "2027-01-26T09:00:00Z"},
+    {"stand": "urn:ur:1", "door": "lea", "bevat": {"status": "buiten-behandeling"}},
+    {"door": "lea", "doe": "nl.vng.urgentie.aanvraag.ingediend", "subject": "urn:ur:2", "data": {"categorie": "medisch", "woontHier": 10, "zelfOplossen": false, "zelfVeroorzaakt": false, "inkomen": 2800000, "situatie": "Kan geen trap meer lopen.", "huishouden": 2, "toestemmingDelen": true}},
+    {"door": "lea", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:ur:2/betaling/leges", "data": {}},
+    {"door": "wout", "doe": "nl.vng.urgentie.aanvraag.termijn-verlengd", "subject": "urn:ur:2", "data": {"motivering": "Extra onderzoek"}},
+    {"door": "wout", "doe": "nl.vng.urgentie.aanvraag.termijn-verlengd", "subject": "urn:ur:2", "data": {"motivering": "x"}, "verwacht": "geweigerd", "reden": "al een keer"},
+    {"door": "lea", "doe": "nl.vng.urgentie.aanvraag.ingetrokken", "subject": "urn:ur:2", "data": {}},
+    {"stand": "urn:ur:2", "door": "lea", "bevat": {"status": "ingetrokken"}},
+    {"door": "buur", "doe": "nl.vng.urgentie.aanvraag.ingediend", "subject": "urn:ur:3", "data": {"categorie": "medisch", "woontHier": 10, "zelfOplossen": false, "zelfVeroorzaakt": false, "inkomen": 2800000, "situatie": "Kan geen trap meer lopen.", "huishouden": 2, "toestemmingDelen": true}},
+    {"door": "buur", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:ur:3/betaling/leges", "data": {}},
+    {"door": "wout", "doe": "nl.vng.urgentie.aanvraag.intake-gedaan", "subject": "urn:ur:3", "data": {"verslag": "x", "noodzaak": true, "voorstel": "toekennen"}},
+    {"door": "cor", "doe": "nl.vng.urgentie.aanvraag.geadviseerd", "subject": "urn:ur:3", "data": {"advies": "toekennen", "motivering": "x"}},
+    {"door": "wies", "doe": "nl.vng.urgentie.aanvraag.besloten", "subject": "urn:ur:3", "data": {"toekennen": true, "motivering": "x"}},
+    {"wekkers": "2027-07-28T09:00:00Z"},
+    {"stand": "urn:ur:3/verklaring", "door": "buur", "bevat": {"status": "vervallen"}}
+  ]
+}

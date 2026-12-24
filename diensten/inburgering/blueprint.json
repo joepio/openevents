@@ -1,0 +1,221 @@
+{
+  "dienst": "inburgering",
+  "titel": "Inburgeren",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "inburgering",
+  "profiel": "nl.vng.inburgering",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "aanmelden",
+    "intake",
+    "plan",
+    "leren",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "aanmelden",
+      "fase": "aanmelden",
+      "bouwblok": "ontvangst-bevestigen",
+      "klant": "Woont nieuw in de gemeente",
+      "frontstage": "Welkomstbericht",
+      "backstage": "DUO meldt wie moet inburgeren",
+      "ondersteunend": "Nu een eigen invoer",
+      "handelingen": [
+        "nl.vng.inburgering.traject.aangemeld"
+      ],
+      "werkstap": "inburgering",
+      "ontbreekt": "Koppeling met het portaal inburgering van DUO."
+    },
+    {
+      "id": "uitnodigen",
+      "fase": "intake",
+      "bouwblok": "afspraak",
+      "klant": "Krijgt een uitnodiging, zo nodig met tolk",
+      "frontstage": "Datum, plek en telefoonnummer",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.inburgering.traject.uitgenodigd",
+        "nl.vng.inburgering.traject.niet-verschenen"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "intake",
+      "fase": "intake",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Vertelt over opleiding, gezin en wensen",
+      "frontstage": "Gesprek en leerbaarheidstoets",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.inburgering.traject.leerbaarheid-getoetst",
+        "nl.vng.inburgering.traject.intake-gedaan"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "plan",
+      "fase": "plan",
+      "bouwblok": "plan-maken",
+      "klant": "Bespreekt het plan",
+      "frontstage": "Plan met route, uren en hulp",
+      "backstage": "Binnen tien weken na inschrijving in de BRP",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.inburgering.traject.plan-vastgesteld",
+        "nl.vng.inburgering.traject.route-gewijzigd"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "ontzorgen",
+      "fase": "plan",
+      "bouwblok": "ondersteunen",
+      "klant": "Vaste lasten worden een half jaar betaald",
+      "frontstage": "Bericht een maand voor het stopt",
+      "backstage": "Alleen voor asielstatushouders",
+      "ondersteunend": "Nu alleen de termijn",
+      "handelingen": [],
+      "werkstap": "inburgering",
+      "ontbreekt": "Vaste lasten doorbetalen vanuit de module bijstand."
+    },
+    {
+      "id": "uren",
+      "fase": "leren",
+      "bouwblok": "ondersteunen",
+      "klant": "Volgt lessen en doet mee",
+      "frontstage": "Uren in de zaak",
+      "backstage": "Taalschool ziet alleen de eigen cursisten",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.inburgering.traject.uren-vastgelegd"
+      ],
+      "werkstap": "taalschool"
+    },
+    {
+      "id": "examens",
+      "fase": "leren",
+      "bouwblok": "evalueren",
+      "klant": "Doet examen",
+      "frontstage": "Uitslag in de zaak",
+      "backstage": "",
+      "ondersteunend": "DUO",
+      "handelingen": [
+        "nl.vng.inburgering.traject.examen-behaald",
+        "nl.vng.inburgering.traject.termijn-verlengd",
+        "nl.vng.inburgering.traject.ontheven"
+      ],
+      "werkstap": "duo"
+    },
+    {
+      "id": "voortgang",
+      "fase": "leren",
+      "bouwblok": "evalueren",
+      "klant": "Vertelt hoe het gaat",
+      "frontstage": "Gesprek elke drie maanden",
+      "backstage": "",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.inburgering.traject.voortgang-besproken"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "waarschuwen",
+      "fase": "leren",
+      "bouwblok": "verplichtingen",
+      "klant": "Komt niet opdagen",
+      "frontstage": "Brief: wat, voor wanneer, wie kan helpen",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.inburgering.traject.gewaarschuwd"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "boete",
+      "fase": "leren",
+      "bouwblok": "besluiten",
+      "klant": "Krijgt soms een boete",
+      "frontstage": "Besluit met uitleg",
+      "backstage": "Pas na een waarschuwing, met omstandigheden en door twee mensen",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.inburgering.traject.boete-voorgesteld",
+        "nl.vng.inburgering.traject.boete-besloten"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "klaar",
+      "fase": "afronden",
+      "bouwblok": "afsluiten",
+      "klant": "Is ingeburgerd",
+      "frontstage": "Felicitatie",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.inburgering.traject.overgedragen"
+      ],
+      "werkstap": "inburgering"
+    },
+    {
+      "id": "mijn",
+      "fase": "leren",
+      "bouwblok": "status-volgen",
+      "klant": "Kijkt wat er nog moet",
+      "frontstage": "Eigen plan, uren en examens",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "cijfers",
+      "fase": "afronden",
+      "bouwblok": "verantwoorden",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Aantallen per route, zonder namen",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "inburgering",
+      "vragen": [
+        "inburgering/overzicht"
+      ]
+    },
+    {
+      "id": "status",
+      "fase": "aanmelden",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "leren",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met het besluit",
+      "frontstage": "Uitleg over bezwaar in het bericht",
+      "backstage": "Team bezwaar behandelt het",
+      "ondersteunend": "Module bezwaar",
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "werkstap": "mijn-zaken"
+    }
+  ]
+}

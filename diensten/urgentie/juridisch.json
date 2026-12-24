@@ -1,0 +1,157 @@
+{
+  "dienst": "urgentie",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "urgentie": "behandelaar",
+    "urgentiecommissie": "medewerker",
+    "corporatie": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "hvw",
+      "titel": "Huisvestingswet 2014 art. 12 en 13: urgentiecategorieën en intrekken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0035303&artikel=12",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "uithoorn",
+      "titel": "Huisvestingsverordening Uithoorn 2026, artikel 2.8",
+      "soort": "verordening",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR759108",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "rijnland",
+      "titel": "Holland Rijnland, uitvraag urgentiesysteem",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/425958",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:4 en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "UR-TERMIJN",
+      "tekst": "Besluit binnen acht weken, een keer vier erbij. De termijn staat stil als er gegevens missen.",
+      "soort": "verordening",
+      "bronnen": [
+        "uithoorn",
+        "rijnland"
+      ],
+      "stappen": [
+        "besluit",
+        "aanvullen"
+      ],
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.besloten",
+        "nl.vng.urgentie.aanvraag.termijn-verlengd",
+        "nl.vng.urgentie.aanvraag.aangevuld"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort het binnen acht weken nadat u betaalde."
+      }
+    },
+    {
+      "id": "UR-WEIGEREN",
+      "tekst": "Geen urgentie als iemand het zelf kan oplossen, het zelf veroorzaakte, te veel verdient of te kort in de regio woont.",
+      "soort": "verordening",
+      "bronnen": [
+        "uithoorn"
+      ],
+      "stappen": [
+        "wijzer",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "behandelaar": "Toch toekennen kan met de hardheidsclausule; leg uit waarom. Jaren en inkomensgrens zijn voorbeelden."
+      }
+    },
+    {
+      "id": "UR-GEWELD",
+      "tekst": "Wie na geweld in de opvang zit, hoort bij een wettelijke groep en hoeft niet uit de regio te komen.",
+      "soort": "wet",
+      "bronnen": [
+        "hvw",
+        "uithoorn"
+      ],
+      "stappen": [
+        "aanvragen",
+        "leges"
+      ],
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Uw dossier is afgeschermd. U betaalt niets.",
+        "behandelaar": "Het KCC ziet dit dossier niet; bel op een veilig moment."
+      }
+    },
+    {
+      "id": "UR-GELDIG",
+      "tekst": "De verklaring geldt 26 weken en kan een keer langer, tot 52 weken.",
+      "soort": "verordening",
+      "bronnen": [
+        "uithoorn"
+      ],
+      "stappen": [
+        "verlengen",
+        "stoppen"
+      ],
+      "handelingen": [
+        "nl.vng.urgentie.verklaring.verlenging-besloten",
+        "nl.vng.urgentie.verklaring.ingetrokken"
+      ],
+      "uitleg": {
+        "inwoner": "Reageer zelf op woningen. Weigert u een passende woning, dan kan de urgentie stoppen."
+      }
+    },
+    {
+      "id": "UR-ADVIES",
+      "tekst": "Een commissie adviseert voordat er een besluit is.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "rijnland"
+      ],
+      "stappen": [
+        "advies"
+      ],
+      "handelingen": [
+        "nl.vng.urgentie.aanvraag.geadviseerd"
+      ],
+      "uitleg": {
+        "behandelaar": "Afwijken van het advies kan en is zichtbaar in het besluit."
+      }
+    },
+    {
+      "id": "UR-BEZWAAR",
+      "tekst": "Tegen het besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar"
+      ],
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens met ons besluit? Maak binnen zes weken bezwaar.",
+        "behandelaar": "Noem de termijn en de manier in elk besluit."
+      }
+    }
+  ]
+}

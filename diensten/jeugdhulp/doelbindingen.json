@@ -1,0 +1,169 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.jeugdhulp.hulpvraag",
+  "schemaFrom": "../../examples/modules/jeugdhulp/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/jeugdhulp/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "Ouders en jongere zien de zaak; ieder ziet alleen het eigen verhaal.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Jeugdwet, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.jeugdhulp.hulpvraag": {
+          "read": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor()",
+          "fields": "*"
+        },
+        "nl.vng.jeugdhulp.verhaal": {
+          "read": "van = actor()",
+          "fields": "*"
+        },
+        "nl.vng.jeugdhulp.voorziening": {
+          "read": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/jeugdhulp/jeugd",
+      "version": "0.1.0",
+      "title": "Jeugdhulp onderzoeken en toekennen",
+      "description": "Het team ziet het hele dossier, ook de zorgmeldingen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Jeugdwet hoofdstuk 2, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'jeugd'",
+      "access": {
+        "nl.vng.jeugdhulp.hulpvraag": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.jeugdhulp.verhaal": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.jeugdhulp.voorziening": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.jeugdhulp.veiligheidsmelding": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/jeugdhulp/jeugd-verwijzen",
+      "version": "0.1.0",
+      "title": "Verwijzen naar jeugdhulp",
+      "description": "De verwijzer stuurt een verwijzing en ziet daarna niets.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Jeugdwet art. 2.6, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'verwijzer'",
+      "access": {}
+    },
+    {
+      "id": "https://example.org/doelen/jeugdhulp/jeugd-aanbieder",
+      "version": "0.1.0",
+      "title": "Jeugdhulp leveren",
+      "description": "De aanbieder ziet alleen de eigen toewijzing.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Jeugdwet art. 7.4.0, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'aanbieder'",
+      "access": {
+        "nl.vng.jeugdhulp.voorziening": {
+          "read": "aanbieder = actor('aanbieder')",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/jeugdhulp/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.jeugdhulp.hulpvraag": {
+          "read": "ouder1 = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "gemeld",
+            "beslisTot",
+            "behandelaar"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/jeugdhulp/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "jeugd",
+      "purpose": "https://example.org/doelen/jeugdhulp/jeugd",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/jeugdhulp"
+    },
+    {
+      "workflow": "jeugd-verwijzen",
+      "purpose": "https://example.org/doelen/jeugdhulp/jeugd-verwijzen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/jeugdhulp"
+    },
+    {
+      "workflow": "jeugd-aanbieder",
+      "purpose": "https://example.org/doelen/jeugdhulp/jeugd-aanbieder",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/jeugdhulp"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/jeugdhulp/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

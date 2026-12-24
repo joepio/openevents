@@ -1,0 +1,38 @@
+{
+  "id": "begraven",
+  "version": "0.1.0",
+  "title": "Overlijden en begraven",
+  "description": "Overlijden en begraven (Wet op de lijkbezorging en beheersverordening): aangifte door de uitvaartondernemer, vrijgave door de officier bij een niet-natuurlijke dood, verlof, niet binnen zesendertig uur en uiterlijk de zesde werkdag, boeken zonder dubbele tijden, grafrecht voor twintig of dertig jaar, verlengen, overschrijven na overlijden, en een aankondiging voor het recht afloopt.",
+  "profile": "nl.vng.begraven",
+  "reageert": [
+    "nl.vng.begraven.",
+    "nl.vng.betalingen.betaling.voldaan"
+  ],
+  "actor": "urn:openevents:module:begraven",
+  "claims": {
+    "rol": "systeem"
+  },
+  "schrijft": [
+    "nl.vng.basisregistraties"
+  ],
+  "vragen": {
+    "termijn": {
+      "title": "Wanneer kan de uitvaart zijn?",
+      "description": "Vroegste en laatste moment na een overlijden.",
+      "input": {
+        "type": "object",
+        "required": [
+          "overledenOp"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "overledenOp": {
+            "type": "string",
+            "title": "Overleden op",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "naam": "Afspraak afzeggen, pas blokkeren, en een pas die vervalt na een verhuizing",
+  "personen": {"ida": {"rol": "inwoner"}, "huis": {"rol": "inwoner"}, "bob": {"rol": "inwoner"}, "cas": {"rol": "inwoner"}, "dik": {"rol": "inwoner"}, "af": {"rol": "medewerker", "team": "afval"}, "wim": {"rol": "medewerker", "team": "wmo"}, "wagen": {"rol": "inzamelaar"}, "poort": {"rol": "milieustraat"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-04-05T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:ida", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/ida", "naam": "Ida", "geboortedatum": "1980-01-01", "adres": "urn:bag:1"}, {"id": "urn:brp:bob", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/bob", "naam": "Bob", "geboortedatum": "1980-01-01", "adres": "urn:bag:2"}]},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:1", "data": {"datum": "2027-04-08", "spullen": [{"soort": "meubels", "aantal": 2}]}},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.geannuleerd", "subject": "urn:gv:1", "data": {}},
+    {"wekkers": "2027-04-08T09:00:00Z"},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:gv:1' AND onderwerp = 'Morgen halen we uw grofvuil op'"}, "door": "ida", "aantal": 0},
+    {"door": "ida", "doe": "nl.vng.afval.pas.aangevraagd", "subject": "urn:ap:1", "data": {}},
+    {"door": "ida", "doe": "nl.vng.afval.pas.geblokkeerd", "subject": "urn:ap:1", "data": {"reden": "gestolen"}},
+    {"door": "ida", "doe": "nl.vng.afval.pas.geblokkeerd", "subject": "urn:ap:1", "data": {"reden": "gestolen"}, "verwacht": "geweigerd", "reden": "werkt al niet"},
+    {"door": "bob", "doe": "nl.vng.afval.pas.aangevraagd", "subject": "urn:ap:2", "data": {}},
+    {"door": "wim", "doe": "nl.vng.afval.pas.geblokkeerd", "subject": "urn:ap:2", "data": {"reden": "misbruik"}, "verwacht": "verboden"}
+  ]
+}

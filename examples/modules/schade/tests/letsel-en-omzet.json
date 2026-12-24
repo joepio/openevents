@@ -1,0 +1,22 @@
+{
+  "naam": "Letsel gaat naar de verzekeraar, die pas dan de claim ziet; omzetschade gaat naar nadeelcompensatie",
+  "personen": {"ron": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "sas": {"rol": "medewerker", "team": "schade"}, "weg": {"rol": "medewerker", "team": "wegen"}, "wim": {"rol": "medewerker", "team": "wmo"}, "vz": {"rol": "verzekeraar"}, "fien": {"rol": "medewerker", "team": "financien"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"door": "ron", "doe": "nl.vng.schade.claim.ingediend", "subject": "urn:sc:1", "data": {"schadeOp": "2027-02-20T18:00:00Z", "plek": "Kerkstraat bij nummer 4", "lon": 5.12, "lat": 52.09, "soort": "letsel", "omschrijving": "Pols gebroken.", "oorzaak": "Diep gat in de weg.", "bedrag": 42000, "rekening": "NL91ABNA0417164300", "bewijs": ["/bijlagen/foto"]}},
+    {"door": "sas", "doe": "nl.vng.schade.claim.onderzoek-gevraagd", "subject": "urn:sc:1", "data": {"team": "wegen"}},
+    {"door": "weg", "doe": "nl.vng.schade.claim.onderzocht", "subject": "urn:sc:1", "data": {"gebrek": false, "bevindingen": "Tegel lag recht."}},
+    {"door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": false, "motivering": "x"}, "verwacht": "geweigerd", "reden": "verzekeraar eerst"},
+    {"stand": "urn:sc:1", "door": "vz", "verwacht": "onzichtbaar"},
+    {"door": "sas", "doe": "nl.vng.schade.claim.verzekeraar-gevraagd", "subject": "urn:sc:1", "data": {"polis": "P-1"}},
+    {"stand": "urn:sc:1", "door": "vz", "bevat": {"soort": "letsel"}},
+    {"door": "vz", "doe": "nl.vng.schade.claim.verzekeraar-geantwoord", "subject": "urn:sc:1", "data": {"aansprakelijk": false, "motivering": "Geen gebrek."}},
+    {"door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": false, "motivering": "Er was geen gebrek aan de weg."}},
+    {"door": "ron", "doe": "nl.vng.schade.claim.voorstel-beantwoord", "subject": "urn:sc:1", "data": {"akkoord": false, "toelichting": "De tegel wiebelde."}},
+    {"door": "sas", "doe": "nl.vng.schade.claim.afgesloten", "subject": "urn:sc:1", "data": {"motivering": "We blijven bij ons standpunt."}},
+    {"stand": "urn:sc:1", "door": "ron", "bevat": {"status": "afgewezen"}},
+    {"door": "buur", "doe": "nl.vng.schade.claim.ingediend", "subject": "urn:sc:2", "data": {"schadeOp": "2027-02-20T18:00:00Z", "plek": "Kerkstraat bij nummer 4", "lon": 5.12, "lat": 52.09, "soort": "omzet", "omschrijving": "Band en velg kapot.", "oorzaak": "Diep gat in de weg.", "bedrag": 42000, "rekening": "NL91ABNA0417164300"}},
+    {"stand": "urn:sc:2", "door": "buur", "bevat": {"status": "doorverwezen"}},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:sc:2' AND onderwerp = 'Vraag nadeelcompensatie aan'"}, "door": "buur", "aantal": 1}
+  ]
+}

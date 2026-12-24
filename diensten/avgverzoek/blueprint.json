@@ -1,0 +1,138 @@
+{
+  "dienst": "avgverzoek",
+  "titel": "Privacyverzoeken",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "avgverzoek",
+  "profiel": "nl.vng.avgverzoek",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "vragen",
+    "verzamelen",
+    "besluiten"
+  ],
+  "stappen": [
+    {
+      "id": "vragen",
+      "fase": "vragen",
+      "bouwblok": "aanvragen",
+      "klant": "Wil weten wat de gemeente heeft",
+      "frontstage": "Kiest een recht en vertelt waar het over gaat",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.ingediend",
+        "nl.vng.avgverzoek.verzoek.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "identiteit",
+      "fase": "vragen",
+      "bouwblok": "gegevens-ophalen",
+      "klant": "Laat zien wie die is",
+      "frontstage": "Alleen als het verzoek niet via DigiD kwam",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.identiteit-vastgesteld"
+      ],
+      "werkstap": "privacy"
+    },
+    {
+      "id": "uitzetten",
+      "fase": "verzamelen",
+      "bouwblok": "overdragen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Privacymedewerker vraagt afdelingen",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.uitgezet"
+      ],
+      "werkstap": "privacy"
+    },
+    {
+      "id": "opleveren",
+      "fase": "verzamelen",
+      "bouwblok": "gegevens-ophalen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Elke afdeling zoekt in de eigen systemen",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.avgverzoek.deel.opgeleverd"
+      ],
+      "werkstap": "deel-leveren",
+      "ontbreekt": "Zelf zoeken in OpenEvents en gekoppelde systemen."
+    },
+    {
+      "id": "verlengen",
+      "fase": "verzamelen",
+      "bouwblok": "termijn-bewaken",
+      "klant": "Hoort dat het langer duurt",
+      "frontstage": "Bericht binnen een maand",
+      "backstage": "Een keer, hoogstens twee maanden",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.verlengd"
+      ],
+      "werkstap": "privacy"
+    },
+    {
+      "id": "besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Krijgt een overzicht of een uitleg",
+      "frontstage": "Antwoord in de eigen zaak",
+      "backstage": "Eerst gegevens van anderen eruit",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.besloten"
+      ],
+      "werkstap": "privacy"
+    },
+    {
+      "id": "inlichten",
+      "fase": "besluiten",
+      "bouwblok": "informeren",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Andere organisaties horen van de correctie",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.avgverzoek.verzoek.ontvangers-ingelicht"
+      ],
+      "werkstap": "privacy"
+    },
+    {
+      "id": "status",
+      "fase": "vragen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "besluiten",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met het besluit",
+      "frontstage": "Uitleg over bezwaar in het bericht",
+      "backstage": "Team bezwaar behandelt het",
+      "ondersteunend": "Module bezwaar",
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "werkstap": "mijn-zaken"
+    }
+  ]
+}

@@ -1,0 +1,556 @@
+{
+  "id": "nl.vng.begraven",
+  "version": "0.1.0",
+  "title": "Overlijden en begraven",
+  "description": "Aangifte van overlijden, verlof, uitvaart boeken, grafrechten uitgeven, verlengen en overschrijven, gedenktekens.",
+  "types": {
+    "nl.vng.begraven.overlijden": {
+      "title": "Overlijden en uitvaart",
+      "queryable": [
+        "overledene",
+        "aangever",
+        "nabestaande",
+        "status",
+        "op",
+        "graf",
+        "team"
+      ],
+      "references": [
+        "graf"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "overledene",
+          "overledenOp",
+          "aangever",
+          "soort",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "overledene": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "naam": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "overledenOp": {
+            "type": "string"
+          },
+          "aangever": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "nabestaande": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "natuurlijk": {
+            "type": "boolean",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "vrijgegeven": {
+            "type": "boolean"
+          },
+          "soort": {
+            "enum": [
+              "begraven",
+              "cremeren"
+            ]
+          },
+          "vroegst": {
+            "type": "string"
+          },
+          "uiterlijk": {
+            "type": "string"
+          },
+          "uitstelTot": {
+            "type": "string"
+          },
+          "verlof": {
+            "type": "string"
+          },
+          "uitvaart": {
+            "type": "object"
+          },
+          "op": {
+            "type": "string"
+          },
+          "graf": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "aangegeven",
+              "wacht-op-vrijgave",
+              "verlof",
+              "geboekt",
+              "uitgevoerd"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "aangever = actor() OR nabestaande = actor() OR actor('team') IN ('burgerzaken', 'begraafplaats', 'burgemeester') OR actor('rol') = 'officier' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "aangever = actor() OR nabestaande = actor()",
+        "fields": [
+          {
+            "when": "actor('team') = 'begraafplaats'",
+            "show": [
+              "nummer",
+              "naam",
+              "nabestaande",
+              "soort",
+              "vroegst",
+              "uiterlijk",
+              "uitstelTot",
+              "verlof",
+              "uitvaart",
+              "op",
+              "graf",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.begraven.graf": {
+      "title": "Graf",
+      "queryable": [
+        "rechthebbende",
+        "status",
+        "nummer",
+        "tot",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "nummer",
+          "status",
+          "lagen"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "vak": {
+            "type": "string"
+          },
+          "rechthebbende": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "jaren": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "lagen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bezet": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "voorstel": {
+            "type": "object"
+          },
+          "bedekking": {
+            "type": "object"
+          },
+          "rechthebbendeOverleden": {
+            "type": "string"
+          },
+          "medegedeeld": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "wacht-op-betaling",
+              "uitgegeven",
+              "vervallen"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "rechthebbende = actor() OR actor('team') = 'begraafplaats' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "rechthebbende = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "vak",
+              "tot",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P10Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.begraven.overlijden.aangegeven": {
+      "title": "Overlijden aangeven",
+      "module": "begraven",
+      "rule": "actor('rol') IN ('uitvaartondernemer','inwoner')",
+      "input": {
+        "type": "object",
+        "required": [
+          "overledene",
+          "overledenOp",
+          "natuurlijk",
+          "soort"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "overledene": {
+            "type": "string",
+            "title": "Wie is overleden?",
+            "minLength": 1
+          },
+          "overledenOp": {
+            "type": "string",
+            "title": "Overleden op",
+            "format": "date-time"
+          },
+          "natuurlijk": {
+            "type": "boolean",
+            "title": "De arts gaf een verklaring van natuurlijk overlijden af"
+          },
+          "nabestaande": {
+            "type": "string",
+            "title": "Contactpersoon van de familie"
+          },
+          "soort": {
+            "enum": [
+              "begraven",
+              "cremeren"
+            ],
+            "title": "Begraven of cremeren?"
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.overlijden.vrijgegeven": {
+      "title": "Lichaam vrijgeven",
+      "module": "begraven",
+      "rule": "actor('rol') = 'officier'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.overlijden.uitstel-verleend": {
+      "title": "Uitstel van de uitvaart verlenen",
+      "module": "begraven",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgemeester'",
+      "input": {
+        "type": "object",
+        "required": [
+          "tot",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Uiterlijk"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.overlijden.verlof-verleend": {
+      "title": "Verlof tot begraven of cremeren geven",
+      "module": "begraven",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "aktenummer"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aktenummer": {
+            "type": "string",
+            "title": "Nummer van de overlijdensakte",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.overlijden.geboekt": {
+      "title": "Uitvaart boeken",
+      "module": "begraven",
+      "rule": "(aangever = actor() OR nabestaande = actor()) OR (actor('rol') = 'medewerker' AND actor('team') = 'begraafplaats')",
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Wanneer?",
+            "format": "date-time"
+          },
+          "graf": {
+            "type": "string",
+            "title": "Graf"
+          },
+          "plek": {
+            "type": "string",
+            "title": "Plek (bij crematie)"
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.overlijden.uitgevoerd": {
+      "title": "Uitvaart afronden",
+      "module": "begraven",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'begraafplaats'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.begraven.graf.aangevraagd": {
+      "title": "Grafrecht aanvragen",
+      "module": "begraven",
+      "rule": "actor('rol') = 'inwoner' OR (actor('rol') = 'medewerker' AND actor('team') = 'begraafplaats')",
+      "input": {
+        "type": "object",
+        "required": [
+          "nummer",
+          "jaren"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "nummer": {
+            "type": "string",
+            "title": "Grafnummer",
+            "minLength": 1
+          },
+          "vak": {
+            "type": "string",
+            "title": "Vak"
+          },
+          "jaren": {
+            "enum": [
+              20,
+              30
+            ],
+            "title": "Aantal jaar"
+          },
+          "rechthebbende": {
+            "type": "string",
+            "title": "Rechthebbende"
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.graf.verlenging-gevraagd": {
+      "title": "Grafrecht verlengen",
+      "module": "begraven",
+      "rule": "rechthebbende = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.begraven.graf.betaald": {
+      "title": "Betaling verwerken",
+      "module": "begraven",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "voor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "voor": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.graf.overgeschreven": {
+      "title": "Graf op een andere naam zetten",
+      "module": "begraven",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'begraafplaats'",
+      "input": {
+        "type": "object",
+        "required": [
+          "naar",
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naar": {
+            "type": "string",
+            "title": "Nieuwe rechthebbende",
+            "minLength": 1
+          },
+          "reden": {
+            "enum": [
+              "overlijden",
+              "op-verzoek"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.graf.bedekking-gevraagd": {
+      "title": "Vergunning voor een gedenkteken vragen",
+      "module": "begraven",
+      "rule": "rechthebbende = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "materiaal",
+          "hoogteCm",
+          "breedteCm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "materiaal": {
+            "type": "string",
+            "title": "Materiaal",
+            "minLength": 1
+          },
+          "hoogteCm": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Hoogte (cm)"
+          },
+          "breedteCm": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Breedte (cm)"
+          },
+          "tekst": {
+            "type": "string",
+            "title": "Tekst op de steen"
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.graf.bedekking-besloten": {
+      "title": "Beslissen over een gedenkteken",
+      "module": "begraven",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'begraafplaats'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.begraven.graf.medegedeeld": {
+      "title": "Einde van het grafrecht aankondigen",
+      "module": "begraven",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.begraven.graf.vervallen": {
+      "title": "Grafrecht laten vervallen",
+      "module": "begraven",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'begraafplaats'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    }
+  }
+}

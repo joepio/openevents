@@ -1,0 +1,16 @@
+{
+  "naam": "Aangifte in een andere gemeente, zonder andere ouder, te laat en dubbel",
+  "personen": {"noor": {"rol": "inwoner"}, "sam": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "vk": {"rol": "geboortezorg"}, "ilse": {"rol": "medewerker", "team": "burgerzaken"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-06-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:noor", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/noor", "naam": "Noor Bakker", "geboortedatum": "1992-01-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:sam", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/sam", "naam": "Sam Visser", "geboortedatum": "1992-01-01", "adres": "urn:bag:a1"}]},
+    {"door": "vk", "doe": "nl.vng.geboorte.verklaring.afgegeven", "subject": "urn:gv:1", "data": {"moeder": "https://id.example.nl/noor", "geborenOp": "2027-06-01T08:00:00Z", "geslacht": "m", "gemeente": "Utrecht"}},
+    {"door": "noor", "doe": "nl.vng.geboorte.aangifte.gedaan", "subject": "urn:gb:1", "data": {"verklaring": "urn:gv:1", "voornamen": "Tijn", "naam": "moeder"}, "verwacht": "geweigerd", "reden": "Utrecht"},
+    {"door": "vk", "doe": "nl.vng.geboorte.verklaring.afgegeven", "subject": "urn:gv:2", "data": {"moeder": "https://id.example.nl/noor", "geborenOp": "2027-06-01T08:00:00Z", "geslacht": "m", "gemeente": "Demodam"}},
+    {"door": "noor", "doe": "nl.vng.geboorte.aangifte.gedaan", "subject": "urn:gb:1", "data": {"verklaring": "urn:gv:2", "voornamen": "Tijn", "naam": "beide"}, "verwacht": "geweigerd", "reden": "geen andere ouder"},
+    {"nu": "2027-06-08T09:00:00Z", "door": "noor", "doe": "nl.vng.geboorte.aangifte.gedaan", "subject": "urn:gb:1", "data": {"verklaring": "urn:gv:2", "voornamen": "Tijn", "naam": "moeder"}},
+    {"stand": "urn:gb:1", "door": "noor", "bevat": {"teLaat": true, "status": "controle"}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:gb:1' AND naam = 'te-laat' AND status = 'open'"}, "door": "ilse", "aantal": 1},
+    {"door": "noor", "doe": "nl.vng.geboorte.aangifte.gedaan", "subject": "urn:gb:3", "data": {"verklaring": "urn:gv:2", "voornamen": "Tijn", "naam": "moeder"}, "verwacht": "geweigerd", "reden": "al aangifte"}
+  ]
+}

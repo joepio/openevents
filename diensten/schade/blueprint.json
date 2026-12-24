@@ -1,0 +1,177 @@
+{
+  "dienst": "schade",
+  "titel": "Schade door de gemeente",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "schade",
+  "profiel": "nl.vng.schade",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "melden",
+    "onderzoeken",
+    "beoordelen",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "melden",
+      "fase": "melden",
+      "bouwblok": "aanvragen",
+      "klant": "Heeft schade",
+      "frontstage": "Meteen een nummer en een datum",
+      "backstage": "Meldingen van die plek komen er vanzelf bij",
+      "ondersteunend": "Module openbareruimte",
+      "handelingen": [
+        "nl.vng.schade.claim.ingediend",
+        "nl.vng.schade.claim.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "doorverwijzen",
+      "fase": "melden",
+      "bouwblok": "doorverwijzen",
+      "klant": "Mist omzet door wegwerk",
+      "frontstage": "Uitleg over nadeelcompensatie",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "mijn-zaken",
+      "ontbreekt": "Een dienst voor nadeelcompensatie."
+    },
+    {
+      "id": "bewijs",
+      "fase": "melden",
+      "bouwblok": "aanvullen",
+      "klant": "Stuurt foto's en rekeningen",
+      "frontstage": "Taak met wat er ontbreekt",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.gegevens-gevraagd",
+        "nl.vng.schade.claim.aangevuld"
+      ],
+      "werkstap": "schade"
+    },
+    {
+      "id": "uitzetten",
+      "fase": "onderzoeken",
+      "bouwblok": "overdragen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Schadeteam vraagt de beheerder van de plek",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.onderzoek-gevraagd"
+      ],
+      "werkstap": "schade"
+    },
+    {
+      "id": "onderzoek",
+      "fase": "onderzoeken",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Beheerder legt gebrek en laatste inspectie vast, zonder bedrag of naam",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.onderzocht"
+      ],
+      "werkstap": "beheer"
+    },
+    {
+      "id": "verzekeraar",
+      "fase": "beoordelen",
+      "bouwblok": "overdragen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Letsel en schade boven het eigen risico",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.verzekeraar-gevraagd"
+      ],
+      "werkstap": "schade"
+    },
+    {
+      "id": "oordeel",
+      "fase": "beoordelen",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Verzekeraar geeft een oordeel",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.verzekeraar-geantwoord"
+      ],
+      "werkstap": "verzekeraar"
+    },
+    {
+      "id": "voorstel",
+      "fase": "beoordelen",
+      "bouwblok": "besluiten",
+      "klant": "Leest wat de gemeente vindt",
+      "frontstage": "Standpunt met reden en bedrag",
+      "backstage": "Waren er meldingen, dan moet de uitleg daarover gaan",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.voorstel-gedaan"
+      ],
+      "werkstap": "schade"
+    },
+    {
+      "id": "reageren",
+      "fase": "beoordelen",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Gaat akkoord of legt uit waarom niet",
+      "frontstage": "Uitleg over de rechter",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.voorstel-beantwoord"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "betalen",
+      "fase": "afronden",
+      "bouwblok": "uitbetalen",
+      "klant": "Krijgt geld",
+      "frontstage": "",
+      "backstage": "",
+      "ondersteunend": "Module uitbetaling",
+      "handelingen": [
+        "nl.vng.uitbetalingen.uitbetaling.uitgevoerd"
+      ],
+      "werkstap": "financien"
+    },
+    {
+      "id": "sluiten",
+      "fase": "afronden",
+      "bouwblok": "afsluiten",
+      "klant": "Blijft het oneens",
+      "frontstage": "Brief met het laatste standpunt",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schade.claim.afgesloten"
+      ],
+      "werkstap": "schade"
+    },
+    {
+      "id": "status",
+      "fase": "melden",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "dienst": "afval",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "afval": "behandelaar",
+    "inzamelen": "ketenpartner",
+    "milieustraat": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "wm-10",
+      "titel": "Wet milieubeheer art. 10.21 en 15.33: inzamelen en afvalstoffenheffing",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0003245&artikel=10.21",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "denhaag",
+      "titel": "Gemeente Den Haag, grofvuil laten ophalen",
+      "soort": "beleid",
+      "url": "https://www.denhaag.nl/nl/afval/grofvuil-of-tuinafval-laten-ophalen",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "peelenmaas",
+      "titel": "Gemeente Peel en Maas, uitvraag milieupas",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/368155",
+      "gecontroleerd": "2026-12-24"
+    }
+  ],
+  "regels": [
+    {
+      "id": "AF-WIJZIGEN",
+      "tekst": "Wijzigen en afzeggen kan tot en met de dag ervoor.",
+      "soort": "beleid",
+      "bronnen": [
+        "denhaag"
+      ],
+      "stappen": [
+        "afspreken"
+      ],
+      "handelingen": [
+        "nl.vng.afval.afspraak.gewijzigd",
+        "nl.vng.afval.afspraak.geannuleerd"
+      ],
+      "uitleg": {
+        "inwoner": "U kunt de afspraak tot en met de dag ervoor wijzigen."
+      }
+    },
+    {
+      "id": "AF-MISSEN",
+      "tekst": "Staat het er om vijf uur nog, dan meldt de inwoner dat.",
+      "soort": "beleid",
+      "bronnen": [
+        "denhaag"
+      ],
+      "stappen": [
+        "gemist",
+        "afval-team"
+      ],
+      "handelingen": [
+        "nl.vng.afval.afspraak.gemist-gemeld"
+      ],
+      "uitleg": {
+        "inwoner": "Laat het staan. We komen de volgende werkdag."
+      }
+    },
+    {
+      "id": "AF-PAS",
+      "tekst": "Een pas per huishouden; vanaf het vierde bezoek geldt een tarief.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "peelenmaas",
+        "wm-10"
+      ],
+      "stappen": [
+        "pas",
+        "bezoek"
+      ],
+      "handelingen": [
+        "nl.vng.afval.pas.aangevraagd",
+        "nl.vng.afval.bezoek.geregistreerd"
+      ],
+      "uitleg": {
+        "inwoner": "Drie bezoeken per jaar zijn gratis. Aantal en tarief zijn voorbeelden."
+      }
+    }
+  ]
+}

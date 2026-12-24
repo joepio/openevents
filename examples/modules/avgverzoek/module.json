@@ -1,0 +1,14 @@
+{
+  "id": "avgverzoek",
+  "version": "0.1.0",
+  "title": "AVG-verzoeken",
+  "description": "AVG-verzoeken: alle rechten uit de AVG in een proces, identiteit vaststellen als het verzoek niet digitaal kwam, een deelvraag per afdeling die alleen die afdeling en de privacymedewerker zien, een maand met hoogstens twee maanden erbij, weigeren met een grond, gegevens van anderen afschermen en andere ontvangers inlichten.",
+  "profile": "nl.vng.avgverzoek",
+  "reageert": [
+    "nl.vng.avgverzoek."
+  ],
+  "actor": "urn:openevents:module:avgverzoek",
+  "claims": {
+    "rol": "systeem"
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "dienst": "leerlingenvervoer",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "leerlingenvervoer": "behandelaar",
+    "vervoerder": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "wpo-4",
+      "titel": "Wet op het primair onderwijs art. 4: regeling leerlingenvervoer",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0003420&artikel=4",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "zaanstad",
+      "titel": "Verordening leerlingenvervoer Zaanstad 2026",
+      "soort": "verordening",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR755303",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "vng-bedragen",
+      "titel": "VNG basisnormbedragen leerlingenvervoer 2026-2027",
+      "soort": "afspraak",
+      "url": "https://vng.nl/nieuws/basisnormbedragen-leerlingenvervoer-20262027",
+      "gecontroleerd": "2026-12-24",
+      "opmerking": "De bedragen in de module zijn nog voorbeelden."
+    },
+    {
+      "id": "dijkenwaard",
+      "titel": "Gemeente Dijk en Waard, marktverkenning sociaal domein, casus Onderwijs",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/289848",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:4 en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "LV-AFSTAND",
+      "tekst": "Vervoer kan als de dichtstbijzijnde geschikte school verder is dan zes kilometer. Kan een kind door een handicap niet zelf reizen, dan geldt die grens niet.",
+      "soort": "verordening",
+      "bronnen": [
+        "zaanstad",
+        "wpo-4"
+      ],
+      "stappen": [
+        "check",
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Woont u verder dan zes kilometer van school, of kan uw kind niet zelf reizen? Dan kunt u vervoer krijgen."
+      }
+    },
+    {
+      "id": "LV-VORM",
+      "tekst": "Eerst fiets, dan openbaar vervoer, dan eigen vervoer, dan taxi. Taxi kan als de bus te lang duurt.",
+      "soort": "verordening",
+      "bronnen": [
+        "zaanstad"
+      ],
+      "stappen": [
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "behandelaar": "De grens is 90 minuten voor basis- en voortgezet onderwijs, 60 voor sbo en vso, 30 voor so, en de taxi is minstens twee keer zo snel."
+      }
+    },
+    {
+      "id": "LV-TERMIJN",
+      "tekst": "Besluit binnen acht weken, een keer zes weken erbij.",
+      "soort": "verordening",
+      "bronnen": [
+        "zaanstad"
+      ],
+      "stappen": [
+        "besluit",
+        "aanvullen"
+      ],
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.verdaagd"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort het binnen acht weken."
+      }
+    },
+    {
+      "id": "LV-GEDRAG",
+      "tekst": "Vervoer stopt pas tijdelijk na een waarschuwing.",
+      "soort": "verordening",
+      "bronnen": [
+        "zaanstad"
+      ],
+      "stappen": [
+        "gedrag",
+        "schorsen"
+      ],
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.vervoer.gedrag-gemeld",
+        "nl.vng.leerlingenvervoer.vervoer.geschorst"
+      ],
+      "uitleg": {
+        "inwoner": "Na een tweede incident kan de taxi tijdelijk stoppen."
+      }
+    },
+    {
+      "id": "LV-TWEE",
+      "tekst": "Bij twee adressen staat per dagdeel wie rijdt en vanaf waar.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "dijkenwaard"
+      ],
+      "stappen": [
+        "aanvragen",
+        "declareren",
+        "afmelden"
+      ],
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.ingediend",
+        "nl.vng.leerlingenvervoer.vervoer.gedeclareerd"
+      ],
+      "uitleg": {
+        "inwoner": "U declareert alleen uw eigen ritten. De andere ouder ziet uw rekeningnummer niet."
+      }
+    },
+    {
+      "id": "LV-BEZWAAR",
+      "tekst": "Tegen het besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar"
+      ],
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens met ons besluit? Maak binnen zes weken bezwaar.",
+        "behandelaar": "Noem de termijn en de manier in elk besluit."
+      }
+    }
+  ]
+}

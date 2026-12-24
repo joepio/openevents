@@ -1,0 +1,215 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.horeca.vergunning",
+  "schemaFrom": "../../examples/modules/horeca/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/horeca/ondernemen",
+      "version": "0.1.0",
+      "title": "Eigen vergunning regelen",
+      "description": "De ondernemer ziet de eigen vergunning.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Alcoholwet art. 3, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'organisatie'",
+      "access": {
+        "nl.vng.horeca.vergunning": {
+          "read": "ondernemer = actor()",
+          "fields": "*"
+        },
+        "nl.vng.horeca.ontheffing": {
+          "read": "aanvrager = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/horeca/vergunningen",
+      "version": "0.1.0",
+      "title": "Vergunningen behandelen",
+      "description": "Het team ziet aanvragen, wijzigingen en ontheffingen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Alcoholwet art. 26 en 27, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'vergunningen'",
+      "access": {
+        "nl.vng.horeca.vergunning": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.horeca.ontheffing": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/horeca/burgemeester",
+      "version": "0.1.0",
+      "title": "Besluiten over horeca",
+      "description": "De burgemeester ziet het dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Alcoholwet art. 3, 31 en 32, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'burgemeester'",
+      "access": {
+        "nl.vng.horeca.vergunning": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/horeca/politie",
+      "version": "0.1.0",
+      "title": "Adviseren over openbare orde",
+      "description": "De politie ziet de aanvraag en de leidinggevenden.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Alcoholwet art. 8 en 27, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'politie'",
+      "access": {
+        "nl.vng.horeca.vergunning": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.horeca.ontheffing": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/horeca/bibob",
+      "version": "0.1.0",
+      "title": "Toetsen op Bibob",
+      "description": "Het Bibob-team ziet de eigen toets.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet Bibob, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'bibob'",
+      "access": {}
+    },
+    {
+      "id": "https://example.org/doelen/horeca/horeca-toezicht",
+      "version": "0.1.0",
+      "title": "Toezicht op horeca",
+      "description": "De toezichthouder ziet wat op de vergunning staat, niet de toetsen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Alcoholwet art. 41, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'handhaving'",
+      "access": {
+        "nl.vng.horeca.vergunning": {
+          "read": "true",
+          "fields": [
+            "nummer",
+            "zaaknaam",
+            "kvk",
+            "adres",
+            "soort",
+            "terras",
+            "leidinggevenden",
+            "voorschriften",
+            "status",
+            "schorsing",
+            "verleendOp"
+          ]
+        },
+        "nl.vng.horeca.ontheffing": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/horeca/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.horeca.vergunning": {
+          "read": "ondernemer = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "zaaknaam",
+            "adres",
+            "status",
+            "beslisTot"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "ondernemen",
+      "purpose": "https://example.org/doelen/horeca/ondernemen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/horeca"
+    },
+    {
+      "workflow": "vergunningen",
+      "purpose": "https://example.org/doelen/horeca/vergunningen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/horeca"
+    },
+    {
+      "workflow": "burgemeester",
+      "purpose": "https://example.org/doelen/horeca/burgemeester",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/horeca"
+    },
+    {
+      "workflow": "politie",
+      "purpose": "https://example.org/doelen/horeca/politie",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/horeca"
+    },
+    {
+      "workflow": "bibob",
+      "purpose": "https://example.org/doelen/horeca/bibob",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/horeca"
+    },
+    {
+      "workflow": "horeca-toezicht",
+      "purpose": "https://example.org/doelen/horeca/horeca-toezicht",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/horeca"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/horeca/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

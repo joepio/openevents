@@ -1,0 +1,22 @@
+{
+  "naam": "Spoed: hulp voor het verslag er is, voortijdig gestopt; een kind waar een andere gemeente over gaat",
+  "personen": {"mam": {"rol": "inwoner"}, "pap": {"rol": "inwoner"}, "kai": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "jet": {"rol": "medewerker", "team": "jeugd"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}, "arts": {"rol": "verwijzer"}, "zorg": {"rol": "aanbieder", "aanbieder": "horizon"}, "ander": {"rol": "aanbieder", "aanbieder": "elders"}},
+  "stappen": [
+    {"nu": "2027-02-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:kai", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/kai", "naam": "Kai", "geboortedatum": "2015-05-10", "adres": "urn:bag:a1"}, {"id": "urn:brp:mam", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/mam", "naam": "Mam", "geboortedatum": "1985-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:kai"]}, {"id": "urn:brp:pap", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/pap", "naam": "Pap", "geboortedatum": "1985-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:kai"]}]},
+    {"door": "kai", "doe": "nl.vng.jeugdhulp.hulpvraag.gemeld", "subject": "urn:jh:1", "data": {"jeugdige": "urn:brp:kai", "vraag": "x"}, "verwacht": "geweigerd", "reden": "nog geen 12"},
+    {"door": "mam", "doe": "nl.vng.jeugdhulp.hulpvraag.gemeld", "subject": "urn:jh:1", "data": {"jeugdige": "urn:brp:kai", "vraag": "Kan niet thuis blijven.", "spoed": true}},
+    {"stand": "urn:jh:1", "door": "mam", "bevat": {"beslisTot": "2027-03-01T23:59:59.000Z"}},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.opgepakt", "subject": "urn:jh:1", "data": {"woonplaatsbeginsel": true}},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.besloten", "subject": "urn:jh:1", "data": {"toekennen": true, "hulp": "logeren", "aanbieder": "horizon", "van": "2027-02-01", "tot": "2027-05-01", "motivering": "Vandaag nodig."}},
+    {"stand": "urn:jh:1/voorziening/1", "door": "pap", "bevat": {"hulp": "logeren"}},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.voorziening.beeindigd", "subject": "urn:jh:1/voorziening/1", "data": {"reden": "andere-hulp"}},
+    {"stand": "urn:jh:1/voorziening/1", "door": "mam", "bevat": {"status": "beeindigd"}},
+    {"wekkers": "2027-05-02T09:00:00Z"},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:jh:1' AND naam = 'evalueren' AND status = 'open'"}, "door": "jet", "aantal": 0},
+    {"door": "mam", "doe": "nl.vng.jeugdhulp.hulpvraag.gemeld", "subject": "urn:jh:2", "data": {"jeugdige": "urn:brp:kai", "vraag": "x"}},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.opgepakt", "subject": "urn:jh:2", "data": {"woonplaatsbeginsel": false}, "verwacht": "geweigerd", "reden": "welke gemeente"},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.opgepakt", "subject": "urn:jh:2", "data": {"woonplaatsbeginsel": false, "toelichting": "Kai stond het laatst ingeschreven in Utrecht."}},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:jh:2' AND onderwerp = 'Een andere gemeente gaat hierover'"}, "door": "mam", "aantal": 1}
+  ]
+}

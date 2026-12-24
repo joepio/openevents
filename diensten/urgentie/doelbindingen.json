@@ -1,0 +1,171 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.urgentie.aanvraag",
+  "schemaFrom": "../../examples/modules/urgentie/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/urgentie/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de eigen zaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Huisvestingswet 2014, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.urgentie.aanvraag": {
+          "read": "aanvrager = actor()",
+          "fields": "*"
+        },
+        "nl.vng.urgentie.verklaring": {
+          "read": "aanvrager = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/urgentie/urgentie",
+      "version": "0.1.0",
+      "title": "Urgentie beoordelen",
+      "description": "Het team ziet het hele dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Huisvestingswet 2014 art. 12 en 13, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'wonen'",
+      "access": {
+        "nl.vng.urgentie.aanvraag": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.urgentie.verklaring": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/urgentie/urgentiecommissie",
+      "version": "0.1.0",
+      "title": "Advies geven",
+      "description": "De commissie ziet het dossier voor het advies.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Huisvestingswet 2014 art. 13, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'urgentiecommissie'",
+      "access": {
+        "nl.vng.urgentie.aanvraag": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/urgentie/corporatie",
+      "version": "0.1.0",
+      "title": "Woningen toewijzen",
+      "description": "De corporatie ziet profiel en geldigheid, niet de reden van de urgentie.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Toestemming, AVG art. 6 lid 1 onder a, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'corporatie'",
+      "access": {
+        "nl.vng.urgentie.verklaring": {
+          "read": "delen = true",
+          "fields": [
+            "nummer",
+            "aanvrager",
+            "zoekprofiel",
+            "van",
+            "tot",
+            "weigeringen",
+            "reacties",
+            "delen",
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/urgentie/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet status en termijn, en niets van een afgeschermd dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.urgentie.aanvraag": {
+          "read": "geheim = false AND aanvrager = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "ingediend",
+            "beslisTot"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/urgentie/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "urgentie",
+      "purpose": "https://example.org/doelen/urgentie/urgentie",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/urgentie"
+    },
+    {
+      "workflow": "urgentiecommissie",
+      "purpose": "https://example.org/doelen/urgentie/urgentiecommissie",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/urgentie"
+    },
+    {
+      "workflow": "corporatie",
+      "purpose": "https://example.org/doelen/urgentie/corporatie",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/urgentie"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/urgentie/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

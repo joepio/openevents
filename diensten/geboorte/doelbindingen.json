@@ -1,0 +1,132 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.geboorte.aangifte",
+  "schemaFrom": "../../examples/modules/geboorte/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/geboorte/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de eigen zaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en BW boek 1, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.geboorte.aangifte": {
+          "read": "moeder = actor() OR andereOuder = actor()",
+          "fields": "*"
+        },
+        "nl.vng.geboorte.erkenning": {
+          "read": "moeder = actor() OR erkenner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.geboorte.verklaring": {
+          "read": "moeder = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/geboorte/geboorte",
+      "version": "0.1.0",
+      "title": "Geboorte inschrijven",
+      "description": "Burgerzaken ziet aangifte, erkenning en verklaring.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "BW art. 1:19 en verder, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'burgerzaken'",
+      "access": {
+        "nl.vng.geboorte.aangifte": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.geboorte.erkenning": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.geboorte.verklaring": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/geboorte/geboortezorg",
+      "version": "0.1.0",
+      "title": "Geboorte verklaren",
+      "description": "De verloskundige ziet de eigen verklaringen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "BW art. 1:19, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'geboortezorg'",
+      "access": {
+        "nl.vng.geboorte.verklaring": {
+          "read": "verloskundige = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/geboorte/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.geboorte.aangifte": {
+          "read": "moeder = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "gedaan",
+            "uiterlijk"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/geboorte/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "geboorte",
+      "purpose": "https://example.org/doelen/geboorte/geboorte",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/geboorte"
+    },
+    {
+      "workflow": "geboortezorg",
+      "purpose": "https://example.org/doelen/geboorte/geboortezorg",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/geboorte"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/geboorte/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

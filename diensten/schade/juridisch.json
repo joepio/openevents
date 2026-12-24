@@ -1,0 +1,148 @@
+{
+  "dienst": "schade",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "schade": "behandelaar",
+    "beheer": "medewerker",
+    "verzekeraar": "ketenpartner",
+    "financien": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "bw-6-162",
+      "titel": "BW art. 6:162: onrechtmatige daad",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005289&artikel=162",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "bw-6-174",
+      "titel": "BW art. 6:174: gebrekkige weg",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005289&artikel=174",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "bw-3-310",
+      "titel": "BW art. 3:310: verjaring na vijf jaar",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005291&artikel=310",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "denhaag",
+      "titel": "Gemeente Den Haag, vergoeding bij schade door de gemeente",
+      "soort": "beleid",
+      "url": "https://www.denhaag.nl/nl/meldingen/vergoeding-aanvragen-bij-schade-door-gemeente/",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "polis",
+      "titel": "Uitvraag aansprakelijkheidsverzekering HLTsamen en andere",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/444196",
+      "gecontroleerd": "2026-12-24",
+      "opmerking": "Eigen risico van 2.500 euro in een van de opties."
+    }
+  ],
+  "regels": [
+    {
+      "id": "SC-BEWIJS",
+      "tekst": "De inwoner laat zien wat er stuk is, waar en waardoor.",
+      "soort": "beleid",
+      "bronnen": [
+        "denhaag",
+        "bw-6-162"
+      ],
+      "stappen": [
+        "melden",
+        "bewijs"
+      ],
+      "handelingen": [
+        "nl.vng.schade.claim.ingediend",
+        "nl.vng.schade.claim.aangevuld"
+      ],
+      "uitleg": {
+        "inwoner": "Stuur foto's, rekeningen en namen van getuigen mee."
+      }
+    },
+    {
+      "id": "SC-WEG",
+      "tekst": "De beheerder is aansprakelijk voor een gebrekkige weg, tenzij de weg in orde was.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-6-174"
+      ],
+      "stappen": [
+        "onderzoek",
+        "voorstel",
+        "oordeel"
+      ],
+      "handelingen": [
+        "nl.vng.schade.claim.onderzocht",
+        "nl.vng.schade.claim.voorstel-gedaan"
+      ],
+      "uitleg": {
+        "behandelaar": "Eerdere meldingen staan in de claim. Leg uit wat ermee is gedaan.",
+        "medewerker": "Schrijf op wat u aantrof en wanneer de weg is geïnspecteerd."
+      }
+    },
+    {
+      "id": "SC-VERZEKERAAR",
+      "tekst": "Letsel en schade boven het eigen risico beoordeelt de verzekeraar.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "polis"
+      ],
+      "stappen": [
+        "verzekeraar",
+        "oordeel"
+      ],
+      "handelingen": [
+        "nl.vng.schade.claim.verzekeraar-gevraagd"
+      ],
+      "uitleg": {
+        "behandelaar": "Het bedrag van 2.500 euro is een voorbeeld uit een uitvraag."
+      }
+    },
+    {
+      "id": "SC-GEEN-BEZWAAR",
+      "tekst": "Een standpunt over schade is geen besluit; wie het oneens is, gaat naar de burgerlijke rechter.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-6-162"
+      ],
+      "stappen": [
+        "reageren",
+        "sluiten"
+      ],
+      "handelingen": [
+        "nl.vng.schade.claim.voorstel-beantwoord",
+        "nl.vng.schade.claim.afgesloten"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens? Leg uit waarom. U kunt ook naar de rechter."
+      }
+    },
+    {
+      "id": "SC-VERJARING",
+      "tekst": "Een claim verjaart meestal na vijf jaar.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-3-310"
+      ],
+      "stappen": [
+        "melden"
+      ],
+      "handelingen": [
+        "nl.vng.schade.claim.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Wacht niet te lang met melden."
+      }
+    }
+  ]
+}

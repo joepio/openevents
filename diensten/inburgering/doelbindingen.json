@@ -1,0 +1,167 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.inburgering.traject",
+  "schemaFrom": "../../examples/modules/inburgering/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/inburgering/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de eigen zaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Wet inburgering 2021, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.inburgering.traject": {
+          "read": "inburgeraar = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/inburgering/inburgering",
+      "version": "0.1.0",
+      "title": "Inburgeraars begeleiden",
+      "description": "Het team ziet het hele traject.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet inburgering 2021, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'inburgering'",
+      "access": {
+        "nl.vng.inburgering.traject": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/inburgering/taalschool",
+      "version": "0.1.0",
+      "title": "Lessen volgen en uren melden",
+      "description": "De taalschool ziet plan en uren, niet de intake.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet inburgering 2021, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'taalschool'",
+      "access": {
+        "nl.vng.inburgering.traject": {
+          "read": "taalschool = actor('taalschool')",
+          "fields": [
+            "nummer",
+            "inburgeraar",
+            "pip",
+            "uren",
+            "behaald",
+            "termijnTot",
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/inburgering/duo",
+      "version": "0.1.0",
+      "title": "Termijnen en examens",
+      "description": "DUO ziet plan, uren en termijn.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet inburgering 2021, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'duo'",
+      "access": {
+        "nl.vng.inburgering.traject": {
+          "read": "true",
+          "fields": [
+            "nummer",
+            "inburgeraar",
+            "doelgroep",
+            "ingeschreven",
+            "pip",
+            "uren",
+            "behaald",
+            "termijnTot",
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/inburgering/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.inburgering.traject": {
+          "read": "inburgeraar = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "pipVoor",
+            "behandelaar"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/inburgering/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "inburgering",
+      "purpose": "https://example.org/doelen/inburgering/inburgering",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/inburgering"
+    },
+    {
+      "workflow": "taalschool",
+      "purpose": "https://example.org/doelen/inburgering/taalschool",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/inburgering"
+    },
+    {
+      "workflow": "duo",
+      "purpose": "https://example.org/doelen/inburgering/duo",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/inburgering"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/inburgering/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

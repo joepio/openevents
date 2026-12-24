@@ -1,0 +1,195 @@
+{
+  "dienst": "leerlingenvervoer",
+  "titel": "Vervoer naar school",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "leerlingenvervoer",
+  "profiel": "nl.vng.leerlingenvervoer",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "oriënteren",
+    "aanvragen",
+    "besluiten",
+    "rijden",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "check",
+      "fase": "oriënteren",
+      "bouwblok": "orienteren",
+      "klant": "Vraagt zich af of er recht op vervoer is",
+      "frontstage": "Antwoord met reden, zonder in te loggen",
+      "backstage": "",
+      "ondersteunend": "Beslisboom als vraag",
+      "handelingen": [],
+      "werkstap": "mijn-zaken",
+      "vragen": [
+        "leerlingenvervoer/advies"
+      ]
+    },
+    {
+      "id": "aanvragen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Vult school, afstand en schema in",
+      "frontstage": "Kinderen uit de BRP; per dagdeel wie rijdt",
+      "backstage": "",
+      "ondersteunend": "BRP en BAG",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.ingediend",
+        "nl.vng.leerlingenvervoer.aanvraag.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "aanvullen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvullen",
+      "klant": "Levert gegevens na",
+      "frontstage": "Taak met wat er ontbreekt",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.aanvulling-gevraagd",
+        "nl.vng.leerlingenvervoer.aanvraag.aangevuld"
+      ],
+      "werkstap": "leerlingenvervoer"
+    },
+    {
+      "id": "besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Hoort welk vervoer het wordt",
+      "frontstage": "Besluit met uitleg",
+      "backstage": "Afwijken van het advies mag met een reden; acht weken, een keer zes erbij",
+      "ondersteunend": "Beslisboom",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.aanvraag.besloten",
+        "nl.vng.leerlingenvervoer.aanvraag.verdaagd"
+      ],
+      "werkstap": "leerlingenvervoer"
+    },
+    {
+      "id": "bijdrage",
+      "fase": "besluiten",
+      "bouwblok": "betalen",
+      "klant": "Betaalt soms een deel zelf",
+      "frontstage": "Betaalverzoek",
+      "backstage": "",
+      "ondersteunend": "Module betaling",
+      "handelingen": [],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "ritlijst",
+      "fase": "rijden",
+      "bouwblok": "leveren",
+      "klant": "Wordt opgehaald",
+      "frontstage": "",
+      "backstage": "Vervoerder krijgt een ritlijst per dag",
+      "ondersteunend": "Ritlijst als vraag",
+      "handelingen": [],
+      "werkstap": "vervoerder",
+      "vragen": [
+        "leerlingenvervoer/ritlijst"
+      ]
+    },
+    {
+      "id": "afmelden",
+      "fase": "rijden",
+      "bouwblok": "wijzigen",
+      "klant": "Kind is ziek",
+      "frontstage": "Rit afmelden tot de avond ervoor",
+      "backstage": "De rit verdwijnt van de ritlijst",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.vervoer.afgemeld",
+        "nl.vng.leerlingenvervoer.vervoer.schema-gewijzigd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "declareren",
+      "fase": "rijden",
+      "bouwblok": "uitbetalen",
+      "klant": "Rijdt zelf",
+      "frontstage": "Kilometers per maand declareren",
+      "backstage": "Elke ouder declareert de eigen ritten",
+      "ondersteunend": "Module uitbetaling",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.vervoer.gedeclareerd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "gedrag",
+      "fase": "rijden",
+      "bouwblok": "verplichtingen",
+      "klant": "Kind misdraagt zich in de taxi",
+      "frontstage": "Eerst een waarschuwing",
+      "backstage": "Vervoerder meldt; schorsen hoogstens vier weken",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.vervoer.gedrag-gemeld"
+      ],
+      "werkstap": "vervoerder"
+    },
+    {
+      "id": "schorsen",
+      "fase": "rijden",
+      "bouwblok": "besluiten",
+      "klant": "Moet zelf rijden",
+      "frontstage": "Bericht met einddatum",
+      "backstage": "",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.vervoer.geschorst",
+        "nl.vng.leerlingenvervoer.vervoer.hervat"
+      ],
+      "werkstap": "leerlingenvervoer"
+    },
+    {
+      "id": "einde",
+      "fase": "afronden",
+      "bouwblok": "afsluiten",
+      "klant": "Schooljaar is voorbij",
+      "frontstage": "",
+      "backstage": "Stopt vanzelf op 31 juli; na een verhuizing kijkt iemand opnieuw",
+      "ondersteunend": "Module verhuizing",
+      "handelingen": [
+        "nl.vng.leerlingenvervoer.vervoer.gestopt"
+      ],
+      "werkstap": "leerlingenvervoer"
+    },
+    {
+      "id": "status",
+      "fase": "aanvragen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "besluiten",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met het besluit",
+      "frontstage": "Uitleg over bezwaar in het bericht",
+      "backstage": "Team bezwaar behandelt het",
+      "ondersteunend": "Module bezwaar",
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "werkstap": "mijn-zaken"
+    }
+  ]
+}

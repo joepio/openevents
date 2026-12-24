@@ -1,0 +1,539 @@
+{
+  "id": "nl.vng.schade",
+  "version": "0.1.0",
+  "title": "Schade door de gemeente",
+  "description": "Schadeclaim met bewijs, bekende meldingen op die plek, onderzoek door de beheerder, verzekeraar, voorstel en uitbetaling.",
+  "types": {
+    "nl.vng.schade.claim": {
+      "title": "Schadeclaim",
+      "queryable": [
+        "inwoner",
+        "status",
+        "soort",
+        "route",
+        "beheerder",
+        "team",
+        "ingediend"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "schadeOp",
+          "plek",
+          "soort",
+          "omschrijving",
+          "status"
+        ],
+        "properties": {
+          "schadeOp": {
+            "type": "string",
+            "title": "Wanneer gebeurde het?",
+            "format": "date-time"
+          },
+          "plek": {
+            "type": "string",
+            "title": "Waar precies?",
+            "minLength": 1
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lengtegraad"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Breedtegraad"
+          },
+          "soort": {
+            "enum": [
+              "voertuig",
+              "eigendom",
+              "letsel",
+              "omzet"
+            ],
+            "title": "Welke schade?"
+          },
+          "omschrijving": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat gebeurde er?",
+            "x-vrijeTekst": true,
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "oorzaak": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waarom is de gemeente verantwoordelijk?",
+            "x-vrijeTekst": true
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bedrag (centen)",
+            "x-persoonsgegeven": "financieel"
+          },
+          "bewijs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Foto's, rekeningen of offertes"
+          },
+          "getuigen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Getuigen",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "eigenVerzekeraar": {
+            "type": "boolean",
+            "title": "Ook gemeld bij mijn eigen verzekeraar"
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "minLength": 1,
+            "x-persoonsgegeven": "financieel"
+          },
+          "nummer": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "reactieVoor": {
+            "type": "string"
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "bekend": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "onderzoek": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "beheerder": {
+            "type": "string"
+          },
+          "route": {
+            "enum": [
+              "zelf",
+              "verzekeraar"
+            ]
+          },
+          "verzekeraar": {
+            "type": "object"
+          },
+          "voorstel": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ingediend",
+              "onvolledig",
+              "onderzoek",
+              "voorstel",
+              "betwist",
+              "uitbetaald",
+              "afgewezen",
+              "doorverwezen",
+              "ingetrokken"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR actor('team') = 'schade' OR (beheerder = actor('team') AND actor('rol') = 'medewerker') OR (actor('rol') = 'verzekeraar' AND route = 'verzekeraar') OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "ingediend",
+              "reactieVoor"
+            ]
+          },
+          {
+            "when": "actor('team') <> 'schade' AND actor('rol') = 'medewerker'",
+            "show": [
+              "nummer",
+              "schadeOp",
+              "plek",
+              "lon",
+              "lat",
+              "oorzaak",
+              "bekend",
+              "onderzoek",
+              "beheerder",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P7Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.schade.claim.ingediend": {
+      "title": "Schade melden",
+      "module": "schade",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "schadeOp",
+          "plek",
+          "soort",
+          "omschrijving",
+          "oorzaak",
+          "bedrag",
+          "rekening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "schadeOp": {
+            "type": "string",
+            "title": "Wanneer gebeurde het?",
+            "format": "date-time"
+          },
+          "plek": {
+            "type": "string",
+            "title": "Waar precies?",
+            "minLength": 1
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lengtegraad"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Breedtegraad"
+          },
+          "soort": {
+            "enum": [
+              "voertuig",
+              "eigendom",
+              "letsel",
+              "omzet"
+            ],
+            "title": "Welke schade?"
+          },
+          "omschrijving": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat gebeurde er?",
+            "x-vrijeTekst": true
+          },
+          "oorzaak": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waarom is de gemeente verantwoordelijk?",
+            "x-vrijeTekst": true
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bedrag (centen)"
+          },
+          "bewijs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Foto's, rekeningen of offertes"
+          },
+          "getuigen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Getuigen"
+          },
+          "eigenVerzekeraar": {
+            "type": "boolean",
+            "title": "Ook gemeld bij mijn eigen verzekeraar"
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.gegevens-gevraagd": {
+      "title": "Bewijs opvragen",
+      "module": "schade",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schade'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat ontbreekt er?"
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.aangevuld": {
+      "title": "Bewijs aanleveren",
+      "module": "schade",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "bewijs"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bewijs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bestanden",
+            "minItems": 1
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.onderzoek-gevraagd": {
+      "title": "Onderzoek laten doen",
+      "module": "schade",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schade'",
+      "input": {
+        "type": "object",
+        "required": [
+          "team"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "team": {
+            "type": "string",
+            "title": "Team dat de plek beheert",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.onderzocht": {
+      "title": "Feiten van de plek vastleggen",
+      "module": "schade",
+      "rule": "actor('rol') = 'medewerker' AND beheerder = actor('team')",
+      "input": {
+        "type": "object",
+        "required": [
+          "gebrek",
+          "bevindingen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "gebrek": {
+            "type": "boolean",
+            "title": "Er was een gebrek"
+          },
+          "laatsteInspectie": {
+            "type": "string",
+            "format": "date",
+            "title": "Laatste inspectie"
+          },
+          "bevindingen": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat trof u aan?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.verzekeraar-gevraagd": {
+      "title": "Doorgeven aan de verzekeraar",
+      "module": "schade",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schade'",
+      "input": {
+        "type": "object",
+        "required": [
+          "polis"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "polis": {
+            "type": "string",
+            "title": "Polisnummer",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.verzekeraar-geantwoord": {
+      "title": "Oordeel van de verzekeraar",
+      "module": "schade",
+      "rule": "actor('rol') = 'verzekeraar' AND route = 'verzekeraar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "aansprakelijk",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aansprakelijk": {
+            "type": "boolean",
+            "title": "Gemeente is aansprakelijk"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Uit te keren",
+            "description": "In centen"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.voorstel-gedaan": {
+      "title": "Standpunt en voorstel sturen",
+      "module": "schade",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schade'",
+      "input": {
+        "type": "object",
+        "required": [
+          "aansprakelijk",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aansprakelijk": {
+            "type": "boolean",
+            "title": "Gemeente is aansprakelijk"
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Aangeboden bedrag",
+            "description": "In centen"
+          },
+          "eigenSchuld": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Eigen schuld (procent)",
+            "maximum": 100
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.voorstel-beantwoord": {
+      "title": "Reageren op het voorstel",
+      "module": "schade",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Waarom niet?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.afgesloten": {
+      "title": "Afsluiten na betwisting",
+      "module": "schade",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'schade'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.schade.claim.ingetrokken": {
+      "title": "Claim intrekken",
+      "module": "schade",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

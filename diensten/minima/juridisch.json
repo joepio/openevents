@@ -1,0 +1,127 @@
+{
+  "dienst": "minima",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "minima": "behandelaar",
+    "financien": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "pw-35",
+      "titel": "Participatiewet art. 35: bijzondere bijstand",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=35",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "pw-36",
+      "titel": "Participatiewet art. 36: individuele inkomenstoeslag",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=36",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "nijmegen",
+      "titel": "Verordening individuele inkomenstoeslag Nijmegen 2026 (Gemeenteblad 2026, 128198)",
+      "soort": "verordening",
+      "url": "https://zoek.officielebekendmakingen.nl/gmb-2026-128198.pdf",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "awb-4-13",
+      "titel": "Awb art. 4:13 tot en met 4:15: beslistermijn van acht weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:13",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:4 en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "MI-TOESLAG",
+      "tekst": "Drie jaar een inkomen tot 110 procent van de norm en geen uitzicht op meer inkomen geeft eens per twaalf maanden een vast bedrag.",
+      "soort": "verordening",
+      "bronnen": [
+        "nijmegen",
+        "pw-36"
+      ],
+      "stappen": [
+        "check",
+        "beoordelen",
+        "ambtshalve"
+      ],
+      "handelingen": [
+        "nl.vng.minima.aanvraag.voorgesteld",
+        "nl.vng.minima.aanvraag.ambtshalve-gestart"
+      ],
+      "uitleg": {
+        "inwoner": "Heeft u drie jaar weinig geld? Dan kunt u elk jaar een toeslag krijgen.",
+        "behandelaar": "De normen en vermogensgrenzen in de module zijn voorbeelden."
+      }
+    },
+    {
+      "id": "MI-KOSTEN",
+      "tekst": "Bijzondere bijstand is voor noodzakelijke kosten die niemand anders betaalt.",
+      "soort": "wet",
+      "bronnen": [
+        "pw-35"
+      ],
+      "stappen": [
+        "beoordelen",
+        "check"
+      ],
+      "handelingen": [
+        "nl.vng.minima.aanvraag.voorgesteld"
+      ],
+      "uitleg": {
+        "inwoner": "Kijk eerst of uw zorgverzekeraar betaalt.",
+        "behandelaar": "Inkomen boven de grens telt voor een deel mee als draagkracht."
+      }
+    },
+    {
+      "id": "MI-TERMIJN",
+      "tekst": "Besluit binnen acht weken.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-4-13"
+      ],
+      "stappen": [
+        "besluiten",
+        "aanvullen"
+      ],
+      "handelingen": [
+        "nl.vng.minima.aanvraag.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort het binnen acht weken."
+      }
+    },
+    {
+      "id": "MI-BEZWAAR",
+      "tekst": "Tegen het besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar"
+      ],
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens met ons besluit? Maak binnen zes weken bezwaar.",
+        "behandelaar": "Noem de termijn en de manier in elk besluit."
+      }
+    }
+  ]
+}

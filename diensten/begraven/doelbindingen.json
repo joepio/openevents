@@ -1,0 +1,232 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.begraven.overlijden",
+  "schemaFrom": "../../examples/modules/begraven/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/begraven/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De nabestaande ziet de uitvaart, de rechthebbende het graf.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Wet op de lijkbezorging, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.begraven.overlijden": {
+          "read": "aangever = actor() OR nabestaande = actor()",
+          "fields": "*"
+        },
+        "nl.vng.begraven.graf": {
+          "read": "rechthebbende = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/begraven/uitvaart",
+      "version": "0.1.0",
+      "title": "Een uitvaart regelen",
+      "description": "De uitvaartondernemer ziet de eigen aangiften.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet op de lijkbezorging, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'uitvaartondernemer'",
+      "access": {
+        "nl.vng.begraven.overlijden": {
+          "read": "aangever = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/begraven/officier",
+      "version": "0.1.0",
+      "title": "Lichaam vrijgeven",
+      "description": "De officier ziet de aangifte.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet op de lijkbezorging, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'officier'",
+      "access": {
+        "nl.vng.begraven.overlijden": {
+          "read": "vrijgegeven = false",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/begraven/overlijden",
+      "version": "0.1.0",
+      "title": "Overlijden inschrijven",
+      "description": "Burgerzaken ziet de aangifte.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "BW boek 1 en Wet op de lijkbezorging, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'burgerzaken'",
+      "access": {
+        "nl.vng.begraven.overlijden": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/begraven/uitstel",
+      "version": "0.1.0",
+      "title": "Uitstel verlenen",
+      "description": "De burgemeester ziet de aangifte.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet op de lijkbezorging art. 17, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'burgemeester'",
+      "access": {
+        "nl.vng.begraven.overlijden": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/begraven/begraafplaats",
+      "version": "0.1.0",
+      "title": "De begraafplaats beheren",
+      "description": "De begraafplaats ziet uitvaart en graf, niet de doodsoorzaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Beheersverordening, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'begraafplaats'",
+      "access": {
+        "nl.vng.begraven.overlijden": {
+          "read": "true",
+          "fields": [
+            "nummer",
+            "naam",
+            "nabestaande",
+            "soort",
+            "vroegst",
+            "uiterlijk",
+            "uitstelTot",
+            "verlof",
+            "uitvaart",
+            "op",
+            "graf",
+            "status"
+          ]
+        },
+        "nl.vng.begraven.graf": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/begraven/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.begraven.graf": {
+          "read": "rechthebbende = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "vak",
+            "tot",
+            "status"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/begraven/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "uitvaart",
+      "purpose": "https://example.org/doelen/begraven/uitvaart",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/begraven"
+    },
+    {
+      "workflow": "officier",
+      "purpose": "https://example.org/doelen/begraven/officier",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/begraven"
+    },
+    {
+      "workflow": "overlijden",
+      "purpose": "https://example.org/doelen/begraven/overlijden",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/begraven"
+    },
+    {
+      "workflow": "uitstel",
+      "purpose": "https://example.org/doelen/begraven/uitstel",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/begraven"
+    },
+    {
+      "workflow": "begraafplaats",
+      "purpose": "https://example.org/doelen/begraven/begraafplaats",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/begraven"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/begraven/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

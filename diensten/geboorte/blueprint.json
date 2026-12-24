@@ -1,0 +1,142 @@
+{
+  "dienst": "geboorte",
+  "titel": "Een kind krijgen",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "geboorte",
+  "profiel": "nl.vng.geboorte",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "voor de geboorte",
+    "aangeven",
+    "inschrijven",
+    "daarna"
+  ],
+  "stappen": [
+    {
+      "id": "erkennen",
+      "fase": "voor de geboorte",
+      "bouwblok": "aanvragen",
+      "klant": "Is niet getrouwd en wil het kind erkennen",
+      "frontstage": "Online vragen",
+      "backstage": "Leeftijd en relatie uit de BRP",
+      "ondersteunend": "BRP",
+      "handelingen": [
+        "nl.vng.geboorte.erkenning.gemeld"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "toestemming",
+      "fase": "voor de geboorte",
+      "bouwblok": "informeren",
+      "klant": "Moeder geeft toestemming",
+      "frontstage": "Taak voor de moeder",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.geboorte.erkenning.toegestemd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "erkenning",
+      "fase": "voor de geboorte",
+      "bouwblok": "beoordelen",
+      "klant": "Hoort dat het geregeld is",
+      "frontstage": "Bericht aan allebei",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.geboorte.erkenning.besloten"
+      ],
+      "werkstap": "geboorte"
+    },
+    {
+      "id": "verklaring",
+      "fase": "aangeven",
+      "bouwblok": "gegevens-ophalen",
+      "klant": "Het kind is geboren",
+      "frontstage": "Felicitatie met de laatste dag voor aangifte",
+      "backstage": "Verloskundige geeft de verklaring rechtstreeks af",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.geboorte.verklaring.afgegeven"
+      ],
+      "werkstap": "geboortezorg",
+      "vragen": [
+        "geboorte/termijn"
+      ]
+    },
+    {
+      "id": "aangifte",
+      "fase": "aangeven",
+      "bouwblok": "aanvragen",
+      "klant": "Vult voornamen en achternaam in",
+      "frontstage": "De rest staat er al",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.gedaan"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "naam",
+      "fase": "aangeven",
+      "bouwblok": "informeren",
+      "klant": "Andere ouder bevestigt de achternaam",
+      "frontstage": "Taak",
+      "backstage": "Volgend kind krijgt dezelfde naam",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.naam-bevestigd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "akte",
+      "fase": "inschrijven",
+      "bouwblok": "besluiten",
+      "klant": "Kind staat ingeschreven",
+      "frontstage": "Bericht met wat er vanzelf gaat",
+      "backstage": "Ambtenaar maakt de akte op",
+      "ondersteunend": "BRP",
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.ingeschreven",
+        "nl.vng.geboorte.aangifte.geweigerd"
+      ],
+      "werkstap": "geboorte",
+      "ontbreekt": "De akte zelf staat in het burgerlijkestandssysteem."
+    },
+    {
+      "id": "afschrift",
+      "fase": "daarna",
+      "bouwblok": "leveren",
+      "klant": "Bestelt een afschrift",
+      "frontstage": "Betaalverzoek",
+      "backstage": "",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.afschrift-gevraagd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "status",
+      "fase": "aangeven",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    }
+  ]
+}

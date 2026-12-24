@@ -1,0 +1,14 @@
+{
+  "id": "schade",
+  "version": "0.1.0",
+  "title": "Schade door de gemeente",
+  "description": "Schadeclaims (onrechtmatige daad en gebrekkige weg): claim met bewijs, vanzelf de eerdere meldingen openbare ruimte op die plek erbij, onderzoek door de beheerder, letsel en grote bedragen naar de verzekeraar, voorstel met motivering, uitbetaling, en doorverwijzen bij nadeelcompensatie.",
+  "profile": "nl.vng.schade",
+  "reageert": [
+    "nl.vng.schade."
+  ],
+  "actor": "urn:openevents:module:schade",
+  "claims": {
+    "rol": "systeem"
+  }
+}

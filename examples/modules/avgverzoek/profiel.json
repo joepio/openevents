@@ -1,0 +1,477 @@
+{
+  "id": "nl.vng.avgverzoek",
+  "version": "0.1.0",
+  "title": "AVG-verzoeken",
+  "description": "Inzage, correctie, verwijdering en andere rechten: identiteit, uitvraag bij afdelingen, besluit binnen een maand.",
+  "types": {
+    "nl.vng.avgverzoek.verzoek": {
+      "title": "AVG-verzoek",
+      "queryable": [
+        "inwoner",
+        "recht",
+        "status",
+        "ontvangen",
+        "beslisTot",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "recht",
+          "ontvangen",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "recht": {
+            "enum": [
+              "inzage",
+              "correctie",
+              "verwijdering",
+              "beperking",
+              "bezwaar",
+              "overdracht"
+            ],
+            "title": "Wat wilt u?",
+            "enumNames": [
+              "Mijn gegevens inzien",
+              "Een fout verbeteren",
+              "Gegevens laten wissen",
+              "Gebruik laten stoppen tot het klopt",
+              "Bezwaar maken tegen het gebruik",
+              "Mijn gegevens meenemen"
+            ]
+          },
+          "omschrijving": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "onderwerpen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "identiteit": {
+            "type": "boolean"
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "verlengd": {
+            "type": "boolean"
+          },
+          "besluit": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "antwoord": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "identiteit-nodig",
+              "ontvangen",
+              "verzamelen",
+              "besluit",
+              "afgehandeld",
+              "ingetrokken"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR actor('team') = 'privacy' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "ontvangen",
+              "beslisTot",
+              "identiteit"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P2Y"
+      }
+    },
+    "nl.vng.avgverzoek.deel": {
+      "title": "Gegevens van een afdeling",
+      "queryable": [
+        "zaak",
+        "voorTeam",
+        "status"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "voorTeam",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "recht": {
+            "type": "string"
+          },
+          "vraag": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "voorTeam": {
+            "type": "string"
+          },
+          "deadline": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "opgeleverd"
+            ]
+          },
+          "gevonden": {
+            "type": "boolean"
+          },
+          "systemen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gegevens": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "overAnderen": {
+            "type": "boolean"
+          },
+          "ontvangers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uitgevoerd": {
+            "type": "string"
+          },
+          "bewaarplicht": {
+            "type": "string"
+          },
+          "door": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "voorTeam = actor('team') OR actor('team') = 'privacy' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P1Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.avgverzoek.verzoek.ingediend": {
+      "title": "AVG-verzoek doen",
+      "module": "avgverzoek",
+      "rule": "actor('rol') IN ('inwoner','kcc')",
+      "input": {
+        "type": "object",
+        "required": [
+          "recht",
+          "omschrijving"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "recht": {
+            "enum": [
+              "inzage",
+              "correctie",
+              "verwijdering",
+              "beperking",
+              "bezwaar",
+              "overdracht"
+            ],
+            "title": "Wat wilt u?",
+            "enumNames": [
+              "Mijn gegevens inzien",
+              "Een fout verbeteren",
+              "Gegevens laten wissen",
+              "Gebruik laten stoppen tot het klopt",
+              "Bezwaar maken tegen het gebruik",
+              "Mijn gegevens meenemen"
+            ]
+          },
+          "omschrijving": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Om welke gegevens gaat het?",
+            "x-vrijeTekst": true
+          },
+          "onderwerpen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Onderwerpen"
+          },
+          "namens": {
+            "type": "string",
+            "title": "Voor wie? (KCC)"
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.verzoek.identiteit-vastgesteld": {
+      "title": "Identiteit vaststellen",
+      "module": "avgverzoek",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'privacy' OR actor('rol') = 'kcc'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wijze"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wijze": {
+            "enum": [
+              "balie",
+              "inloggen",
+              "terugbellen"
+            ],
+            "title": "Hoe?"
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.verzoek.uitgezet": {
+      "title": "Uitzetten bij afdelingen",
+      "module": "avgverzoek",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'privacy'",
+      "input": {
+        "type": "object",
+        "required": [
+          "teams",
+          "vraag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Afdelingen",
+            "minItems": 1
+          },
+          "vraag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat moeten ze zoeken of doen?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.deel.opgeleverd": {
+      "title": "Gegevens opleveren",
+      "module": "avgverzoek",
+      "rule": "actor('rol') = 'medewerker' AND voorTeam = actor('team')",
+      "input": {
+        "type": "object",
+        "required": [
+          "gevonden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "gevonden": {
+            "type": "boolean",
+            "title": "Er zijn gegevens"
+          },
+          "systemen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "In welke systemen?"
+          },
+          "gegevens": {
+            "type": "string",
+            "title": "Welke gegevens, waarvoor en van wie?",
+            "x-vrijeTekst": true
+          },
+          "overAnderen": {
+            "type": "boolean",
+            "title": "Er staan gegevens van anderen in"
+          },
+          "ontvangers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Met wie gedeeld?"
+          },
+          "uitgevoerd": {
+            "type": "string",
+            "title": "Wat is aangepast of gewist?"
+          },
+          "bewaarplicht": {
+            "type": "string",
+            "title": "Wettelijke bewaarplicht"
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.verzoek.verlengd": {
+      "title": "Termijn met twee maanden verlengen",
+      "module": "avgverzoek",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'privacy'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.verzoek.besloten": {
+      "title": "Beslissen op het verzoek",
+      "module": "avgverzoek",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'privacy'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "ingewilligd",
+              "deels",
+              "afgewezen"
+            ],
+            "title": "Uitkomst"
+          },
+          "grond": {
+            "enum": [
+              "rechten-van-anderen",
+              "opsporing-of-toezicht",
+              "wettelijke-bewaarplicht",
+              "archiefwet",
+              "buitensporig",
+              "niet-gevonden"
+            ],
+            "title": "Grond om te weigeren"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "antwoord": {
+            "type": "string",
+            "title": "Overzicht voor de inwoner",
+            "x-vrijeTekst": true
+          },
+          "anderenAfgeschermd": {
+            "type": "boolean",
+            "title": "Gegevens van anderen zijn weggehaald"
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.verzoek.ontvangers-ingelicht": {
+      "title": "Andere organisaties inlichten",
+      "module": "avgverzoek",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'privacy'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wie"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wie": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Wie?",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "nl.vng.avgverzoek.verzoek.ingetrokken": {
+      "title": "Verzoek intrekken",
+      "module": "avgverzoek",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

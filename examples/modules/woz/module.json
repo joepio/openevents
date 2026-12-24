@@ -1,0 +1,16 @@
+{
+  "id": "woz",
+  "version": "0.1.0",
+  "title": "WOZ en gemeentelijke belastingen",
+  "description": "WOZ en belastingen: aanslag met vergelijkbare verkopen, bezwaar binnen zes weken door eigenaar of gemachtigde, uitstel van betaling voor het bestreden deel, eerst bellen, hertaxatie door een ander team, uitspraak in hetzelfde kalenderjaar, verrekening of terugbetaling en een betalingsregeling die stopt bij een gemiste termijn.",
+  "profile": "nl.vng.woz",
+  "reageert": [
+    "nl.vng.woz.",
+    "nl.vng.betalingen.betaling.voldaan",
+    "nl.vng.betalingen.betaling.verlopen"
+  ],
+  "actor": "urn:openevents:module:woz",
+  "claims": {
+    "rol": "systeem"
+  }
+}

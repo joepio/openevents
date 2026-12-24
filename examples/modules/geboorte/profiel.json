@@ -1,0 +1,488 @@
+{
+  "id": "nl.vng.geboorte",
+  "version": "0.1.0",
+  "title": "Geboorte en erkenning",
+  "description": "Erkennen voor de geboorte, digitale verklaring van de verloskundige, aangifte, achternaam, akte en inschrijving.",
+  "types": {
+    "nl.vng.geboorte.verklaring": {
+      "title": "Medische verklaring van de geboorte",
+      "queryable": [
+        "moeder",
+        "geborenOp",
+        "verloskundige"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "moeder",
+          "geborenOp",
+          "geslacht",
+          "gemeente",
+          "afgegeven"
+        ],
+        "properties": {
+          "moeder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geborenOp": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geslacht": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "gemeente": {
+            "type": "string"
+          },
+          "verloskundige": {
+            "type": "string"
+          },
+          "afgegeven": {
+            "type": "string"
+          },
+          "gebruikt": {
+            "type": "boolean"
+          }
+        }
+      },
+      "rules": {
+        "read": "verloskundige = actor() OR moeder = actor() OR actor('team') = 'burgerzaken' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "moeder = actor()"
+      },
+      "retention": {
+        "from": "afgegeven",
+        "keep": "P1Y"
+      }
+    },
+    "nl.vng.geboorte.erkenning": {
+      "title": "Erkenning",
+      "queryable": [
+        "moeder",
+        "erkenner",
+        "status",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "moeder",
+          "erkenner",
+          "status"
+        ],
+        "properties": {
+          "moeder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "erkenner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "naam": {
+            "enum": [
+              "moeder",
+              "ander",
+              "beide"
+            ]
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "wacht-op-moeder",
+              "controle",
+              "erkend",
+              "geweigerd"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "moeder = actor() OR erkenner = actor() OR actor('team') = 'burgerzaken' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "moeder = actor() OR erkenner = actor()"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P20Y"
+      }
+    },
+    "nl.vng.geboorte.aangifte": {
+      "title": "Aangifte van geboorte",
+      "queryable": [
+        "moeder",
+        "andereOuder",
+        "status",
+        "geborenOp",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "aangever",
+          "moeder",
+          "geborenOp",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "aangever": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "moeder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "andereOuder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "verklaring": {
+            "type": "string"
+          },
+          "voornamen": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "achternaam": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "naamkeuze": {
+            "type": "string"
+          },
+          "geslacht": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geborenOp": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "uiterlijk": {
+            "type": "string"
+          },
+          "teLaat": {
+            "type": "boolean"
+          },
+          "naamAkkoord": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-persoonsgegeven": "identificerend"
+          },
+          "gedaan": {
+            "type": "string"
+          },
+          "akte": {
+            "type": "object",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "kind": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "afschriften": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "afschriftVoor": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "status": {
+            "enum": [
+              "naam-bevestigen",
+              "controle",
+              "ingeschreven",
+              "geweigerd"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "moeder = actor() OR andereOuder = actor() OR actor('team') = 'burgerzaken' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "moeder = actor() OR andereOuder = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "gedaan",
+              "uiterlijk"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P1Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.geboorte.verklaring.afgegeven": {
+      "title": "Geboorte verklaren",
+      "module": "geboorte",
+      "rule": "actor('rol') = 'geboortezorg'",
+      "input": {
+        "type": "object",
+        "required": [
+          "moeder",
+          "geborenOp",
+          "geslacht",
+          "gemeente"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "moeder": {
+            "type": "string",
+            "title": "Moeder",
+            "minLength": 1
+          },
+          "geborenOp": {
+            "type": "string",
+            "title": "Geboren op",
+            "format": "date-time"
+          },
+          "geslacht": {
+            "enum": [
+              "m",
+              "v",
+              "x"
+            ],
+            "title": "Geslacht",
+            "enumNames": [
+              "Jongen",
+              "Meisje",
+              "Niet vast te stellen"
+            ]
+          },
+          "gemeente": {
+            "type": "string",
+            "title": "Geboortegemeente",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.erkenning.gemeld": {
+      "title": "Kind erkennen",
+      "module": "geboorte",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "moeder",
+          "naam"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "moeder": {
+            "type": "string",
+            "title": "Moeder",
+            "minLength": 1
+          },
+          "naam": {
+            "enum": [
+              "moeder",
+              "ander",
+              "beide"
+            ],
+            "title": "Welke achternaam krijgt het kind?",
+            "enumNames": [
+              "Van de moeder",
+              "Van de andere ouder",
+              "Van allebei"
+            ]
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.erkenning.toegestemd": {
+      "title": "Toestemming geven voor de erkenning",
+      "module": "geboorte",
+      "rule": "moeder = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.erkenning.besloten": {
+      "title": "Erkenning beoordelen",
+      "module": "geboorte",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.aangifte.gedaan": {
+      "title": "Geboorte aangeven",
+      "module": "geboorte",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verklaring",
+          "voornamen",
+          "naam"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verklaring": {
+            "type": "string",
+            "title": "Medische verklaring",
+            "minLength": 1
+          },
+          "voornamen": {
+            "type": "string",
+            "title": "Voornamen",
+            "minLength": 1
+          },
+          "naam": {
+            "enum": [
+              "moeder",
+              "ander",
+              "beide"
+            ],
+            "title": "Welke achternaam krijgt het kind?",
+            "enumNames": [
+              "Van de moeder",
+              "Van de andere ouder",
+              "Van allebei"
+            ]
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.aangifte.naam-bevestigd": {
+      "title": "Achternaam bevestigen",
+      "module": "geboorte",
+      "rule": "moeder = actor() OR andereOuder = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.geboorte.aangifte.ingeschreven": {
+      "title": "Akte opmaken en kind inschrijven",
+      "module": "geboorte",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "aktenummer"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aktenummer": {
+            "type": "string",
+            "title": "Aktenummer",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.aangifte.geweigerd": {
+      "title": "Aangifte weigeren",
+      "module": "geboorte",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.geboorte.aangifte.afschrift-gevraagd": {
+      "title": "Afschrift van de akte bestellen",
+      "module": "geboorte",
+      "rule": "moeder = actor() OR andereOuder = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "aantal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aantal": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Aantal",
+            "maximum": 5
+          }
+        }
+      }
+    }
+  }
+}

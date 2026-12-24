@@ -1,0 +1,32 @@
+{
+  "naam": "Grofvuil: verkeerd afval, volle dag, wijzigen tot de avond ervoor, herinnering, en melden dat het er nog staat",
+  "personen": {"ida": {"rol": "inwoner"}, "huis": {"rol": "inwoner"}, "bob": {"rol": "inwoner"}, "cas": {"rol": "inwoner"}, "dik": {"rol": "inwoner"}, "af": {"rol": "medewerker", "team": "afval"}, "wim": {"rol": "medewerker", "team": "wmo"}, "wagen": {"rol": "inzamelaar"}, "poort": {"rol": "milieustraat"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-04-05T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:ida", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/ida", "naam": "Ida", "geboortedatum": "1980-01-01", "adres": "urn:bag:ida"}, {"id": "urn:brp:bob", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/bob", "naam": "Bob", "geboortedatum": "1980-01-01", "adres": "urn:bag:bob"}, {"id": "urn:brp:cas", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/cas", "naam": "Cas", "geboortedatum": "1980-01-01", "adres": "urn:bag:cas"}, {"id": "urn:brp:dik", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/dik", "naam": "Dik", "geboortedatum": "1980-01-01", "adres": "urn:bag:dik"}]},
+    {"vraag": "afval/wat-mag", "door": "ida", "data": {"soort": "bouwafval"}, "bevat": {"waar": "milieustraat"}},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:1", "data": {"datum": "2027-04-08", "spullen": [{"soort": "asbest", "aantal": 1}]}, "verwacht": "geweigerd", "reden": "sloopmelding"},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:1", "data": {"datum": "2027-04-08", "spullen": [{"soort": "meubels", "aantal": 1, "lengteCm": 220}]}, "verwacht": "geweigerd", "reden": "150"},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:1", "data": {"datum": "2027-04-10", "spullen": [{"soort": "meubels", "aantal": 2}]}, "verwacht": "geweigerd", "reden": "maandag"},
+    {"door": "bob", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:bob", "data": {"datum": "2027-04-08", "spullen": [{"soort": "meubels", "aantal": 2}]}},
+    {"door": "cas", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:cas", "data": {"datum": "2027-04-08", "spullen": [{"soort": "meubels", "aantal": 2}]}},
+    {"door": "dik", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:dik", "data": {"datum": "2027-04-08", "spullen": [{"soort": "meubels", "aantal": 2}]}},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:1", "data": {"datum": "2027-04-08", "spullen": [{"soort": "meubels", "aantal": 2}]}, "verwacht": "geweigerd", "reden": "vol"},
+    {"vraag": "afval/dagen", "door": "ida", "data": {}, "bevat": {"dagen": ["2027-04-06", "2027-04-07", "2027-04-09", "2027-04-12", "2027-04-13"]}},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemaakt", "subject": "urn:gv:1", "data": {"datum": "2027-04-07", "spullen": [{"soort": "meubels", "aantal": 2}]}},
+    {"stand": "urn:gv:1", "door": "bob", "verwacht": "onzichtbaar"},
+    {"stand": "urn:gv:1", "door": "wim", "verwacht": "onzichtbaar"},
+    {"stand": "urn:gv:1", "door": "wagen", "bevat": {"datum": "2027-04-07"}, "zonder": ["inwoner"]},
+    {"nu": "2027-04-06T20:00:00Z", "door": "ida", "doe": "nl.vng.afval.afspraak.gewijzigd", "subject": "urn:gv:1", "data": {"datum": "2027-04-09"}},
+    {"nu": "2027-04-09T06:00:00Z", "door": "ida", "doe": "nl.vng.afval.afspraak.gewijzigd", "subject": "urn:gv:1", "data": {"datum": "2027-04-12"}, "verwacht": "geweigerd", "reden": "dag ervoor"},
+    {"door": "ida", "doe": "nl.vng.afval.afspraak.gemist-gemeld", "subject": "urn:gv:1", "data": {}, "verwacht": "geweigerd", "reden": "na vijf uur"},
+    {"nu": "2027-04-09T18:00:00Z", "door": "ida", "doe": "nl.vng.afval.afspraak.gemist-gemeld", "subject": "urn:gv:1", "data": {}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:gv:1' AND naam = 'alsnog' AND status = 'open'"}, "door": "af", "aantal": 1},
+    {"door": "wagen", "doe": "nl.vng.afval.afspraak.afgehandeld", "subject": "urn:gv:1", "data": {"opgehaald": true}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:gv:1' AND naam = 'alsnog' AND status = 'open'"}, "door": "af", "aantal": 0},
+    {"stand": "urn:gv:1", "door": "ida", "bevat": {"status": "opgehaald"}},
+    {"door": "wagen", "doe": "nl.vng.afval.afspraak.afgehandeld", "subject": "urn:gv:bob", "data": {"opgehaald": false}, "verwacht": "geweigerd", "reden": "Kies waarom"},
+    {"door": "wagen", "doe": "nl.vng.afval.afspraak.afgehandeld", "subject": "urn:gv:bob", "data": {"opgehaald": false, "reden": "stond-er-niet"}},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:gv:bob' AND onderwerp = 'We konden uw grofvuil niet meenemen'"}, "door": "bob", "aantal": 1}
+  ]
+}

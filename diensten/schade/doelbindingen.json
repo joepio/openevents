@@ -1,0 +1,184 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.schade.claim",
+  "schemaFrom": "../../examples/modules/schade/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/schade/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de eigen zaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en BW boek 6, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.schade.claim": {
+          "read": "inwoner = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schade/schade",
+      "version": "0.1.0",
+      "title": "Schadeclaims behandelen",
+      "description": "Het schadeteam ziet de hele claim.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e en f, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'schade'",
+      "access": {
+        "nl.vng.schade.claim": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schade/beheer",
+      "version": "0.1.0",
+      "title": "Feiten over de plek geven",
+      "description": "De beheerder ziet plek en oorzaak, niet het bedrag, de naam of het letsel.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') <> 'schade' AND actor('rol') = 'medewerker'",
+      "access": {
+        "nl.vng.schade.claim": {
+          "read": "beheerder = actor('team')",
+          "fields": [
+            "nummer",
+            "schadeOp",
+            "plek",
+            "lon",
+            "lat",
+            "oorzaak",
+            "bekend",
+            "onderzoek",
+            "beheerder",
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schade/verzekeraar",
+      "version": "0.1.0",
+      "title": "Aansprakelijkheid beoordelen",
+      "description": "De verzekeraar ziet alleen claims die zijn doorgegeven.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder f, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'verzekeraar'",
+      "access": {
+        "nl.vng.schade.claim": {
+          "read": "route = 'verzekeraar'",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schade/financien",
+      "version": "0.1.0",
+      "title": "Uitbetalen",
+      "description": "Financiën ziet de betaalopdracht, niet het dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'financien'",
+      "access": {}
+    },
+    {
+      "id": "https://example.org/doelen/schade/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.schade.claim": {
+          "read": "inwoner = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "ingediend",
+            "reactieVoor"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/schade/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "schade",
+      "purpose": "https://example.org/doelen/schade/schade",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/schade"
+    },
+    {
+      "workflow": "beheer",
+      "purpose": "https://example.org/doelen/schade/beheer",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/schade"
+    },
+    {
+      "workflow": "verzekeraar",
+      "purpose": "https://example.org/doelen/schade/verzekeraar",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/schade"
+    },
+    {
+      "workflow": "financien",
+      "purpose": "https://example.org/doelen/schade/financien",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/schade"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/schade/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

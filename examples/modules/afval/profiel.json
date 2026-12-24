@@ -1,0 +1,471 @@
+{
+  "id": "nl.vng.afval",
+  "version": "0.1.0",
+  "title": "Afval: grofvuil, pas en milieustraat",
+  "description": "Afspraak voor grofvuil met vrije dagen, een pas per huishouden en bezoeken aan de milieustraat.",
+  "types": {
+    "nl.vng.afval.pas": {
+      "title": "Afvalpas",
+      "queryable": [
+        "houder",
+        "adres",
+        "status",
+        "nummer"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "houder",
+          "adres",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "houder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "adres": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "uitgegeven": {
+            "type": "string"
+          },
+          "vervangt": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "actief",
+              "geblokkeerd",
+              "vervallen"
+            ]
+          },
+          "reden": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "houder = actor() OR actor('team') = 'afval' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "houder = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "uitgegeven",
+              "reden"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P1Y"
+      }
+    },
+    "nl.vng.afval.afspraak": {
+      "title": "Afspraak grofvuil",
+      "queryable": [
+        "inwoner",
+        "datum",
+        "status",
+        "adres",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inwoner",
+          "adres",
+          "datum",
+          "spullen",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "adres": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date"
+          },
+          "spullen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "status": {
+            "enum": [
+              "gepland",
+              "opgehaald",
+              "niet-opgehaald",
+              "geannuleerd"
+            ]
+          },
+          "reden": {
+            "type": "string"
+          },
+          "gemistGemeld": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR actor('team') = 'afval' OR actor('rol') = 'inzamelaar' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'inzamelaar'",
+            "show": [
+              "nummer",
+              "adres",
+              "datum",
+              "spullen",
+              "status",
+              "reden",
+              "gemistGemeld"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P1Y"
+      }
+    },
+    "nl.vng.afval.bezoek": {
+      "title": "Bezoek aan de milieustraat",
+      "queryable": [
+        "pas",
+        "houder",
+        "jaar"
+      ],
+      "references": [
+        "pas"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "pas",
+          "houder",
+          "jaar",
+          "nummerDitJaar",
+          "op"
+        ],
+        "properties": {
+          "pas": {
+            "type": "string"
+          },
+          "houder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "jaar": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nummerDitJaar": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "soorten": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "kosten": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "houder = actor() OR actor('team') = 'afval' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "houder = actor()"
+      },
+      "retention": {
+        "from": "op",
+        "keep": "P2Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.afval.pas.aangevraagd": {
+      "title": "Afvalpas aanvragen",
+      "module": "afval",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "verloren": {
+            "type": "boolean",
+            "title": "Mijn oude pas is weg"
+          }
+        }
+      }
+    },
+    "nl.vng.afval.pas.geblokkeerd": {
+      "title": "Pas blokkeren",
+      "module": "afval",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'afval' OR houder = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "enum": [
+              "verloren",
+              "gestolen",
+              "misbruik"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.afval.pas.vervallen": {
+      "title": "Pas vervalt",
+      "module": "afval",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.afval.afspraak.gemaakt": {
+      "title": "Grofvuil laten ophalen",
+      "module": "afval",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "datum",
+          "spullen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "spullen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "soort",
+                "aantal"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "soort": {
+                  "enum": [
+                    "meubels",
+                    "matrassen",
+                    "witgoed",
+                    "elektronica",
+                    "tuinafval",
+                    "vloerbedekking",
+                    "hout",
+                    "metaal",
+                    "bouwafval",
+                    "asbest",
+                    "autobanden",
+                    "chemisch"
+                  ],
+                  "title": "Wat?"
+                },
+                "aantal": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Aantal"
+                },
+                "lengteCm": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Lengte (cm)"
+                }
+              }
+            },
+            "title": "Spullen",
+            "minItems": 1,
+            "maxItems": 10
+          }
+        }
+      }
+    },
+    "nl.vng.afval.afspraak.gewijzigd": {
+      "title": "Afspraak wijzigen",
+      "module": "afval",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "datum"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Nieuwe datum"
+          }
+        }
+      }
+    },
+    "nl.vng.afval.afspraak.geannuleerd": {
+      "title": "Afspraak afzeggen",
+      "module": "afval",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.afval.afspraak.afgehandeld": {
+      "title": "Ophalen vastleggen",
+      "module": "afval",
+      "rule": "actor('rol') = 'inzamelaar'",
+      "input": {
+        "type": "object",
+        "required": [
+          "opgehaald"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "opgehaald": {
+            "type": "boolean",
+            "title": "Alles opgehaald"
+          },
+          "reden": {
+            "enum": [
+              "stond-er-niet",
+              "verkeerd-afval",
+              "te-groot",
+              "geblokkeerd"
+            ],
+            "title": "Waarom niet?"
+          }
+        }
+      }
+    },
+    "nl.vng.afval.afspraak.gemist-gemeld": {
+      "title": "Melden dat het er nog staat",
+      "module": "afval",
+      "rule": "inwoner = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.afval.bezoek.geregistreerd": {
+      "title": "Bezoek registreren",
+      "module": "afval",
+      "rule": "actor('rol') = 'milieustraat'",
+      "input": {
+        "type": "object",
+        "required": [
+          "pas",
+          "soorten"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "pas": {
+            "type": "string",
+            "title": "Pasnummer",
+            "minLength": 1
+          },
+          "soorten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "soort",
+                "m3"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "soort": {
+                  "enum": [
+                    "meubels",
+                    "matrassen",
+                    "witgoed",
+                    "elektronica",
+                    "tuinafval",
+                    "vloerbedekking",
+                    "hout",
+                    "metaal",
+                    "bouwafval",
+                    "asbest",
+                    "autobanden",
+                    "chemisch"
+                  ],
+                  "title": "Wat?"
+                },
+                "m3": {
+                  "type": "number",
+                  "minimum": 0,
+                  "title": "Kubieke meter"
+                }
+              }
+            },
+            "title": "Afval",
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

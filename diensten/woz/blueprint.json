@@ -1,0 +1,159 @@
+{
+  "dienst": "woz",
+  "titel": "WOZ-waarde en gemeentelijke belastingen",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "woz",
+  "profiel": "nl.vng.woz",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "ontvangen",
+    "betalen",
+    "bezwaar",
+    "uitspraak"
+  ],
+  "stappen": [
+    {
+      "id": "aanslag",
+      "fase": "ontvangen",
+      "bouwblok": "informeren",
+      "klant": "Krijgt de aanslag",
+      "frontstage": "Waarde, bedrag en met welke verkopen is vergeleken",
+      "backstage": "Minstens drie vergelijkbare verkopen",
+      "ondersteunend": "Waardering komt van buiten",
+      "handelingen": [
+        "nl.vng.woz.aanslag.opgelegd"
+      ],
+      "werkstap": "belastingen",
+      "ontbreekt": "Koppeling met de Landelijke Voorziening WOZ en massaal opleggen."
+    },
+    {
+      "id": "betalen",
+      "fase": "betalen",
+      "bouwblok": "betalen",
+      "klant": "Betaalt",
+      "frontstage": "Betaalverzoek",
+      "backstage": "",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.woz.aanslag.betaald",
+        "nl.vng.woz.aanslag.aangemaand",
+        "nl.vng.betalingen.betaling.voldaan"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "termijnen",
+      "fase": "betalen",
+      "bouwblok": "betalen",
+      "klant": "Betaalt liever in delen",
+      "frontstage": "Zelf regelen tot 10 termijnen",
+      "backstage": "Stopt bij een gemiste termijn, met verwijzing naar hulp",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.woz.regeling.gevraagd",
+        "nl.vng.woz.regeling.termijn-betaald",
+        "nl.vng.woz.regeling.gestopt"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "indienen",
+      "fase": "bezwaar",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Vindt de waarde te hoog",
+      "frontstage": "Gratis; betwist deel hoeft nog niet betaald",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.woz.bezwaar.ingediend",
+        "nl.vng.woz.bezwaar.machtiging-aangeleverd",
+        "nl.vng.woz.bezwaar.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "bellen",
+      "fase": "bezwaar",
+      "bouwblok": "contact",
+      "klant": "Praat over de woning",
+      "frontstage": "De gemeente belt eerst",
+      "backstage": "Voorstel kan meteen",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.woz.bezwaar.gebeld",
+        "nl.vng.woz.bezwaar.gehoord"
+      ],
+      "werkstap": "belastingen"
+    },
+    {
+      "id": "voorstel",
+      "fase": "bezwaar",
+      "bouwblok": "informeren",
+      "klant": "Kiest of het voorstel goed is",
+      "frontstage": "",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.woz.bezwaar.voorstel-beantwoord"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "taxeren",
+      "fase": "bezwaar",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Taxateur kijkt opnieuw en ziet geen naam",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.woz.bezwaar.getaxeerd"
+      ],
+      "werkstap": "taxeren"
+    },
+    {
+      "id": "uitspraak",
+      "fase": "uitspraak",
+      "bouwblok": "besluiten",
+      "klant": "Leest de uitspraak",
+      "frontstage": "Uitleg en beroep bij de rechtbank",
+      "backstage": "In hetzelfde kalenderjaar",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.woz.bezwaar.uitspraak-gedaan",
+        "nl.vng.woz.aanslag.ambtshalve-verminderd"
+      ],
+      "werkstap": "belastingen"
+    },
+    {
+      "id": "verrekenen",
+      "fase": "uitspraak",
+      "bouwblok": "uitbetalen",
+      "klant": "Krijgt geld terug of een lagere rekening",
+      "frontstage": "",
+      "backstage": "Gaat vanzelf",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.betalingen.betaling.terugbetaald"
+      ],
+      "werkstap": "belastingen"
+    },
+    {
+      "id": "status",
+      "fase": "ontvangen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    }
+  ]
+}

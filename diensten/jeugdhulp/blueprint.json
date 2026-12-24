@@ -1,0 +1,219 @@
+{
+  "dienst": "jeugdhulp",
+  "titel": "Hulp voor een kind of jongere",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "jeugdhulp",
+  "profiel": "nl.vng.jeugdhulp",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "vragen",
+    "onderzoeken",
+    "besluiten",
+    "hulp",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "vragen",
+      "fase": "vragen",
+      "bouwblok": "aanvragen",
+      "klant": "Maakt zich zorgen en vraagt hulp",
+      "frontstage": "Belafspraak binnen een week, bij spoed vandaag",
+      "backstage": "Leeftijd en ouders komen uit de BRP",
+      "ondersteunend": "BRP",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.gemeld",
+        "nl.vng.jeugdhulp.hulpvraag.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "verwijzen",
+      "fase": "vragen",
+      "bouwblok": "doorverwijzen",
+      "klant": "Gaat naar de huisarts",
+      "frontstage": "Geen nieuw onderzoek",
+      "backstage": "Arts, jeugdarts, gecertificeerde instelling of rechter verwijst",
+      "ondersteunend": "Nu een eigen invoer",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.verwezen"
+      ],
+      "werkstap": "jeugd-verwijzen",
+      "ontbreekt": "Berichten volgens iJw 315, 301 en 305."
+    },
+    {
+      "id": "oppakken",
+      "fase": "onderzoeken",
+      "bouwblok": "overdragen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Team controleert of deze gemeente verantwoordelijk is",
+      "ondersteunend": "Woonplaatsbeginsel, met de hand",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.opgepakt"
+      ],
+      "werkstap": "jeugd"
+    },
+    {
+      "id": "verhaal",
+      "fase": "onderzoeken",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Vertelt het eigen verhaal",
+      "frontstage": "De andere ouder leest dit niet mee",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.verhaal-gedaan"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "onderzoek",
+      "fase": "onderzoeken",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Praat over wat er speelt en wat het gezin zelf kan",
+      "frontstage": "Gesprek met ouders en kind",
+      "backstage": "Eerst eigen kracht en eventueel een familiegroepsplan; verslag binnen zes weken",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.onderzocht"
+      ],
+      "werkstap": "jeugd"
+    },
+    {
+      "id": "tekenen",
+      "fase": "onderzoeken",
+      "bouwblok": "aanvragen",
+      "klant": "Leest en tekent het verslag",
+      "frontstage": "Taak voor iedereen die moet tekenen",
+      "backstage": "Getekend verslag telt als aanvraag",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.ondertekend"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "inzage",
+      "fase": "onderzoeken",
+      "bouwblok": "informeren",
+      "klant": "Jongere van zestien kiest welke ouder meeleest",
+      "frontstage": "Die ouder ziet de zaak direct niet meer",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.inzage-gewijzigd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "veiligheid",
+      "fase": "onderzoeken",
+      "bouwblok": "signaleren",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Team legt een zorgmelding vast die alleen het team ziet",
+      "ondersteunend": "Veilig Thuis of Raad voor de Kinderbescherming",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.zorg-gemeld"
+      ],
+      "werkstap": "jeugd",
+      "ontbreekt": "De melding zelf gaat nog niet digitaal weg."
+    },
+    {
+      "id": "besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Leest welke hulp er komt",
+      "frontstage": "Besluit met hulp, doel, vorm en periode",
+      "backstage": "Binnen tien weken; pgb alleen met een beoordeeld plan",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.jeugdhulp.hulpvraag.besloten"
+      ],
+      "werkstap": "jeugd"
+    },
+    {
+      "id": "start",
+      "fase": "hulp",
+      "bouwblok": "leveren",
+      "klant": "Begint met de hulp",
+      "frontstage": "Aanbieder belt",
+      "backstage": "Aanbieder ziet alleen de eigen toewijzing",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.jeugdhulp.voorziening.gestart"
+      ],
+      "werkstap": "jeugd-aanbieder"
+    },
+    {
+      "id": "evalueren",
+      "fase": "hulp",
+      "bouwblok": "evalueren",
+      "klant": "Vertelt of het helpt",
+      "frontstage": "",
+      "backstage": "Zes weken voor het einde een evaluatie",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.jeugdhulp.voorziening.geevalueerd"
+      ],
+      "werkstap": "jeugd-aanbieder"
+    },
+    {
+      "id": "achttien",
+      "fase": "hulp",
+      "bouwblok": "plan-maken",
+      "klant": "Wordt achttien",
+      "frontstage": "Plan voor wonen, werk, geld en zorg",
+      "backstage": "Taak vanaf zeventien jaar en vier maanden",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.jeugdhulp.voorziening.perspectief-vastgelegd"
+      ],
+      "werkstap": "jeugd"
+    },
+    {
+      "id": "einde",
+      "fase": "afronden",
+      "bouwblok": "afsluiten",
+      "klant": "Kan weer verder",
+      "frontstage": "",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.jeugdhulp.voorziening.beeindigd"
+      ],
+      "werkstap": "jeugd-aanbieder"
+    },
+    {
+      "id": "status",
+      "fase": "vragen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "besluiten",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met het besluit",
+      "frontstage": "Uitleg over bezwaar in het bericht",
+      "backstage": "Team bezwaar behandelt het",
+      "ondersteunend": "Module bezwaar",
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "werkstap": "mijn-zaken"
+    }
+  ]
+}

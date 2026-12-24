@@ -1,0 +1,140 @@
+{
+  "dienst": "inburgering",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "inburgering": "behandelaar",
+    "taalschool": "ketenpartner",
+    "duo": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "wi-2021",
+      "titel": "Wet inburgering 2021 (Staatsblad 2021, 38)",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0044770&artikel=6",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "vng-intro",
+      "titel": "VNG, De Wet inburgering 2021: introductie voor raadsleden",
+      "soort": "handreiking",
+      "url": "https://vng.nl/sites/default/files/2022-04/De_Wet_inburgering_2021_een_introductie_voor_raadsleden.pdf",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "vng-naleving",
+      "titel": "VNG, Handreiking naleving bij inburgering",
+      "soort": "handreiking",
+      "url": "https://vng.nl/sites/default/files/2022-03/Handreiking-naleving-bij-inburgering.pdf",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "awb-6-7",
+      "titel": "Awb art. 6:4 en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "IB-PIP",
+      "tekst": "Binnen tien weken na inschrijving in de BRP is er een plan.",
+      "soort": "wet",
+      "bronnen": [
+        "wi-2021",
+        "vng-intro"
+      ],
+      "stappen": [
+        "plan"
+      ],
+      "handelingen": [
+        "nl.vng.inburgering.traject.plan-vastgesteld"
+      ],
+      "uitleg": {
+        "inwoner": "Binnen tien weken hebben we samen een plan.",
+        "behandelaar": "Eerst toets en intake, en bespreek het plan."
+      }
+    },
+    {
+      "id": "IB-ROUTE",
+      "tekst": "Drie routes: B1, onderwijs en zelfredzaamheid. Klaar binnen drie jaar.",
+      "soort": "wet",
+      "bronnen": [
+        "wi-2021",
+        "vng-intro"
+      ],
+      "stappen": [
+        "plan",
+        "examens"
+      ],
+      "handelingen": [
+        "nl.vng.inburgering.traject.plan-vastgesteld",
+        "nl.vng.inburgering.traject.termijn-verlengd"
+      ],
+      "uitleg": {
+        "inwoner": "U heeft drie jaar de tijd vanaf uw plan."
+      }
+    },
+    {
+      "id": "IB-AANBOD",
+      "tekst": "Voor asielstatushouders regelt de gemeente de cursus; gezinsmigranten zoeken zelf en krijgen advies.",
+      "soort": "wet",
+      "bronnen": [
+        "vng-intro"
+      ],
+      "stappen": [
+        "plan",
+        "ontzorgen"
+      ],
+      "handelingen": [
+        "nl.vng.inburgering.traject.plan-vastgesteld"
+      ],
+      "uitleg": {
+        "behandelaar": "Kies bij asielstatushouders altijd een taalschool."
+      }
+    },
+    {
+      "id": "IB-BOETE",
+      "tekst": "Een boete is het laatste middel.",
+      "soort": "handreiking",
+      "bronnen": [
+        "vng-naleving"
+      ],
+      "stappen": [
+        "waarschuwen",
+        "boete"
+      ],
+      "handelingen": [
+        "nl.vng.inburgering.traject.gewaarschuwd",
+        "nl.vng.inburgering.traject.boete-voorgesteld",
+        "nl.vng.inburgering.traject.boete-besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Lukt iets niet? Bel ons. Een boete komt pas na een waarschuwing.",
+        "behandelaar": "Weeg de omstandigheden. Een collega beslist. De maximale bedragen in de module zijn voorbeelden."
+      }
+    },
+    {
+      "id": "IB-BEZWAAR",
+      "tekst": "Tegen het besluit kan binnen zes weken bezwaar worden gemaakt.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-6-7"
+      ],
+      "stappen": [
+        "bezwaar"
+      ],
+      "handelingen": [
+        "nl.vng.bezwaar.bezwaar.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Niet eens met ons besluit? Maak binnen zes weken bezwaar.",
+        "behandelaar": "Noem de termijn en de manier in elk besluit."
+      }
+    }
+  ]
+}

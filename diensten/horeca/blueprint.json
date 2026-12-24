@@ -1,0 +1,207 @@
+{
+  "dienst": "horeca",
+  "titel": "Een horecazaak beginnen",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "horeca",
+  "profiel": "nl.vng.horeca",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "aanvragen",
+    "toetsen",
+    "besluiten",
+    "gebruiken",
+    "handhaven"
+  ],
+  "stappen": [
+    {
+      "id": "aanvragen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Vraagt een vergunning aan",
+      "frontstage": "Fouten direct zichtbaar: leeftijd, sociale hygiëne, oppervlakte",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.aangevraagd"
+      ],
+      "werkstap": "ondernemen"
+    },
+    {
+      "id": "leges",
+      "fase": "aanvragen",
+      "bouwblok": "betalen",
+      "klant": "Betaalt",
+      "frontstage": "",
+      "backstage": "",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.betaald",
+        "nl.vng.betalingen.betaling.voldaan"
+      ],
+      "werkstap": "ondernemen"
+    },
+    {
+      "id": "politie",
+      "fase": "toetsen",
+      "bouwblok": "toetsen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Politie kijkt naar openbare orde en levensgedrag",
+      "ondersteunend": "Module toetsen",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.getoetst",
+        "nl.vng.toetsen.toets.uitgevoerd"
+      ],
+      "werkstap": "politie"
+    },
+    {
+      "id": "bibob",
+      "fase": "toetsen",
+      "bouwblok": "toetsen",
+      "klant": "Levert soms gegevens over geld aan",
+      "frontstage": "",
+      "backstage": "Bibob-toets door een eigen team",
+      "ondersteunend": "Module toetsen",
+      "handelingen": [
+        "nl.vng.toetsen.toets.uitgevoerd"
+      ],
+      "werkstap": "bibob",
+      "ontbreekt": "Vragenlijst Bibob en advies van het Landelijk Bureau."
+    },
+    {
+      "id": "besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Hoort of het mag",
+      "frontstage": "Besluit met voorschriften",
+      "backstage": "De burgemeester besluit; weigeren pas na een voornemen",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.besloten"
+      ],
+      "werkstap": "burgemeester"
+    },
+    {
+      "id": "openen",
+      "fase": "gebruiken",
+      "bouwblok": "verplichtingen",
+      "klant": "Meldt de opening",
+      "frontstage": "",
+      "backstage": "Niet open binnen zes maanden: de vergunning vervalt",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.in-gebruik-genomen",
+        "nl.vng.horeca.vergunning.vervallen"
+      ],
+      "werkstap": "ondernemen"
+    },
+    {
+      "id": "leiding",
+      "fase": "gebruiken",
+      "bouwblok": "wijzigen",
+      "klant": "Meldt een nieuwe leidinggevende",
+      "frontstage": "Mag met de bevestiging al werken",
+      "backstage": "Vergunningen beoordeelt",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.leidinggevenden-gemeld"
+      ],
+      "werkstap": "ondernemen"
+    },
+    {
+      "id": "leiding-besluit",
+      "fase": "gebruiken",
+      "bouwblok": "beoordelen",
+      "klant": "Hoort of de leidinggevende erbij komt",
+      "frontstage": "",
+      "backstage": "Drie weigeringen in twee jaar: kijken of de vergunning weg moet",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.wijziging-besloten"
+      ],
+      "werkstap": "vergunningen"
+    },
+    {
+      "id": "schorsen",
+      "fase": "handhaven",
+      "bouwblok": "besluiten",
+      "klant": "Mag tijdelijk niet schenken",
+      "frontstage": "Besluit met einddatum",
+      "backstage": "Hoogstens twaalf weken",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.horeca.vergunning.geschorst",
+        "nl.vng.horeca.vergunning.schorsing-beeindigd",
+        "nl.vng.horeca.vergunning.ingetrokken"
+      ],
+      "werkstap": "burgemeester"
+    },
+    {
+      "id": "controle",
+      "fase": "handhaven",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Toezichthouder ziet of de zaak open mag en wie leiding geeft",
+      "ondersteunend": "Module toezicht",
+      "handelingen": [],
+      "werkstap": "horeca-toezicht",
+      "ontbreekt": "Vanuit de controle direct een zaak in de module toezicht starten."
+    },
+    {
+      "id": "feest",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Wil schenken op een feest",
+      "frontstage": "Ontheffing voor hoogstens twaalf dagen",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.horeca.ontheffing.aangevraagd"
+      ],
+      "werkstap": "ondernemen"
+    },
+    {
+      "id": "feest-besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Krijgt de ontheffing",
+      "frontstage": "Bericht",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.horeca.ontheffing.besloten"
+      ],
+      "werkstap": "vergunningen"
+    },
+    {
+      "id": "status",
+      "fase": "aanvragen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "besluiten",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met het besluit",
+      "frontstage": "Uitleg over bezwaar in het bericht",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": null,
+      "ontbreekt": "Bezwaar door een organisatie; de module bezwaar kent alleen inwoners."
+    }
+  ]
+}

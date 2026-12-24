@@ -1,0 +1,24 @@
+{
+  "naam": "Verwijderen via het KCC: eerst de identiteit, een bewaarplicht houdt een deel tegen en ontvangers worden ingelicht; te laat verlengen kan niet",
+  "personen": {"ans": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "pim": {"rol": "medewerker", "team": "privacy"}, "wim": {"rol": "medewerker", "team": "wmo"}, "bel": {"rol": "medewerker", "team": "belastingen"}, "rob": {"rol": "medewerker", "team": "burgerzaken"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"door": "kcc", "doe": "nl.vng.avgverzoek.verzoek.ingediend", "subject": "urn:avg:1", "data": {"recht": "verwijdering", "omschrijving": "Mijn oude gegevens"}, "verwacht": "geweigerd", "reden": "Van wie"},
+    {"door": "kcc", "doe": "nl.vng.avgverzoek.verzoek.ingediend", "subject": "urn:avg:1", "data": {"recht": "verwijdering", "omschrijving": "Mijn oude gegevens", "namens": "https://id.example.nl/ans"}},
+    {"stand": "urn:avg:1", "door": "ans", "bevat": {"status": "identiteit-nodig"}},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.uitgezet", "subject": "urn:avg:1", "data": {"teams": ["burgerzaken"], "vraag": "x"}, "verwacht": "geweigerd", "reden": "wie dit verzoek"},
+    {"door": "kcc", "doe": "nl.vng.avgverzoek.verzoek.identiteit-vastgesteld", "subject": "urn:avg:1", "data": {"wijze": "terugbellen"}},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.uitgezet", "subject": "urn:avg:1", "data": {"teams": ["burgerzaken", "wmo"], "vraag": "Wis wat mag."}},
+    {"door": "rob", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/burgerzaken", "data": {"gevonden": true, "systemen": ["Archief"]}, "verwacht": "geweigerd", "reden": "bewaarplicht"},
+    {"door": "rob", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/burgerzaken", "data": {"gevonden": true, "systemen": ["Archief"], "bewaarplicht": "Akten blijven bewaard."}},
+    {"door": "wim", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/wmo", "data": {"gevonden": true, "systemen": ["Wmo"], "uitgevoerd": "Oude melding gewist", "ontvangers": ["Zorgaanbieder Horizon"]}},
+    {"wekkers": "2027-03-23T09:00:00Z"},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:avg:1' AND onderwerp = 'Nog tien dagen voor een AVG-verzoek'"}, "door": "pim", "aantal": 1},
+    {"nu": "2027-04-05T09:00:00Z", "door": "pim", "doe": "nl.vng.avgverzoek.verzoek.verlengd", "subject": "urn:avg:1", "data": {"motivering": "x"}, "verwacht": "geweigerd", "reden": "binnen een maand"},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.besloten", "subject": "urn:avg:1", "data": {"uitkomst": "ingewilligd", "motivering": "x"}, "verwacht": "geweigerd", "reden": "bewaarplicht"},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.besloten", "subject": "urn:avg:1", "data": {"uitkomst": "deels", "grond": "wettelijke-bewaarplicht", "motivering": "Akten moeten we bewaren."}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:avg:1' AND naam = 'inlichten' AND status = 'open'"}, "door": "pim", "aantal": 1},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.ontvangers-ingelicht", "subject": "urn:avg:1", "data": {"wie": ["Zorgaanbieder Horizon"]}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:avg:1' AND naam = 'inlichten' AND status = 'open'"}, "door": "pim", "aantal": 0}
+  ]
+}

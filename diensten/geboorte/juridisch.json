@@ -1,0 +1,125 @@
+{
+  "dienst": "geboorte",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "geboorte": "behandelaar",
+    "geboortezorg": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "bw-1-19",
+      "titel": "BW art. 1:19 en verder: aangifte van geboorte",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002656&artikel=19e",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "bw-1-5",
+      "titel": "BW art. 1:5: achternaam van het kind",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002656&artikel=5",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "bw-1-203",
+      "titel": "BW art. 1:203 en 1:204: erkenning en toestemming",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002656&artikel=204",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "rijk-geboorte",
+      "titel": "Rijksoverheid, aangifte van een geboorte",
+      "soort": "handreiking",
+      "url": "https://www.rijksoverheid.nl/documenten/vraag-en-antwoord/zwangerschap-en-geboorte/aangifte-geboorte",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "noordwijk",
+      "titel": "Gemeente Noordwijk, uitvraag burgerzaken",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/358740",
+      "gecontroleerd": "2026-12-23"
+    }
+  ],
+  "regels": [
+    {
+      "id": "GB-TERMIJN",
+      "tekst": "Aangifte binnen drie dagen na de geboorte, met minstens twee werkdagen. Een weekend of feestdag schuift door.",
+      "soort": "handreiking",
+      "bronnen": [
+        "rijk-geboorte",
+        "bw-1-19"
+      ],
+      "stappen": [
+        "verklaring",
+        "aangifte"
+      ],
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.gedaan"
+      ],
+      "uitleg": {
+        "inwoner": "U ziet de laatste dag in uw bericht. Bent u te laat, doe dan toch meteen aangifte.",
+        "behandelaar": "Een te late aangifte meldt u bij het Openbaar Ministerie."
+      }
+    },
+    {
+      "id": "GB-PLAATS",
+      "tekst": "Aangifte doet u in de gemeente waar het kind is geboren.",
+      "soort": "handreiking",
+      "bronnen": [
+        "rijk-geboorte"
+      ],
+      "stappen": [
+        "aangifte"
+      ],
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.gedaan"
+      ],
+      "uitleg": {
+        "inwoner": "Is uw kind in een andere gemeente geboren? Doe daar aangifte."
+      }
+    },
+    {
+      "id": "GB-NAAM",
+      "tekst": "Ouders kiezen samen de achternaam bij het eerste kind; volgende kinderen krijgen dezelfde.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-1-5"
+      ],
+      "stappen": [
+        "naam",
+        "aangifte"
+      ],
+      "handelingen": [
+        "nl.vng.geboorte.aangifte.naam-bevestigd"
+      ],
+      "uitleg": {
+        "inwoner": "U kiest de naam van een van u, of van allebei."
+      }
+    },
+    {
+      "id": "GB-ERKENNEN",
+      "tekst": "Erkennen kan alleen met toestemming van de moeder.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-1-203"
+      ],
+      "stappen": [
+        "erkennen",
+        "toestemming",
+        "erkenning"
+      ],
+      "handelingen": [
+        "nl.vng.geboorte.erkenning.toegestemd",
+        "nl.vng.geboorte.erkenning.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Regel dit het liefst voor de geboorte."
+      }
+    }
+  ]
+}

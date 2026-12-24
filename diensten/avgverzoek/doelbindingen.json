@@ -1,0 +1,121 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.avgverzoek.verzoek",
+  "schemaFrom": "../../examples/modules/avgverzoek/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/avgverzoek/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet verzoek en antwoord, niet de deelvragen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en AVG art. 12, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.avgverzoek.verzoek": {
+          "read": "inwoner = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/avgverzoek/privacy",
+      "version": "0.1.0",
+      "title": "Privacyverzoeken afhandelen",
+      "description": "De privacymedewerker ziet alles bij het verzoek.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 12 en 15 tot en met 22, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'privacy'",
+      "access": {
+        "nl.vng.avgverzoek.verzoek": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.avgverzoek.deel": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/avgverzoek/deel-leveren",
+      "version": "0.1.0",
+      "title": "Gegevens van de eigen afdeling geven",
+      "description": "Een afdeling ziet alleen de eigen deelvraag.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 12, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'medewerker'",
+      "access": {
+        "nl.vng.avgverzoek.deel": {
+          "read": "voorTeam = actor('team')",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/avgverzoek/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.avgverzoek.verzoek": {
+          "read": "inwoner = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "ontvangen",
+            "beslisTot",
+            "identiteit"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/avgverzoek/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "privacy",
+      "purpose": "https://example.org/doelen/avgverzoek/privacy",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/avgverzoek"
+    },
+    {
+      "workflow": "deel-leveren",
+      "purpose": "https://example.org/doelen/avgverzoek/deel-leveren",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/avgverzoek"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/avgverzoek/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

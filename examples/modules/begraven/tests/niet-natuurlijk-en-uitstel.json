@@ -1,0 +1,26 @@
+{
+  "naam": "Niet-natuurlijk overlijden: vrijgave door de officier, uitstel door de burgemeester, crematie; en een graf dat pas na aankondiging vervalt",
+  "personen": {"uit": {"rol": "uitvaartondernemer"}, "jan": {"rol": "inwoner"}, "mia": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "ilse": {"rol": "medewerker", "team": "burgerzaken"}, "gra": {"rol": "medewerker", "team": "begraafplaats"}, "bur": {"rol": "medewerker", "team": "burgemeester"}, "ovj": {"rol": "officier"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-03T10:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:jan", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/jan", "naam": "Jan", "geboortedatum": "1940-01-01", "adres": "urn:bag:a1"}]},
+    {"door": "uit", "doe": "nl.vng.begraven.overlijden.aangegeven", "subject": "urn:ov:1", "data": {"overledene": "urn:brp:jan", "overledenOp": "2027-03-03T06:00:00Z", "natuurlijk": false, "soort": "cremeren"}},
+    {"stand": "urn:ov:1", "door": "uit", "bevat": {"status": "wacht-op-vrijgave"}},
+    {"door": "ilse", "doe": "nl.vng.begraven.overlijden.verlof-verleend", "subject": "urn:ov:1", "data": {"aktenummer": "x"}, "verwacht": "geweigerd", "reden": "vrijgegeven"},
+    {"wekkers": "2027-03-11T00:00:00Z"},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:ov:1' AND onderwerp = 'Uitvaart nog niet geregeld'"}, "door": "ilse", "aantal": 1},
+    {"door": "bur", "doe": "nl.vng.begraven.overlijden.uitstel-verleend", "subject": "urn:ov:1", "data": {"tot": "2027-03-19", "motivering": "Onderzoek loopt."}},
+    {"nu": "2027-03-12T09:00:00Z", "door": "ovj", "doe": "nl.vng.begraven.overlijden.vrijgegeven", "subject": "urn:ov:1", "data": {}},
+    {"door": "ilse", "doe": "nl.vng.begraven.overlijden.verlof-verleend", "subject": "urn:ov:1", "data": {"aktenummer": "3A0012"}},
+    {"door": "uit", "doe": "nl.vng.begraven.overlijden.geboekt", "subject": "urn:ov:1", "data": {"op": "2027-03-18T10:00:00Z", "plek": "Crematorium Demodam"}},
+    {"stand": "urn:ov:1", "door": "uit", "bevat": {"status": "geboekt"}},
+    {"door": "mia", "doe": "nl.vng.begraven.graf.aangevraagd", "subject": "urn:graf:1", "data": {"nummer": "B-1", "jaren": 20}},
+    {"door": "mia", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:graf:1/betaling/uitgifte", "data": {}},
+    {"door": "gra", "doe": "nl.vng.begraven.graf.vervallen", "subject": "urn:graf:1", "data": {"motivering": "x"}, "verwacht": "geweigerd", "reden": "loopt nog"},
+    {"wekkers": "2046-03-13T09:00:00Z"},
+    {"wekkers": "2047-03-13T09:00:00Z"},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:graf:1' AND naam = 'vervallen' AND status = 'open'"}, "door": "gra", "aantal": 1},
+    {"door": "gra", "doe": "nl.vng.begraven.graf.vervallen", "subject": "urn:graf:1", "data": {"motivering": "Familie ziet af van verlenging."}},
+    {"stand": "urn:graf:1", "door": "mia", "bevat": {"status": "vervallen"}}
+  ]
+}

@@ -1,0 +1,796 @@
+{
+  "id": "nl.vng.woz",
+  "version": "0.1.0",
+  "title": "WOZ en gemeentelijke belastingen",
+  "description": "Aanslag met WOZ-waarde, betalen in termijnen, bezwaar met taxatie en hoorgesprek, uitspraak en verrekening.",
+  "types": {
+    "nl.vng.woz.aanslag": {
+      "title": "Aanslag en WOZ-beschikking",
+      "queryable": [
+        "eigenaar",
+        "jaar",
+        "status",
+        "team",
+        "adres"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "eigenaar",
+          "adres",
+          "jaar",
+          "waarde",
+          "bedrag",
+          "dagtekening",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "eigenaar": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "adres": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "jaar": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waarde": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "vorigeWaarde": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "object": {
+            "type": "object"
+          },
+          "vergelijking": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tarief": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "heffing": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "dagtekening": {
+            "type": "string",
+            "format": "date"
+          },
+          "bezwaarTot": {
+            "type": "string"
+          },
+          "betaaldBedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "openstaand": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "onbestreden": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "betaling": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "opgelegd",
+              "bezwaar",
+              "betaald",
+              "regeling",
+              "aanmaning"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "eigenaar = actor() OR actor('team') IN ('belastingen', 'taxateurs') OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "eigenaar = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "jaar",
+              "dagtekening",
+              "bezwaarTot",
+              "status"
+            ]
+          },
+          {
+            "when": "actor('team') = 'taxateurs'",
+            "show": [
+              "nummer",
+              "adres",
+              "jaar",
+              "waarde",
+              "vorigeWaarde",
+              "object",
+              "vergelijking"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "dagtekening",
+        "keep": "P7Y"
+      }
+    },
+    "nl.vng.woz.bezwaar": {
+      "title": "Bezwaar tegen de WOZ-waarde",
+      "queryable": [
+        "zaak",
+        "eigenaar",
+        "indiener",
+        "gemachtigde",
+        "status",
+        "beslisTot",
+        "team"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "indiener",
+          "eigenaar",
+          "gronden",
+          "ingediend",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "zaak": {
+            "type": "string"
+          },
+          "indiener": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "eigenaar": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "gemachtigde": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "machtiging": {
+            "type": "string"
+          },
+          "gronden": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "eigenWaarde": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "horen": {
+            "type": "boolean"
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "tijdig": {
+            "type": "boolean"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "voorstel": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "taxatie": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "gehoord": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "uitspraak": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "machtiging-nodig",
+              "in-behandeling",
+              "voorstel",
+              "uitspraak",
+              "ingetrokken"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "eigenaar = actor() OR gemachtigde = actor() OR actor('team') IN ('belastingen', 'taxateurs') OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "eigenaar = actor() OR gemachtigde = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "ingediend",
+              "beslisTot"
+            ]
+          },
+          {
+            "when": "actor('team') = 'taxateurs'",
+            "show": [
+              "nummer",
+              "zaak",
+              "gronden",
+              "eigenWaarde",
+              "taxatie",
+              "status",
+              "beslisTot"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P7Y"
+      }
+    },
+    "nl.vng.woz.regeling": {
+      "title": "Betalingsregeling",
+      "queryable": [
+        "zaak",
+        "inwoner",
+        "status"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "inwoner",
+          "termijnen",
+          "bedrag",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "inwoner": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "termijnen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "perTermijn": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "betaald": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "huidige": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "loopt",
+              "afgerond",
+              "gestopt"
+            ]
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inwoner = actor() OR actor('team') = 'belastingen' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inwoner = actor()"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P7Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.woz.aanslag.opgelegd": {
+      "title": "Aanslag opleggen",
+      "module": "woz",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen' OR actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "eigenaar",
+          "adres",
+          "jaar",
+          "waarde",
+          "object",
+          "vergelijking",
+          "tarief"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "eigenaar": {
+            "type": "string",
+            "title": "Eigenaar",
+            "minLength": 1
+          },
+          "adres": {
+            "type": "string",
+            "title": "Adres",
+            "minLength": 1
+          },
+          "jaar": {
+            "type": "integer",
+            "minimum": 2020,
+            "title": "Belastingjaar"
+          },
+          "waarde": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "WOZ-waarde (centen)"
+          },
+          "vorigeWaarde": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Waarde vorig jaar",
+            "description": "In centen"
+          },
+          "object": {
+            "type": "object",
+            "title": "Object",
+            "required": [
+              "soort",
+              "m2",
+              "bouwjaar"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "soort": {
+                "enum": [
+                  "woning",
+                  "appartement",
+                  "bedrijf"
+                ],
+                "title": "Soort"
+              },
+              "m2": {
+                "type": "integer",
+                "minimum": 1,
+                "title": "Oppervlakte (m²)"
+              },
+              "bouwjaar": {
+                "type": "integer",
+                "minimum": 1000,
+                "title": "Bouwjaar"
+              }
+            }
+          },
+          "vergelijking": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "adres",
+                "prijs",
+                "m2",
+                "verkocht"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "adres": {
+                  "type": "string",
+                  "title": "Adres",
+                  "minLength": 1
+                },
+                "prijs": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Verkoopprijs (centen)"
+                },
+                "m2": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Oppervlakte (m²)"
+                },
+                "verkocht": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Verkocht op"
+                }
+              }
+            },
+            "title": "Verkochte woningen om mee te vergelijken"
+          },
+          "tarief": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Tarief (honderdduizendsten)"
+          },
+          "heffing": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Afvalstoffen- en rioolheffing",
+            "description": "In centen"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.aanslag.betaald": {
+      "title": "Betaling verwerken",
+      "module": "woz",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bedrag"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.aanslag.aangemaand": {
+      "title": "Aanmaning",
+      "module": "woz",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.woz.aanslag.ambtshalve-verminderd": {
+      "title": "Zelf verlagen, zonder geldig bezwaar",
+      "module": "woz",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "waarde",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "waarde": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Nieuwe waarde (centen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.ingediend": {
+      "title": "Bezwaar maken tegen de WOZ-waarde",
+      "module": "woz",
+      "rule": "actor('rol') IN ('inwoner','organisatie')",
+      "input": {
+        "type": "object",
+        "required": [
+          "aanslag",
+          "gronden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aanslag": {
+            "type": "string",
+            "title": "Aanslag",
+            "minLength": 1
+          },
+          "gronden": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waarom klopt de waarde niet?",
+            "x-vrijeTekst": true
+          },
+          "eigenWaarde": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Welke waarde vindt u juist? (centen)"
+          },
+          "horen": {
+            "type": "boolean",
+            "title": "Ik wil mijn verhaal vertellen"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.machtiging-aangeleverd": {
+      "title": "Machtiging aanleveren",
+      "module": "woz",
+      "rule": "gemachtigde = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "bijlage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bijlage": {
+            "type": "string",
+            "title": "Getekende machtiging",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.gebeld": {
+      "title": "Contact met de eigenaar vastleggen",
+      "module": "woz",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verslag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verslag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is besproken?",
+            "x-vrijeTekst": true
+          },
+          "voorstel": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Voorgestelde waarde (centen)"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.voorstel-beantwoord": {
+      "title": "Reageren op het voorstel",
+      "module": "woz",
+      "rule": "eigenaar = actor() OR gemachtigde = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.getaxeerd": {
+      "title": "Nieuwe taxatie vastleggen",
+      "module": "woz",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'taxateurs'",
+      "input": {
+        "type": "object",
+        "required": [
+          "waarde",
+          "toelichting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "waarde": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Waarde (centen)"
+          },
+          "toelichting": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Onderbouwing"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.gehoord": {
+      "title": "Hoorgesprek vastleggen",
+      "module": "woz",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verslag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verslag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Verslag",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.uitspraak-gedaan": {
+      "title": "Uitspraak doen op bezwaar",
+      "module": "woz",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'belastingen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkomst",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkomst": {
+            "enum": [
+              "gegrond",
+              "ongegrond",
+              "niet-ontvankelijk"
+            ],
+            "title": "Uitkomst"
+          },
+          "waarde": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Nieuwe waarde (centen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "kostenvergoeding": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Vergoeding van kosten",
+            "description": "In centen"
+          }
+        }
+      }
+    },
+    "nl.vng.woz.bezwaar.ingetrokken": {
+      "title": "Bezwaar intrekken",
+      "module": "woz",
+      "rule": "eigenaar = actor() OR gemachtigde = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.woz.regeling.gevraagd": {
+      "title": "In termijnen betalen",
+      "module": "woz",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "aanslag",
+          "termijnen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "aanslag": {
+            "type": "string",
+            "title": "Aanslag",
+            "minLength": 1
+          },
+          "termijnen": {
+            "type": "integer",
+            "minimum": 2,
+            "title": "Aantal maanden",
+            "maximum": 10
+          }
+        }
+      }
+    },
+    "nl.vng.woz.regeling.termijn-betaald": {
+      "title": "Termijn verwerken",
+      "module": "woz",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.woz.regeling.gestopt": {
+      "title": "Regeling stoppen",
+      "module": "woz",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

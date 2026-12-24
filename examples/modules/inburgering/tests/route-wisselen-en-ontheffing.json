@@ -1,0 +1,21 @@
+{
+  "naam": "Van B1 naar de zelfredzaamheidsroute, termijn verlengen en ontheffing",
+  "personen": {"amal": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "iris": {"rol": "medewerker", "team": "inburgering"}, "ivo": {"rol": "medewerker", "team": "inburgering"}, "wim": {"rol": "medewerker", "team": "wmo"}, "duo": {"rol": "duo"}, "taal": {"rol": "taalschool", "taalschool": "lingo"}, "ander": {"rol": "taalschool", "taalschool": "elders"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-01-11T09:00:00Z"},
+    {"door": "duo", "doe": "nl.vng.inburgering.traject.aangemeld", "subject": "urn:ib:1", "data": {"inburgeraar": "https://id.example.nl/amal", "doelgroep": "gezinsmigrant", "ingeschreven": "2027-01-04"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.uitgenodigd", "subject": "urn:ib:1", "data": {"op": "2027-01-20T09:00:00Z", "waar": "Stadhuis"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.leerbaarheid-getoetst", "subject": "urn:ib:1", "data": {"advies": "B1"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.intake-gedaan", "subject": "urn:ib:1", "data": {"taalniveau": "geen", "wensen": "x"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.route-gewijzigd", "subject": "urn:ib:1", "data": {"route": "Z", "motivering": "x"}, "verwacht": "geweigerd", "reden": "geen plan"},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.plan-vastgesteld", "subject": "urn:ib:1", "data": {"route": "B1", "urenPerWeek": 8, "ondersteuning": "x", "besproken": true}},
+    {"stand": "urn:ib:1", "door": "amal", "bevat": {"status": "loopt"}, "zonder": ["ontzorgdTot"]},
+    {"nu": "2027-06-01T09:00:00Z", "door": "iris", "doe": "nl.vng.inburgering.traject.route-gewijzigd", "subject": "urn:ib:1", "data": {"route": "Z", "motivering": "Leren lezen kost meer tijd."}},
+    {"door": "duo", "doe": "nl.vng.inburgering.traject.examen-behaald", "subject": "urn:ib:1", "data": {"onderdeel": "lezen", "niveau": "A2"}, "verwacht": "geweigerd", "reden": "geen examens"},
+    {"door": "duo", "doe": "nl.vng.inburgering.traject.termijn-verlengd", "subject": "urn:ib:1", "data": {"maanden": 6, "grond": "alfabetisering"}},
+    {"stand": "urn:ib:1", "door": "amal", "bevat": {"termijnTot": "2030-07-11T23:59:59.000Z"}},
+    {"nu": "2028-09-01T09:00:00Z", "door": "iris", "doe": "nl.vng.inburgering.traject.route-gewijzigd", "subject": "urn:ib:1", "data": {"route": "B1", "motivering": "x"}, "verwacht": "geweigerd", "reden": "anderhalf jaar"},
+    {"door": "duo", "doe": "nl.vng.inburgering.traject.ontheven", "subject": "urn:ib:1", "data": {"grond": "medisch"}},
+    {"stand": "urn:ib:1", "door": "amal", "bevat": {"status": "ontheven"}}
+  ]
+}

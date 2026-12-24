@@ -1,0 +1,206 @@
+{
+  "dienst": "begraven",
+  "titel": "Overlijden, uitvaart en graf",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "begraven",
+  "profiel": "nl.vng.begraven",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "aangeven",
+    "uitvaart",
+    "graf",
+    "later"
+  ],
+  "stappen": [
+    {
+      "id": "aangeven",
+      "fase": "aangeven",
+      "bouwblok": "aanvragen",
+      "klant": "Verliest iemand",
+      "frontstage": "De uitvaartondernemer regelt de aangifte",
+      "backstage": "",
+      "ondersteunend": "BRP",
+      "handelingen": [
+        "nl.vng.begraven.overlijden.aangegeven"
+      ],
+      "werkstap": "uitvaart"
+    },
+    {
+      "id": "vrijgave",
+      "fase": "aangeven",
+      "bouwblok": "toetsen",
+      "klant": "Moet soms wachten",
+      "frontstage": "Uitleg waarom",
+      "backstage": "Officier geeft vrij bij een niet-natuurlijke dood",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.overlijden.vrijgegeven"
+      ],
+      "werkstap": "officier"
+    },
+    {
+      "id": "verlof",
+      "fase": "aangeven",
+      "bouwblok": "besluiten",
+      "klant": "Hoort vanaf wanneer de uitvaart kan",
+      "frontstage": "Vroegste en laatste dag",
+      "backstage": "Burgerzaken maakt de akte op en geeft verlof",
+      "ondersteunend": "BRP",
+      "handelingen": [
+        "nl.vng.begraven.overlijden.verlof-verleend"
+      ],
+      "werkstap": "overlijden",
+      "vragen": [
+        "begraven/termijn"
+      ]
+    },
+    {
+      "id": "uitstel",
+      "fase": "uitvaart",
+      "bouwblok": "verlengen",
+      "klant": "Heeft meer tijd nodig",
+      "frontstage": "",
+      "backstage": "Burgemeester beslist",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.overlijden.uitstel-verleend"
+      ],
+      "werkstap": "uitstel"
+    },
+    {
+      "id": "boeken",
+      "fase": "uitvaart",
+      "bouwblok": "afspraak",
+      "klant": "Kiest dag en tijd",
+      "frontstage": "Bevestiging",
+      "backstage": "Geen dubbele tijden; uiterlijk de werkdag ervoor voor 12 uur",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.overlijden.geboekt"
+      ],
+      "werkstap": "uitvaart"
+    },
+    {
+      "id": "uitvoeren",
+      "fase": "uitvaart",
+      "bouwblok": "leveren",
+      "klant": "Neemt afscheid",
+      "frontstage": "Daarna een bericht over wat er nog moet",
+      "backstage": "Begraafplaats maakt het graf klaar",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.overlijden.uitgevoerd"
+      ],
+      "werkstap": "begraafplaats"
+    },
+    {
+      "id": "uitgeven",
+      "fase": "graf",
+      "bouwblok": "aanvragen",
+      "klant": "Kiest een graf voor 20 of 30 jaar",
+      "frontstage": "Betaalverzoek",
+      "backstage": "",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.begraven.graf.aangevraagd",
+        "nl.vng.begraven.graf.betaald"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "steen",
+      "fase": "graf",
+      "bouwblok": "aanvragen",
+      "klant": "Wil een gedenkteken",
+      "frontstage": "Maten direct gecontroleerd",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.graf.bedekking-gevraagd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "steen-besluit",
+      "fase": "graf",
+      "bouwblok": "besluiten",
+      "klant": "Hoort of het mag",
+      "frontstage": "",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.graf.bedekking-besloten"
+      ],
+      "werkstap": "begraafplaats"
+    },
+    {
+      "id": "overschrijven",
+      "fase": "later",
+      "bouwblok": "wijzigen",
+      "klant": "Neemt het graf over",
+      "frontstage": "",
+      "backstage": "Taak ontstaat als de rechthebbende overlijdt",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.graf.overgeschreven"
+      ],
+      "werkstap": "begraafplaats"
+    },
+    {
+      "id": "aankondigen",
+      "fase": "later",
+      "bouwblok": "informeren",
+      "klant": "Hoort dat het recht afloopt",
+      "frontstage": "Bericht een jaar vooraf",
+      "backstage": "",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.begraven.graf.medegedeeld"
+      ],
+      "werkstap": "begraafplaats"
+    },
+    {
+      "id": "verlengen",
+      "fase": "later",
+      "bouwblok": "verlengen",
+      "klant": "Verlengt met tien jaar",
+      "frontstage": "Betaalverzoek",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.graf.verlenging-gevraagd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "vervallen",
+      "fase": "later",
+      "bouwblok": "afsluiten",
+      "klant": "Doet afstand",
+      "frontstage": "",
+      "backstage": "Nooit vanzelf: iemand belt de familie",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.begraven.graf.vervallen"
+      ],
+      "werkstap": "begraafplaats"
+    },
+    {
+      "id": "status",
+      "fase": "graf",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "afval",
+  "version": "0.1.0",
+  "title": "Afval: grofvuil, pas en milieustraat",
+  "description": "Afval: een pas per huishouden die vervalt bij verhuizen, grofvuil laten ophalen op een dag met plek, wijzigen tot de avond ervoor, melden dat het er nog staat, bezoeken aan de milieustraat met een tarief vanaf het vierde bezoek.",
+  "profile": "nl.vng.afval",
+  "reageert": [
+    "nl.vng.afval.",
+    "nl.vng.verhuizing.verhuizing.verwerkt"
+  ],
+  "actor": "urn:openevents:module:afval",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "dagen": {
+      "title": "Vrije dagen voor grofvuil",
+      "description": "Dagen waarop nog plek is.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "vanaf": {
+            "type": "string",
+            "format": "date",
+            "title": "Vanaf"
+          }
+        }
+      }
+    },
+    "wat-mag": {
+      "title": "Waar laat ik dit?",
+      "description": "Per soort afval: ophalen, milieustraat of ergens anders.",
+      "input": {
+        "type": "object",
+        "required": [
+          "soort"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "soort": {
+            "enum": [
+              "meubels",
+              "matrassen",
+              "witgoed",
+              "elektronica",
+              "tuinafval",
+              "vloerbedekking",
+              "hout",
+              "metaal",
+              "bouwafval",
+              "asbest",
+              "autobanden",
+              "chemisch"
+            ],
+            "title": "Wat?"
+          }
+        }
+      }
+    }
+  }
+}

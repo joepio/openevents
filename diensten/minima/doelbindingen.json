@@ -1,0 +1,111 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.minima.aanvraag",
+  "schemaFrom": "../../examples/modules/minima/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/minima/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "De inwoner ziet de eigen zaak.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Participatiewet, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.minima.aanvraag": {
+          "read": "aanvrager = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/minima/minima",
+      "version": "0.1.0",
+      "title": "Recht op een minimaregeling beoordelen",
+      "description": "Het team ziet de aanvraag en de berekening.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Participatiewet art. 35 en 36, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'inkomen'",
+      "access": {
+        "nl.vng.minima.aanvraag": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/minima/financien",
+      "version": "0.1.0",
+      "title": "Uitbetalen",
+      "description": "Financiën ziet de betaalopdracht, niet het dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'financien'",
+      "access": {}
+    },
+    {
+      "id": "https://example.org/doelen/minima/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.minima.aanvraag": {
+          "read": "aanvrager = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "ingediend",
+            "beslisTot"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/minima/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "minima",
+      "purpose": "https://example.org/doelen/minima/minima",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/minima"
+    },
+    {
+      "workflow": "financien",
+      "purpose": "https://example.org/doelen/minima/financien",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/minima"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/minima/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.leerlingenvervoer.aanvraag",
+  "schemaFrom": "../../examples/modules/leerlingenvervoer/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/leerlingenvervoer/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen zaak volgen",
+      "description": "Beide ouders zien het schema; elke ouder ziet alleen de eigen declaraties.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en gemeentelijke verordening, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.leerlingenvervoer.aanvraag": {
+          "read": "ouder1 = actor() OR ouder2 = actor()",
+          "fields": "*"
+        },
+        "nl.vng.leerlingenvervoer.vervoer": {
+          "read": "ouder1 = actor() OR ouder2 = actor()",
+          "fields": "*"
+        },
+        "nl.vng.leerlingenvervoer.afmelding": {
+          "read": "ouder1 = actor() OR ouder2 = actor()",
+          "fields": "*"
+        },
+        "nl.vng.leerlingenvervoer.declaratie": {
+          "read": "ouder = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/leerlingenvervoer/leerlingenvervoer",
+      "version": "0.1.0",
+      "title": "Recht op vervoer beoordelen",
+      "description": "Het team ziet aanvraag, vervoer en declaraties.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "WPO art. 4 en verordening, nog te toetsen"
+        },
+        {
+          "type": "art9",
+          "title": "AVG art. 9 lid 2, onder g of h, met de sectorwet; nog te bepalen"
+        }
+      ],
+      "actor": "actor('team') = 'leerlingenvervoer'",
+      "access": {
+        "nl.vng.leerlingenvervoer.aanvraag": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.leerlingenvervoer.vervoer": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.leerlingenvervoer.afmelding": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.leerlingenvervoer.declaratie": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/leerlingenvervoer/vervoerder",
+      "version": "0.1.0",
+      "title": "Leerlingen vervoeren",
+      "description": "De vervoerder ziet naam, adressen, school en schema van de eigen leerlingen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'vervoerder'",
+      "access": {
+        "nl.vng.leerlingenvervoer.vervoer": {
+          "read": "vervoerder = actor('vervoerder')",
+          "fields": [
+            "naam",
+            "school",
+            "begeleiding",
+            "schema",
+            "adressen",
+            "vervoerder",
+            "van",
+            "tot",
+            "gedrag",
+            "geschorstTot",
+            "status"
+          ]
+        },
+        "nl.vng.leerlingenvervoer.afmelding": {
+          "read": "vervoerder = actor('vervoerder')",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/leerlingenvervoer/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet nummer, status en termijn, niet de inhoud.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.leerlingenvervoer.aanvraag": {
+          "read": "ouder1 = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "school",
+            "schooljaar",
+            "beslisTot"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/leerlingenvervoer/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "leerlingenvervoer",
+      "purpose": "https://example.org/doelen/leerlingenvervoer/leerlingenvervoer",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/leerlingenvervoer"
+    },
+    {
+      "workflow": "vervoerder",
+      "purpose": "https://example.org/doelen/leerlingenvervoer/vervoerder",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/leerlingenvervoer"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/leerlingenvervoer/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

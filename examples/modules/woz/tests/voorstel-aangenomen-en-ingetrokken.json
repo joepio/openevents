@@ -1,0 +1,22 @@
+{
+  "naam": "Een gemachtigde levert de machtiging, neemt het voorstel aan en de rekening volgt; een ander bezwaar wordt ingetrokken",
+  "personen": {"eva": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "bel": {"rol": "medewerker", "team": "belastingen"}, "tax": {"rol": "medewerker", "team": "taxateurs"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}, "adv": {"rol": "organisatie"}},
+  "stappen": [
+    {"nu": "2027-02-26T09:00:00Z"},
+    {"door": "bel", "doe": "nl.vng.woz.aanslag.opgelegd", "subject": "urn:woz:1", "data": {"eigenaar": "https://id.example.nl/eva", "adres": "Laan 9", "jaar": 2027, "waarde": 40000000, "vorigeWaarde": 38000000, "object": {"soort": "woning", "m2": 100, "bouwjaar": 1985}, "vergelijking": [{"adres": "Laan 1", "prijs": 39000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 2", "prijs": 40000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 3", "prijs": 41000000, "m2": 100, "verkocht": "2025-11-01"}], "tarief": 100, "heffing": 35000}},
+    {"door": "adv", "doe": "nl.vng.woz.bezwaar.ingediend", "subject": "urn:wb:1", "data": {"aanslag": "urn:woz:1", "gronden": "x"}},
+    {"stand": "urn:woz:1", "door": "adv", "verwacht": "onzichtbaar"},
+    {"door": "adv", "doe": "nl.vng.woz.bezwaar.machtiging-aangeleverd", "subject": "urn:wb:1", "data": {"bijlage": "/bijlagen/m"}},
+    {"door": "bel", "doe": "nl.vng.woz.bezwaar.gebeld", "subject": "urn:wb:1", "data": {"verslag": "x", "voorstel": 36000000}},
+    {"door": "adv", "doe": "nl.vng.woz.bezwaar.voorstel-beantwoord", "subject": "urn:wb:1", "data": {"akkoord": true}},
+    {"stand": "urn:wb:1", "door": "eva", "bevat": {"status": "uitspraak"}},
+    {"stand": "urn:woz:1", "door": "eva", "bevat": {"waarde": 36000000, "bedrag": 71000}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:woz:1' AND status = 'open'"}, "door": "eva", "bevat": [{"bedrag": 71000}]},
+    {"door": "bel", "doe": "nl.vng.woz.aanslag.opgelegd", "subject": "urn:woz:2", "data": {"eigenaar": "https://id.example.nl/buur", "adres": "Laan 9", "jaar": 2027, "waarde": 40000000, "vorigeWaarde": 38000000, "object": {"soort": "woning", "m2": 100, "bouwjaar": 1985}, "vergelijking": [{"adres": "Laan 1", "prijs": 39000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 2", "prijs": 40000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 3", "prijs": 41000000, "m2": 100, "verkocht": "2025-11-01"}], "tarief": 100, "heffing": 35000}},
+    {"door": "buur", "doe": "nl.vng.woz.bezwaar.ingediend", "subject": "urn:wb:2", "data": {"aanslag": "urn:woz:2", "gronden": "x"}},
+    {"door": "buur", "doe": "nl.vng.woz.regeling.gevraagd", "subject": "urn:reg:2", "data": {"aanslag": "urn:woz:2", "termijnen": 3}, "verwacht": "geweigerd", "reden": "loopt een bezwaar"},
+    {"door": "buur", "doe": "nl.vng.woz.bezwaar.ingetrokken", "subject": "urn:wb:2", "data": {}},
+    {"stand": "urn:woz:2", "door": "buur", "bevat": {"status": "opgelegd"}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:woz:2' AND status = 'open'"}, "door": "buur", "bevat": [{"bedrag": 75000}]}
+  ]
+}

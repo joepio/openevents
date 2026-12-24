@@ -1,0 +1,142 @@
+{
+  "dienst": "afval",
+  "titel": "Grofvuil, afvalpas en milieustraat",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "afval",
+  "profiel": "nl.vng.afval",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "oriënteren",
+    "afspraak",
+    "ophalen",
+    "milieustraat"
+  ],
+  "stappen": [
+    {
+      "id": "wat",
+      "fase": "oriënteren",
+      "bouwblok": "orienteren",
+      "klant": "Vraagt waar iets heen kan",
+      "frontstage": "Per soort: ophalen, brengen of eerst melden",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "mijn-zaken",
+      "vragen": [
+        "afval/wat-mag"
+      ]
+    },
+    {
+      "id": "afspreken",
+      "fase": "afspraak",
+      "bouwblok": "afspraak",
+      "klant": "Kiest een dag",
+      "frontstage": "Alleen dagen met plek",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.afval.afspraak.gemaakt",
+        "nl.vng.afval.afspraak.gewijzigd",
+        "nl.vng.afval.afspraak.geannuleerd"
+      ],
+      "werkstap": "mijn-zaken",
+      "vragen": [
+        "afval/dagen"
+      ]
+    },
+    {
+      "id": "herinneren",
+      "fase": "afspraak",
+      "bouwblok": "informeren",
+      "klant": "Zet het buiten",
+      "frontstage": "Bericht de dag ervoor",
+      "backstage": "",
+      "ondersteunend": "Wekker",
+      "handelingen": [],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "ophalen",
+      "fase": "ophalen",
+      "bouwblok": "leveren",
+      "klant": "Het is weg",
+      "frontstage": "",
+      "backstage": "Inzamelaar ziet adres en spullen, geen naam",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.afval.afspraak.afgehandeld"
+      ],
+      "werkstap": "inzamelen"
+    },
+    {
+      "id": "gemist",
+      "fase": "ophalen",
+      "bouwblok": "signaleren",
+      "klant": "Het staat er nog",
+      "frontstage": "Excuus en een nieuwe dag",
+      "backstage": "Taak met voorrang",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.afval.afspraak.gemist-gemeld"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "afval-team",
+      "fase": "ophalen",
+      "bouwblok": "overdragen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Team stuurt een wagen",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "afval"
+    },
+    {
+      "id": "pas",
+      "fase": "milieustraat",
+      "bouwblok": "leveren",
+      "klant": "Vraagt een pas aan",
+      "frontstage": "Een per huishouden; een nieuwe blokkeert de oude",
+      "backstage": "Vervalt na een verhuizing",
+      "ondersteunend": "Module verhuizing",
+      "handelingen": [
+        "nl.vng.afval.pas.aangevraagd",
+        "nl.vng.afval.pas.geblokkeerd",
+        "nl.vng.afval.pas.vervallen"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "bezoek",
+      "fase": "milieustraat",
+      "bouwblok": "betalen",
+      "klant": "Brengt afval weg",
+      "frontstage": "Vanaf het vierde bezoek een rekening",
+      "backstage": "De poort leest de pas",
+      "ondersteunend": "Module betaling",
+      "handelingen": [
+        "nl.vng.afval.bezoek.geregistreerd"
+      ],
+      "werkstap": "milieustraat",
+      "ontbreekt": "Koppeling met slagboom, weegbrug en ondergrondse containers."
+    },
+    {
+      "id": "status",
+      "fase": "afspraak",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "naam": "Bezwaar door een gemachtigde zonder machtiging, een te laat bezwaar dat ambtshalve helpt met geld terug, en een betalingsregeling die stopt",
+  "personen": {"eva": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "bel": {"rol": "medewerker", "team": "belastingen"}, "tax": {"rol": "medewerker", "team": "taxateurs"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}, "adv": {"rol": "organisatie"}},
+  "stappen": [
+    {"nu": "2027-02-26T09:00:00Z"},
+    {"door": "bel", "doe": "nl.vng.woz.aanslag.opgelegd", "subject": "urn:woz:1", "data": {"eigenaar": "https://id.example.nl/eva", "adres": "Laan 9", "jaar": 2027, "waarde": 40000000, "vorigeWaarde": 38000000, "object": {"soort": "woning", "m2": 100, "bouwjaar": 1985}, "vergelijking": [{"adres": "Laan 1", "prijs": 39000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 2", "prijs": 40000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 3", "prijs": 41000000, "m2": 100, "verkocht": "2025-11-01"}], "tarief": 100, "heffing": 35000}},
+    {"door": "adv", "doe": "nl.vng.woz.bezwaar.ingediend", "subject": "urn:wb:1", "data": {"aanslag": "urn:woz:1", "gronden": "Te hoog"}},
+    {"stand": "urn:wb:1", "door": "adv", "bevat": {"status": "machtiging-nodig"}},
+    {"door": "bel", "doe": "nl.vng.woz.bezwaar.gebeld", "subject": "urn:wb:1", "data": {"verslag": "x"}, "verwacht": "geweigerd", "reden": "machtiging"},
+    {"nu": "2027-03-20T09:00:00Z", "door": "bel", "doe": "nl.vng.woz.bezwaar.uitspraak-gedaan", "subject": "urn:wb:1", "data": {"uitkomst": "niet-ontvankelijk", "motivering": "Er kwam geen machtiging."}},
+    {"stand": "urn:woz:1", "door": "eva", "bevat": {"status": "opgelegd"}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:woz:1' AND status = 'open'"}, "door": "eva", "bevat": [{"bedrag": 75000}]},
+    {"door": "eva", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:woz:1/betaling/rest-40000000", "data": {}},
+    {"stand": "urn:woz:1", "door": "eva", "bevat": {"status": "betaald"}},
+    {"nu": "2027-05-10T09:00:00Z", "door": "eva", "doe": "nl.vng.woz.bezwaar.ingediend", "subject": "urn:wb:2", "data": {"aanslag": "urn:woz:1", "gronden": "Verkeerde oppervlakte"}},
+    {"stand": "urn:wb:2", "door": "eva", "bevat": {"tijdig": false}},
+    {"door": "bel", "doe": "nl.vng.woz.bezwaar.uitspraak-gedaan", "subject": "urn:wb:2", "data": {"uitkomst": "ongegrond", "motivering": "x"}, "verwacht": "geweigerd", "reden": "ambtshalve"},
+    {"door": "bel", "doe": "nl.vng.woz.bezwaar.uitspraak-gedaan", "subject": "urn:wb:2", "data": {"uitkomst": "niet-ontvankelijk", "motivering": "Te laat."}},
+    {"door": "bel", "doe": "nl.vng.woz.aanslag.ambtshalve-verminderd", "subject": "urn:woz:1", "data": {"waarde": 30000000, "motivering": "Oppervlakte was fout."}},
+    {"stand": "urn:woz:1", "door": "eva", "bevat": {"bedrag": 65000, "openstaand": 0}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:woz:1'"}, "door": "eva", "bevat": [{"terugbetaald": 10000}]},
+    {"door": "bel", "doe": "nl.vng.woz.aanslag.opgelegd", "subject": "urn:woz:2", "data": {"eigenaar": "https://id.example.nl/buur", "adres": "Laan 9", "jaar": 2027, "waarde": 40000000, "vorigeWaarde": 38000000, "object": {"soort": "woning", "m2": 100, "bouwjaar": 1985}, "vergelijking": [{"adres": "Laan 1", "prijs": 39000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 2", "prijs": 40000000, "m2": 100, "verkocht": "2025-11-01"}, {"adres": "Laan 3", "prijs": 41000000, "m2": 100, "verkocht": "2025-11-01"}], "tarief": 100, "heffing": 35000}},
+    {"door": "buur", "doe": "nl.vng.woz.regeling.gevraagd", "subject": "urn:reg:1", "data": {"aanslag": "urn:woz:2", "termijnen": 3}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:woz:2' AND status = 'open'"}, "door": "buur", "bevat": [{"bedrag": 25000}]},
+    {"door": "buur", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:woz:2/betaling/termijn-1", "data": {}},
+    {"stand": "urn:reg:1", "door": "buur", "bevat": {"betaald": 1, "status": "loopt"}},
+    {"stand": "urn:woz:2", "door": "buur", "bevat": {"openstaand": 50000}},
+    {"wekkers": "2027-06-20T09:00:00Z"},
+    {"stand": "urn:reg:1", "door": "buur", "bevat": {"status": "gestopt"}},
+    {"stand": "urn:woz:2", "door": "buur", "bevat": {"status": "aanmaning"}}
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "naam": "Kapotte velg door een gat dat al gemeld was: bewijs, onderzoek door de beheerder, voorstel, betwisting, hoger aanbod en uitbetaling",
+  "personen": {"ron": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "sas": {"rol": "medewerker", "team": "schade"}, "weg": {"rol": "medewerker", "team": "wegen"}, "wim": {"rol": "medewerker", "team": "wmo"}, "vz": {"rol": "verzekeraar"}, "fien": {"rol": "medewerker", "team": "financien"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:mor:1", "type": "nl.vng.openbareruimte.melding", "melder": "https://id.example.nl/buur", "categorie": "wegdek", "omschrijving": "Groot gat", "lon": 5.1201, "lat": 52.0901, "status": "gemeld", "gemeld": "2027-01-20T09:00:00Z", "team": "wegen"}]},
+    {"door": "ron", "doe": "nl.vng.schade.claim.ingediend", "subject": "urn:sc:1", "data": {"schadeOp": "2021-02-20T18:00:00Z", "plek": "Kerkstraat bij nummer 4", "lon": 5.12, "lat": 52.09, "soort": "voertuig", "omschrijving": "Band en velg kapot.", "oorzaak": "Diep gat in de weg.", "bedrag": 42000, "rekening": "NL91ABNA0417164300"}, "verwacht": "geweigerd", "reden": "vijf jaar"},
+    {"door": "ron", "doe": "nl.vng.schade.claim.ingediend", "subject": "urn:sc:1", "data": {"schadeOp": "2027-02-20T18:00:00Z", "plek": "Kerkstraat bij nummer 4", "lon": 5.12, "lat": 52.09, "soort": "voertuig", "omschrijving": "Band en velg kapot.", "oorzaak": "Diep gat in de weg.", "bedrag": 42000, "rekening": "NL91ABNA0417164300"}},
+    {"stand": "urn:sc:1", "door": "sas", "bevat": {"bekend": [{"melding": "urn:mor:1", "dagenBekend": 31}]}},
+    {"stand": "urn:sc:1", "door": "buur", "verwacht": "onzichtbaar"},
+    {"stand": "urn:sc:1", "door": "wim", "verwacht": "onzichtbaar"},
+    {"stand": "urn:sc:1", "door": "weg", "verwacht": "onzichtbaar"},
+    {"stand": "urn:sc:1", "door": "vz", "verwacht": "onzichtbaar"},
+    {"stand": "urn:sc:1", "door": "kcc", "bevat": {"status": "ingediend"}, "zonder": ["omschrijving", "bedrag"]},
+    {"door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": false, "motivering": "x"}, "verwacht": "geweigerd", "reden": "feiten"},
+    {"door": "sas", "doe": "nl.vng.schade.claim.onderzoek-gevraagd", "subject": "urn:sc:1", "data": {"team": "wegen"}},
+    {"stand": "urn:sc:1", "door": "weg", "bevat": {"status": "onderzoek"}, "zonder": ["bedrag", "rekening", "inwoner", "omschrijving"]},
+    {"door": "weg", "doe": "nl.vng.schade.claim.onderzocht", "subject": "urn:sc:1", "data": {"gebrek": true, "laatsteInspectie": "2026-10-01", "bevindingen": "Gat van 12 centimeter."}},
+    {"door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": false, "motivering": "Pech."}, "verwacht": "geweigerd", "reden": "al meldingen"},
+    {"door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": true, "bedrag": 30000, "motivering": "x"}, "verwacht": "geweigerd", "reden": "geen bewijs"},
+    {"door": "sas", "doe": "nl.vng.schade.claim.gegevens-gevraagd", "subject": "urn:sc:1", "data": {"wat": "Stuur de rekening van de garage."}},
+    {"door": "ron", "doe": "nl.vng.schade.claim.aangevuld", "subject": "urn:sc:1", "data": {"bewijs": ["/bijlagen/rekening"]}},
+    {"stand": "urn:sc:1", "door": "ron", "bevat": {"status": "onderzoek"}},
+    {"door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": true, "bedrag": 30000, "motivering": "We wisten van het gat. De band was al oud."}},
+    {"door": "ron", "doe": "nl.vng.schade.claim.voorstel-beantwoord", "subject": "urn:sc:1", "data": {"akkoord": false}, "verwacht": "geweigerd", "reden": "Schrijf op"},
+    {"door": "ron", "doe": "nl.vng.schade.claim.voorstel-beantwoord", "subject": "urn:sc:1", "data": {"akkoord": false, "toelichting": "De band was nieuw, zie bon."}},
+    {"nu": "2027-03-08T09:00:00Z", "door": "sas", "doe": "nl.vng.schade.claim.voorstel-gedaan", "subject": "urn:sc:1", "data": {"aansprakelijk": true, "bedrag": 42000, "motivering": "De bon klopt."}},
+    {"door": "ron", "doe": "nl.vng.schade.claim.voorstel-beantwoord", "subject": "urn:sc:1", "data": {"akkoord": true}},
+    {"stand": "urn:sc:1", "door": "ron", "bevat": {"status": "uitbetaald"}},
+    {"query": {"type": "nl.vng.uitbetalingen.uitbetaling", "filter": "zaak = 'urn:sc:1'"}, "door": "fien", "bevat": [{"bedrag": 42000, "rekening": "NL91ABNA0417164300"}]}
+  ]
+}

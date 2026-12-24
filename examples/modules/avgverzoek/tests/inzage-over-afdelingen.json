@@ -1,0 +1,29 @@
+{
+  "naam": "Inzage: elke afdeling ziet alleen het eigen deel, een keer verlengen, gegevens van anderen eruit en besluit",
+  "personen": {"ans": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "pim": {"rol": "medewerker", "team": "privacy"}, "wim": {"rol": "medewerker", "team": "wmo"}, "bel": {"rol": "medewerker", "team": "belastingen"}, "rob": {"rol": "medewerker", "team": "burgerzaken"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"door": "ans", "doe": "nl.vng.avgverzoek.verzoek.ingediend", "subject": "urn:avg:1", "data": {"recht": "inzage", "omschrijving": "Alles over mij."}},
+    {"stand": "urn:avg:1", "door": "ans", "bevat": {"status": "ontvangen", "beslisTot": "2027-04-01T23:59:59.000Z"}},
+    {"stand": "urn:avg:1", "door": "buur", "verwacht": "onzichtbaar"},
+    {"stand": "urn:avg:1", "door": "wim", "verwacht": "onzichtbaar"},
+    {"stand": "urn:avg:1", "door": "kcc", "bevat": {"status": "ontvangen"}, "zonder": ["omschrijving", "recht"]},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.besloten", "subject": "urn:avg:1", "data": {"uitkomst": "ingewilligd", "motivering": "x", "antwoord": "x"}, "verwacht": "geweigerd", "reden": "Nog niet alle"},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.uitgezet", "subject": "urn:avg:1", "data": {"teams": ["wmo", "belastingen"], "vraag": "Zoek alles over deze inwoner."}},
+    {"stand": "urn:avg:1/deel/wmo", "door": "bel", "verwacht": "onzichtbaar"},
+    {"stand": "urn:avg:1/deel/wmo", "door": "ans", "verwacht": "onzichtbaar"},
+    {"stand": "urn:avg:1/deel/wmo", "door": "wim", "bevat": {"status": "open"}},
+    {"door": "wim", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/wmo", "data": {"gevonden": true}, "verwacht": "geweigerd", "reden": "systemen"},
+    {"door": "bel", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/wmo", "data": {"gevonden": false}, "verwacht": "verboden"},
+    {"door": "wim", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/wmo", "data": {"gevonden": true, "systemen": ["Wmo"], "gegevens": "Melding uit 2026", "overAnderen": true}},
+    {"nu": "2027-03-20T09:00:00Z", "door": "pim", "doe": "nl.vng.avgverzoek.verzoek.verlengd", "subject": "urn:avg:1", "data": {"motivering": "Veel systemen."}},
+    {"stand": "urn:avg:1", "door": "ans", "bevat": {"beslisTot": "2027-06-01T23:59:59.000Z"}},
+    {"door": "bel", "doe": "nl.vng.avgverzoek.deel.opgeleverd", "subject": "urn:avg:1/deel/belastingen", "data": {"gevonden": false}},
+    {"stand": "urn:avg:1", "door": "ans", "bevat": {"status": "besluit"}},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.besloten", "subject": "urn:avg:1", "data": {"uitkomst": "ingewilligd", "motivering": "x"}, "verwacht": "geweigerd", "reden": "overzicht"},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.besloten", "subject": "urn:avg:1", "data": {"uitkomst": "ingewilligd", "motivering": "x", "antwoord": "x"}, "verwacht": "geweigerd", "reden": "van anderen"},
+    {"door": "pim", "doe": "nl.vng.avgverzoek.verzoek.besloten", "subject": "urn:avg:1", "data": {"uitkomst": "ingewilligd", "motivering": "U krijgt een overzicht.", "antwoord": "Wmo: melding uit 2026, voor hulp thuis.", "anderenAfgeschermd": true}},
+    {"stand": "urn:avg:1", "door": "ans", "bevat": {"status": "afgehandeld", "antwoord": "Wmo: melding uit 2026, voor hulp thuis."}},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:avg:1' AND onderwerp = 'We doen wat u vraagt'"}, "door": "ans", "aantal": 1}
+  ]
+}
