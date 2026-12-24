@@ -1,0 +1,26 @@
+{
+  "naam": "Verlof: de directeur beslist tot tien schooldagen per schooljaar, daarna de leerplichtambtenaar; vakantie en andermans kind niet",
+  "personen": {"vera": {"rol": "inwoner"}, "hans": {"rol": "inwoner"}, "mo": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "school": {"rol": "school", "school": "01AB", "schoolNaam": "De Haven"}, "ander": {"rol": "school", "school": "02CD"}, "lea": {"rol": "medewerker", "team": "leerplicht"}, "wim": {"rol": "medewerker", "team": "wmo"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:mo", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/mo", "naam": "Mo", "geboortedatum": "2012-02-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:lot", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/lot", "naam": "Lot", "geboortedatum": "2018-02-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:vera", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/vera", "naam": "Vera", "geboortedatum": "1982-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:mo", "urn:brp:lot"]}, {"id": "urn:brp:hans", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/hans", "naam": "Hans", "geboortedatum": "1980-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:mo", "urn:brp:lot"]}]},
+    {"vraag": "leerplicht/kinderen", "door": "vera", "data": {}, "bevat": {"kinderen": [{"leerling": "urn:brp:mo"}, {"leerling": "urn:brp:lot"}]}},
+    {"door": "buur", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:1", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-04-12", "tot": "2027-04-16", "reden": "gewichtige-omstandigheden"}, "verwacht": "geweigerd", "reden": "eigen kind"},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:1", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-04-12", "tot": "2027-04-16", "reden": "vakantie"}, "verwacht": "geweigerd", "reden": "beroep"},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:1", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-04-12", "tot": "2027-04-16", "reden": "gewichtige-omstandigheden"}},
+    {"stand": "urn:vl:1", "door": "hans", "bevat": {"schooldagen": 5, "beslisser": "school", "status": "aangevraagd"}},
+    {"door": "lea", "doe": "nl.vng.leerplicht.verlof.besloten", "subject": "urn:vl:1", "data": {"toekennen": true, "motivering": "x"}, "verwacht": "verboden"},
+    {"door": "ander", "doe": "nl.vng.leerplicht.verlof.besloten", "subject": "urn:vl:1", "data": {"toekennen": true, "motivering": "x"}, "verwacht": "verboden"},
+    {"door": "school", "doe": "nl.vng.leerplicht.verlof.besloten", "subject": "urn:vl:1", "data": {"toekennen": true, "motivering": "Bruiloft in het buitenland."}},
+    {"stand": "urn:vl:1", "door": "vera", "bevat": {"status": "toegekend"}},
+    {"door": "hans", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:2", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-05-24", "tot": "2027-06-01", "reden": "gewichtige-omstandigheden"}},
+    {"stand": "urn:vl:2", "door": "vera", "bevat": {"schooldagen": 7, "beslisser": "leerplicht"}},
+    {"door": "school", "doe": "nl.vng.leerplicht.verlof.besloten", "subject": "urn:vl:2", "data": {"toekennen": true, "motivering": "x"}, "verwacht": "verboden"},
+    {"door": "lea", "doe": "nl.vng.leerplicht.verlof.besloten", "subject": "urn:vl:2", "data": {"toekennen": false, "motivering": "Geen gewichtige omstandigheid."}},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:3", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-09-06", "tot": "2027-09-17", "reden": "gewichtige-omstandigheden"}},
+    {"stand": "urn:vl:3", "door": "vera", "bevat": {"schooldagen": 10, "beslisser": "school"}},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:4", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-03-10", "tot": "2027-03-10", "reden": "religieuze-verplichting"}},
+    {"stand": "urn:vl:4", "door": "school", "bevat": {"status": "kennisgeving"}},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:5", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-09-06", "tot": "2027-09-24", "reden": "beroep-ouder"}, "verwacht": "geweigerd", "reden": "hooguit tien"}
+  ]
+}

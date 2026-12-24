@@ -1,0 +1,623 @@
+{
+  "id": "nl.vng.leerplicht",
+  "version": "0.1.0",
+  "title": "Leerplicht",
+  "description": "Verzuimmelding door de school, onderzoek en gesprek door de leerplichtambtenaar, hulp, waarschuwing, Halt of proces-verbaal, nazorg, en verlof buiten de vakanties.",
+  "types": {
+    "nl.vng.leerplicht.verzuim": {
+      "title": "Verzuimzaak",
+      "queryable": [
+        "leerling",
+        "leerlingActor",
+        "ouder1",
+        "ouder2",
+        "school",
+        "status",
+        "team",
+        "behandelaar"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "leerling",
+          "school",
+          "gemeld",
+          "status",
+          "team"
+        ],
+        "properties": {
+          "leerling": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "leerlingActor": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder1": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder2": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "school": {
+            "type": "string"
+          },
+          "schoolNaam": {
+            "type": "string"
+          },
+          "geboortedatum": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "meldingen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "x-vrijeTekst": true
+            }
+          },
+          "uren": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "soort": {
+            "enum": [
+              "ongeoorloofd",
+              "luxe",
+              "zorgelijk",
+              "absoluut"
+            ]
+          },
+          "wettelijk": {
+            "type": "boolean",
+            "description": "16 uur of meer in vier weken"
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "oppakkenVoor": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "gemeld",
+              "onderzoek",
+              "afspraken",
+              "halt",
+              "proces-verbaal",
+              "hersteld",
+              "afgesloten"
+            ]
+          },
+          "gesprekken": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "x-vrijeTekst": true
+            }
+          },
+          "uitgenodigd": {
+            "type": "object"
+          },
+          "verwijzingen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "waarschuwing": {
+            "type": "string"
+          },
+          "maatregel": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "resultaat": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "ouder1 = actor() OR ouder2 = actor() OR leerlingActor = actor() OR school = actor('school') OR actor('team') = 'leerplicht' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "ouder1 = actor() OR ouder2 = actor() OR leerlingActor = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'school'",
+            "show": [
+              "leerling",
+              "school",
+              "schoolNaam",
+              "meldingen",
+              "uren",
+              "soort",
+              "wettelijk",
+              "gemeld",
+              "behandelaar",
+              "status",
+              "resultaat"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P3Y"
+      }
+    },
+    "nl.vng.leerplicht.verlof": {
+      "title": "Verlof buiten de schoolvakanties",
+      "queryable": [
+        "leerling",
+        "ouder1",
+        "ouder2",
+        "school",
+        "status",
+        "beslisser",
+        "van"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "leerling",
+          "school",
+          "van",
+          "tot",
+          "schooldagen",
+          "reden",
+          "beslisser",
+          "status"
+        ],
+        "properties": {
+          "leerling": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder1": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder2": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "school": {
+            "type": "string"
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "schooldagen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reden": {
+            "enum": [
+              "gewichtige-omstandigheden",
+              "beroep-ouder",
+              "religieuze-verplichting",
+              "vakantie"
+            ]
+          },
+          "toelichting": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "beslisser": {
+            "enum": [
+              "school",
+              "leerplicht"
+            ]
+          },
+          "aangevraagd": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "aangevraagd",
+              "toegekend",
+              "afgewezen",
+              "kennisgeving",
+              "ingetrokken"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "ouder1 = actor() OR ouder2 = actor() OR school = actor('school') OR actor('team') = 'leerplicht' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "ouder1 = actor() OR ouder2 = actor()"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P3Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.leerplicht.verzuim.gemeld": {
+      "title": "Verzuim melden",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'school' OR (actor('rol') = 'medewerker' AND actor('team') = 'leerplicht')",
+      "input": {
+        "type": "object",
+        "required": [
+          "leerling",
+          "soort",
+          "uren",
+          "van",
+          "tot",
+          "schoolActies"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "leerling": {
+            "type": "string",
+            "title": "Leerling (BRP)",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "ongeoorloofd",
+              "luxe",
+              "zorgelijk",
+              "absoluut"
+            ],
+            "title": "Soort verzuim"
+          },
+          "uren": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Uren in vier weken"
+          },
+          "van": {
+            "type": "string",
+            "format": "date",
+            "title": "Van"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Tot"
+          },
+          "schoolActies": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "gesprek-leerling",
+                "gesprek-ouders",
+                "mentor",
+                "jeugdarts",
+                "samenwerkingsverband",
+                "geen"
+              ]
+            },
+            "title": "Wat heeft de school al gedaan?",
+            "minItems": 1
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verzuim.opgepakt": {
+      "title": "Zaak oppakken",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.leerplicht.verzuim.uitgenodigd": {
+      "title": "Uitnodigen voor een gesprek",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht'",
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Wanneer?",
+            "format": "date-time"
+          },
+          "plek": {
+            "type": "string",
+            "title": "Waar?"
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verzuim.gesprek-gevoerd": {
+      "title": "Gesprek vastleggen",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verschenen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verschenen": {
+            "type": "boolean",
+            "title": "Verschenen"
+          },
+          "met": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "leerling",
+                "ouder",
+                "school"
+              ]
+            },
+            "title": "Met wie?"
+          },
+          "oorzaak": {
+            "enum": [
+              "school",
+              "thuis",
+              "gezondheid",
+              "motivatie",
+              "financieel",
+              "onbekend"
+            ],
+            "title": "Oorzaak"
+          },
+          "afspraken": {
+            "type": "string",
+            "title": "Afspraken",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verzuim.verwezen": {
+      "title": "Doorverwijzen naar hulp",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht'",
+      "input": {
+        "type": "object",
+        "required": [
+          "naar",
+          "toestemming"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naar": {
+            "enum": [
+              "jeugdarts",
+              "jeugdhulp",
+              "samenwerkingsverband",
+              "schuldhulp",
+              "rmc"
+            ],
+            "title": "Naar"
+          },
+          "toestemming": {
+            "type": "boolean",
+            "title": "Toestemming van ouder (en van de leerling vanaf 12 jaar)"
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verzuim.gewaarschuwd": {
+      "title": "Officiële waarschuwing geven",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verzuim.maatregel-genomen": {
+      "title": "Halt of proces-verbaal",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht'",
+      "input": {
+        "type": "object",
+        "required": [
+          "soort",
+          "tegen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "soort": {
+            "enum": [
+              "halt",
+              "proces-verbaal"
+            ],
+            "title": "Maatregel"
+          },
+          "tegen": {
+            "enum": [
+              "leerling",
+              "ouder"
+            ],
+            "title": "Voor wie?"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verzuim.hersteld": {
+      "title": "Leerling is weer op school",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'school' AND school = actor('school') OR (actor('rol') = 'medewerker' AND actor('team') = 'leerplicht')",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.leerplicht.verzuim.afgesloten": {
+      "title": "Zaak afsluiten",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerplicht' OR actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "resultaat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "resultaat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Resultaat"
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verlof.aangevraagd": {
+      "title": "Verlof aanvragen",
+      "module": "leerplicht",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "leerling",
+          "school",
+          "van",
+          "tot",
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "leerling": {
+            "type": "string",
+            "title": "Kind",
+            "minLength": 1
+          },
+          "school": {
+            "type": "string",
+            "title": "School",
+            "minLength": 1
+          },
+          "van": {
+            "type": "string",
+            "format": "date",
+            "title": "Van"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Tot en met"
+          },
+          "reden": {
+            "enum": [
+              "gewichtige-omstandigheden",
+              "beroep-ouder",
+              "religieuze-verplichting",
+              "vakantie"
+            ],
+            "title": "Reden"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verlof.besloten": {
+      "title": "Besluiten over verlof",
+      "module": "leerplicht",
+      "rule": "(actor('rol') = 'school' AND school = actor('school') AND beslisser = 'school') OR (actor('rol') = 'medewerker' AND actor('team') = 'leerplicht' AND beslisser = 'leerplicht')",
+      "input": {
+        "type": "object",
+        "required": [
+          "toekennen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toekennen": {
+            "type": "boolean",
+            "title": "Toekennen"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerplicht.verlof.ingetrokken": {
+      "title": "Verlof intrekken",
+      "module": "leerplicht",
+      "rule": "ouder1 = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

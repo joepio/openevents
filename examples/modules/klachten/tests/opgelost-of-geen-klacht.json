@@ -1,0 +1,22 @@
+{
+  "naam": "Klacht via het KCC die na een telefoontje klaar is, een te oude klacht, en een bezwaar dat als klacht binnenkwam",
+  "personen": {"nadia": {"rol": "inwoner"}, "kim": {"rol": "medewerker", "team": "klachten"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"door": "kcc", "doe": "nl.vng.klachten.klacht.ingediend", "subject": "urn:kl:2", "data": {"soort": "wachttijd", "over": "burgerzaken", "omschrijving": "Een uur gewacht.", "gebeurdOp": "2027-02-28"}, "verwacht": "geweigerd", "reden": "Voor wie"},
+    {"door": "kcc", "doe": "nl.vng.klachten.klacht.ingediend", "subject": "urn:kl:2", "data": {"soort": "wachttijd", "over": "burgerzaken", "omschrijving": "Een uur gewacht.", "gebeurdOp": "2027-02-28", "namens": "https://id.example.nl/nadia", "kanaal": "telefoon"}},
+    {"door": "nadia", "doe": "nl.vng.klachten.klacht.oplossing-beantwoord", "subject": "urn:kl:2", "data": {"tevreden": true}, "verwacht": "geweigerd", "reden": "geen oplossing"},
+    {"door": "kim", "doe": "nl.vng.klachten.klacht.toegewezen", "subject": "urn:kl:2", "data": {"behandelaar": "https://id.example.nl/kim"}},
+    {"door": "kim", "doe": "nl.vng.klachten.klacht.oplossing-voorgesteld", "subject": "urn:kl:2", "data": {"voorstel": "Uitleg gegeven."}},
+    {"door": "nadia", "doe": "nl.vng.klachten.klacht.oplossing-beantwoord", "subject": "urn:kl:2", "data": {"tevreden": true}},
+    {"stand": "urn:kl:2", "door": "nadia", "bevat": {"status": "tevreden"}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:kl:2' AND status = 'open'"}, "door": "kim", "aantal": 0},
+    {"door": "nadia", "doe": "nl.vng.klachten.klacht.ingediend", "subject": "urn:kl:3", "data": {"soort": "informatie", "over": "belastingen", "omschrijving": "Fout antwoord.", "gebeurdOp": "2025-12-01"}},
+    {"door": "kim", "doe": "nl.vng.klachten.klacht.niet-in-behandeling", "subject": "urn:kl:3", "data": {"grond": "ouder-dan-een-jaar", "motivering": "Te lang geleden."}},
+    {"door": "nadia", "doe": "nl.vng.klachten.klacht.ingediend", "subject": "urn:kl:4", "data": {"soort": "informatie", "over": "belastingen", "omschrijving": "De aanslag klopt niet.", "gebeurdOp": "2027-02-01"}},
+    {"door": "kim", "doe": "nl.vng.klachten.klacht.niet-in-behandeling", "subject": "urn:kl:4", "data": {"grond": "ouder-dan-een-jaar", "motivering": "x"}, "verwacht": "geweigerd", "reden": "korter dan een jaar"},
+    {"door": "kim", "doe": "nl.vng.klachten.klacht.doorgestuurd", "subject": "urn:kl:4", "data": {"naar": "bezwaar", "toelichting": "U bent het niet eens met een besluit."}},
+    {"stand": "urn:kl:4", "door": "nadia", "bevat": {"doorgestuurd": "bezwaar"}},
+    {"vraag": "klachten/jaarverslag", "door": "kim", "data": {"jaar": 2027}, "bevat": {"ontvangen": 3, "perStatus": {"tevreden": 1, "niet-in-behandeling": 2}}}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "leerplicht",
+  "version": "0.1.0",
+  "title": "Leerplicht",
+  "description": "Leerplicht (Leerplichtwet 1969): melding door de school vanaf zestien uur in vier weken, bundelen per leerling, onderzoek en gesprek, hulp met toestemming, waarschuwing voor Halt of proces-verbaal, nazorg na vier weken, en verlof waarover de school (tot tien schooldagen) of de leerplichtambtenaar beslist.",
+  "profile": "nl.vng.leerplicht",
+  "reageert": [
+    "nl.vng.leerplicht."
+  ],
+  "actor": "urn:openevents:module:leerplicht",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "kinderen": {
+      "title": "Mijn leerplichtige kinderen",
+      "description": "Voor het verlofformulier: de kinderen van de aanvrager uit de BRP.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

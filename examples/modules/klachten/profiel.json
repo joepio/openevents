@@ -1,0 +1,530 @@
+{
+  "id": "nl.vng.klachten",
+  "version": "0.1.0",
+  "title": "Klachten",
+  "description": "Klacht over het gedrag van de gemeente (Awb hoofdstuk 9): informeel oplossen, onderzoek met hoor en wederhoor, afhandeling, verbetermaatregel en jaarcijfers.",
+  "types": {
+    "nl.vng.klachten.klacht": {
+      "title": "Klacht over gedrag van de gemeente",
+      "queryable": [
+        "klager",
+        "beklaagde",
+        "behandelaar",
+        "status",
+        "over",
+        "soort",
+        "ontvangen",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "klager",
+          "soort",
+          "over",
+          "omschrijving",
+          "ontvangen",
+          "status"
+        ],
+        "properties": {
+          "klager": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "kanaal": {
+            "enum": [
+              "website",
+              "telefoon",
+              "balie",
+              "brief",
+              "e-mail"
+            ]
+          },
+          "nummer": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "bejegening",
+              "wachttijd",
+              "informatie",
+              "werkwijze",
+              "privacy",
+              "overig"
+            ]
+          },
+          "over": {
+            "type": "string",
+            "description": "team waar de klacht over gaat"
+          },
+          "beklaagde": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "omschrijving": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "gebeurdOp": {
+            "type": "string"
+          },
+          "wens": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "ontvangen": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "verdaagd": {
+            "type": "boolean"
+          },
+          "uitstelAkkoord": {
+            "type": "boolean"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ontvangen",
+              "informeel",
+              "onderzoek",
+              "tevreden",
+              "afgehandeld",
+              "niet-in-behandeling",
+              "ingetrokken"
+            ]
+          },
+          "voorstel": {
+            "type": "string",
+            "x-vrijeTekst": true
+          },
+          "reactie": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "hoorzitting": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "uitkomst": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "maatregel": {
+            "type": "object"
+          },
+          "doorgestuurd": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "klager = actor() OR beklaagde = actor() OR behandelaar = actor() OR actor('team') = 'klachten' OR actor('rol') = 'systeem' OR actor('rol') = 'kcc'",
+        "create": "false",
+        "write": "false",
+        "mine": "klager = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "ontvangen",
+              "beslisTot",
+              "behandelaar"
+            ]
+          },
+          {
+            "when": "beklaagde = actor() AND klager <> actor()",
+            "show": [
+              "nummer",
+              "soort",
+              "omschrijving",
+              "gebeurdOp",
+              "wens",
+              "ontvangen",
+              "status",
+              "reactie",
+              "hoorzitting",
+              "uitkomst",
+              "behandelaar"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.klachten.klacht.ingediend": {
+      "title": "Klacht indienen",
+      "module": "klachten",
+      "rule": "actor('rol') IN ('inwoner','organisatie','kcc') OR (actor('rol') = 'medewerker' AND actor('team') = 'klachten')",
+      "input": {
+        "type": "object",
+        "required": [
+          "soort",
+          "over",
+          "omschrijving",
+          "gebeurdOp"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "soort": {
+            "enum": [
+              "bejegening",
+              "wachttijd",
+              "informatie",
+              "werkwijze",
+              "privacy",
+              "overig"
+            ],
+            "title": "Waar gaat uw klacht over?"
+          },
+          "over": {
+            "type": "string",
+            "title": "Afdeling",
+            "minLength": 1
+          },
+          "omschrijving": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is er gebeurd?",
+            "x-vrijeTekst": true
+          },
+          "gebeurdOp": {
+            "type": "string",
+            "format": "date",
+            "title": "Wanneer?"
+          },
+          "wens": {
+            "type": "string",
+            "title": "Wat zou u graag willen?",
+            "x-vrijeTekst": true
+          },
+          "namens": {
+            "type": "string",
+            "title": "Voor wie? (als u de klacht voor iemand opschrijft)"
+          },
+          "kanaal": {
+            "enum": [
+              "website",
+              "telefoon",
+              "balie",
+              "brief",
+              "e-mail"
+            ],
+            "title": "Hoe kwam de klacht binnen?"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.toegewezen": {
+      "title": "Behandelaar aanwijzen",
+      "module": "klachten",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'klachten'",
+      "input": {
+        "type": "object",
+        "required": [
+          "behandelaar"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "behandelaar": {
+            "type": "string",
+            "title": "Behandelaar",
+            "minLength": 1
+          },
+          "beklaagde": {
+            "type": "string",
+            "title": "Medewerker over wie de klacht gaat"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.niet-in-behandeling": {
+      "title": "Niet in behandeling nemen",
+      "module": "klachten",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'klachten'",
+      "input": {
+        "type": "object",
+        "required": [
+          "grond",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "grond": {
+            "enum": [
+              "eerder-behandeld",
+              "ouder-dan-een-jaar",
+              "bezwaar-mogelijk",
+              "beroep-mogelijk",
+              "bij-de-rechter",
+              "strafrechtelijk-onderzoek",
+              "onvoldoende-belang"
+            ],
+            "title": "Grond (Awb art. 9:8)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Uitleg aan de klager",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.doorgestuurd": {
+      "title": "Doorsturen: dit is geen klacht",
+      "module": "klachten",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'klachten'",
+      "input": {
+        "type": "object",
+        "required": [
+          "naar",
+          "toelichting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naar": {
+            "enum": [
+              "bezwaar",
+              "melding-openbare-ruimte",
+              "woo",
+              "schadeclaim",
+              "andere-organisatie"
+            ],
+            "title": "Naar"
+          },
+          "toelichting": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Uitleg aan de klager",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.oplossing-voorgesteld": {
+      "title": "Oplossing voorstellen na een gesprek",
+      "module": "klachten",
+      "rule": "behandelaar = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "voorstel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "voorstel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is er afgesproken?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.oplossing-beantwoord": {
+      "title": "Reageren op de oplossing",
+      "module": "klachten",
+      "rule": "klager = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "tevreden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tevreden": {
+            "type": "boolean",
+            "title": "Is uw klacht hiermee opgelost?"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.gereageerd": {
+      "title": "Reageren als betrokken medewerker",
+      "module": "klachten",
+      "rule": "beklaagde = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "reactie"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reactie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Uw kant van het verhaal",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.hoorzitting-gepland": {
+      "title": "Gesprek plannen",
+      "module": "klachten",
+      "rule": "behandelaar = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Wanneer?",
+            "format": "date-time"
+          },
+          "plek": {
+            "type": "string",
+            "title": "Waar?"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.gehoord": {
+      "title": "Verslag van het gesprek vastleggen",
+      "module": "klachten",
+      "rule": "behandelaar = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "afgezien": {
+            "type": "boolean",
+            "title": "De klager wil niet gehoord worden"
+          },
+          "verslag": {
+            "type": "string",
+            "title": "Verslag",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.verdaagd": {
+      "title": "Termijn met vier weken verlengen",
+      "module": "klachten",
+      "rule": "behandelaar = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waarom?"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.afgehandeld": {
+      "title": "Klacht afhandelen",
+      "module": "klachten",
+      "rule": "behandelaar = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "oordeel",
+          "bevindingen",
+          "conclusie"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "oordeel": {
+            "enum": [
+              "gegrond",
+              "deels-gegrond",
+              "ongegrond",
+              "geen-oordeel"
+            ],
+            "title": "Oordeel"
+          },
+          "bevindingen": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat hebben we gevonden?",
+            "x-vrijeTekst": true
+          },
+          "conclusie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat vinden we daarvan?",
+            "x-vrijeTekst": true
+          },
+          "maatregel": {
+            "type": "string",
+            "title": "Wat gaan we anders doen?"
+          },
+          "maatregelVoor": {
+            "type": "string",
+            "format": "date",
+            "title": "Klaar voor"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.maatregel-uitgevoerd": {
+      "title": "Verbetering afronden",
+      "module": "klachten",
+      "rule": "actor('rol') = 'medewerker' AND (over = actor('team') OR actor('team') = 'klachten')",
+      "input": {
+        "type": "object",
+        "required": [
+          "resultaat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "resultaat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is er gedaan?"
+          }
+        }
+      }
+    },
+    "nl.vng.klachten.klacht.ingetrokken": {
+      "title": "Klacht intrekken",
+      "module": "klachten",
+      "rule": "klager = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

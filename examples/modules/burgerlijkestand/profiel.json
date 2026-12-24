@@ -1,0 +1,654 @@
+{
+  "id": "nl.vng.burgerlijkestand",
+  "version": "0.1.0",
+  "title": "Trouwen en partnerschap",
+  "description": "Melding voorgenomen huwelijk door twee partners, controle, reserveren van locatie en trouwambtenaar, getuigen, leges en voltrekking.",
+  "types": {
+    "nl.vng.burgerlijkestand.locatie": {
+      "title": "Trouwlocatie",
+      "queryable": [
+        "actief",
+        "naam"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "naam",
+          "tarief",
+          "dagen",
+          "van",
+          "tot",
+          "actief"
+        ],
+        "properties": {
+          "naam": {
+            "type": "string"
+          },
+          "tarief": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tariefWeekend": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dagen": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "gratis": {
+            "type": "boolean",
+            "description": "alleen eenvoudige ceremonie, zonder leges"
+          },
+          "actief": {
+            "type": "boolean"
+          }
+        }
+      },
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "nl.vng.burgerlijkestand.babs": {
+      "title": "Trouwambtenaar",
+      "queryable": [
+        "actief",
+        "actor"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "naam",
+          "actor",
+          "dagen",
+          "actief"
+        ],
+        "properties": {
+          "naam": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "talen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dagen": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "actief": {
+            "type": "boolean"
+          }
+        }
+      },
+      "rules": {
+        "read": "true",
+        "create": "false",
+        "write": "false"
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk": {
+      "title": "Huwelijk of partnerschap",
+      "queryable": [
+        "partner1",
+        "partner2",
+        "status",
+        "locatie",
+        "babs",
+        "op",
+        "babsActor",
+        "team"
+      ],
+      "references": [
+        "locatie",
+        "babs"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "partner1",
+          "partner2",
+          "soort",
+          "gemeld",
+          "status"
+        ],
+        "properties": {
+          "partner1": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "partner2": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "soort": {
+            "enum": [
+              "huwelijk",
+              "partnerschap",
+              "omzetting"
+            ]
+          },
+          "meegetekend": {
+            "type": "boolean"
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "vanaf": {
+            "type": "string"
+          },
+          "geldigTot": {
+            "type": "string"
+          },
+          "nummer": {
+            "type": "string"
+          },
+          "naamgebruik1": {
+            "type": "string"
+          },
+          "naamgebruik2": {
+            "type": "string"
+          },
+          "stukkenNodig": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stukken": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "controle": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "ontheffing": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "op": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "locatie": {
+            "type": "string"
+          },
+          "babs": {
+            "type": "string"
+          },
+          "babsActor": {
+            "type": "string"
+          },
+          "leges": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "getuigen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-persoonsgegeven": "identificerend"
+          },
+          "voltrokken": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "wacht-op-partner",
+              "controle",
+              "stukken-nodig",
+              "akkoord",
+              "gepland",
+              "voltrokken",
+              "geweigerd",
+              "geannuleerd",
+              "verlopen"
+            ]
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "partner1 = actor() OR partner2 = actor() OR babsActor = actor() OR actor('team') = 'burgerzaken' OR actor('rol') = 'systeem' OR actor('rol') = 'kcc'",
+        "create": "false",
+        "write": "false",
+        "mine": "partner1 = actor() OR partner2 = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "op",
+              "locatie",
+              "geldigTot"
+            ]
+          },
+          {
+            "when": "babsActor = actor() AND actor('team') <> 'burgerzaken'",
+            "show": [
+              "nummer",
+              "soort",
+              "partner1",
+              "partner2",
+              "naamgebruik1",
+              "naamgebruik2",
+              "op",
+              "tot",
+              "locatie",
+              "babs",
+              "getuigen",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P1Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.burgerlijkestand.locatie.vastgelegd": {
+      "title": "Trouwlocatie vastleggen",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "naam",
+          "tarief",
+          "dagen",
+          "van",
+          "tot",
+          "actief"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naam": {
+            "type": "string",
+            "title": "Naam",
+            "minLength": 1
+          },
+          "tarief": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Tarief (centen)"
+          },
+          "tariefWeekend": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Tarief in het weekend (centen)"
+          },
+          "dagen": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "title": "Dagen (0 = zondag)"
+          },
+          "van": {
+            "type": "string",
+            "title": "Van",
+            "pattern": "^\\d\\d:\\d\\d$"
+          },
+          "tot": {
+            "type": "string",
+            "title": "Tot",
+            "pattern": "^\\d\\d:\\d\\d$"
+          },
+          "gratis": {
+            "type": "boolean",
+            "title": "Kosteloos"
+          },
+          "actief": {
+            "type": "boolean",
+            "title": "Te boeken"
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.babs.vastgelegd": {
+      "title": "Trouwambtenaar vastleggen",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "naam",
+          "actor",
+          "dagen",
+          "actief"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "naam": {
+            "type": "string",
+            "title": "Naam",
+            "minLength": 1
+          },
+          "actor": {
+            "type": "string",
+            "title": "Account"
+          },
+          "talen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Talen"
+          },
+          "dagen": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "title": "Dagen (0 = zondag)"
+          },
+          "actief": {
+            "type": "boolean",
+            "title": "Te boeken"
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.gemeld": {
+      "title": "Voorgenomen huwelijk melden",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "soort",
+          "partner"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "soort": {
+            "enum": [
+              "huwelijk",
+              "partnerschap",
+              "omzetting"
+            ],
+            "title": "Wat wilt u?"
+          },
+          "partner": {
+            "type": "string",
+            "title": "Uw partner",
+            "minLength": 1
+          },
+          "naamgebruik": {
+            "enum": [
+              "eigen",
+              "partner",
+              "eigen-partner",
+              "partner-eigen"
+            ],
+            "title": "Welke achternaam wilt u gebruiken?"
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.meegetekend": {
+      "title": "Meetekenen",
+      "module": "burgerlijkestand",
+      "rule": "partner2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "naamgebruik": {
+            "enum": [
+              "eigen",
+              "partner",
+              "eigen-partner",
+              "partner-eigen"
+            ],
+            "title": "Welke achternaam wilt u gebruiken?"
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.stukken-gevraagd": {
+      "title": "Stukken opvragen",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "stukken"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stukken": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Welke stukken?",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.stukken-aangeleverd": {
+      "title": "Stukken aanleveren",
+      "module": "burgerlijkestand",
+      "rule": "partner1 = actor() OR partner2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "bijlagen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bestanden",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.gecontroleerd": {
+      "title": "Melding controleren",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Voldoet aan de voorwaarden"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering (verplicht bij niet akkoord)",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.ontheffing-vastgelegd": {
+      "title": "Ontheffing van de wachttijd vastleggen",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Reden en beslissing van het Openbaar Ministerie",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.gepland": {
+      "title": "Datum en locatie kiezen",
+      "module": "burgerlijkestand",
+      "rule": "partner1 = actor() OR partner2 = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken')",
+      "input": {
+        "type": "object",
+        "required": [
+          "op",
+          "locatie",
+          "babs"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Wanneer?",
+            "format": "date-time"
+          },
+          "locatie": {
+            "type": "string",
+            "title": "Locatie",
+            "minLength": 1
+          },
+          "babs": {
+            "type": "string",
+            "title": "Trouwambtenaar",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.getuigen-opgegeven": {
+      "title": "Getuigen opgeven",
+      "module": "burgerlijkestand",
+      "rule": "partner1 = actor() OR partner2 = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken')",
+      "input": {
+        "type": "object",
+        "required": [
+          "getuigen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "getuigen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "naam",
+                "geboortedatum"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "naam": {
+                  "type": "string",
+                  "title": "Naam",
+                  "minLength": 1
+                },
+                "geboortedatum": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Geboortedatum"
+                }
+              }
+            },
+            "title": "Getuigen",
+            "minItems": 2,
+            "maxItems": 4
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.voltrokken": {
+      "title": "Huwelijk voltrekken",
+      "module": "burgerlijkestand",
+      "rule": "babsActor = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'burgerzaken')",
+      "input": {
+        "type": "object",
+        "required": [
+          "jaWoord",
+          "getuigenAanwezig"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "jaWoord": {
+            "type": "boolean",
+            "title": "Beide partners zeiden ja"
+          },
+          "getuigenAanwezig": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Aantal aanwezige getuigen"
+          }
+        }
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.geannuleerd": {
+      "title": "Annuleren",
+      "module": "burgerlijkestand",
+      "rule": "partner1 = actor() OR partner2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.burgerlijkestand.huwelijk.verlopen": {
+      "title": "Melding verlopen",
+      "module": "burgerlijkestand",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

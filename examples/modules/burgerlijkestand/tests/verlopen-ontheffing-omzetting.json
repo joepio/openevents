@@ -1,0 +1,28 @@
+{
+  "naam": "Een melding verloopt na een jaar; ontheffing van de wachttijd; een partnerschap omzetten kent geen wachttijd; annuleren",
+  "personen": {"sam": {"rol": "inwoner"}, "noa": {"rol": "inwoner"}, "tim": {"rol": "inwoner"}, "eef": {"rol": "inwoner"}, "ouder": {"rol": "inwoner"}, "ilse": {"rol": "medewerker", "team": "burgerzaken"}, "bas": {"rol": "medewerker", "team": "trouwambtenaren"}},
+  "stappen": [
+    {"nu": "2027-05-03T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:sam", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/sam", "naam": "Sam", "geboortedatum": "1990-01-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:noa", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/noa", "naam": "Noa", "geboortedatum": "1991-01-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:tim", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/tim", "naam": "Tim", "geboortedatum": "1980-01-01", "adres": "urn:bag:a1", "partner": "urn:brp:eef"}, {"id": "urn:brp:eef", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/eef", "naam": "Eef", "geboortedatum": "1981-01-01", "adres": "urn:bag:a1", "partner": "urn:brp:tim"}, {"id": "urn:brp:ouder", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/ouder", "naam": "Ouder", "geboortedatum": "1960-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:sam"]}]},
+    {"door": "ilse", "doe": "nl.vng.burgerlijkestand.locatie.vastgelegd", "subject": "urn:loc:balie", "data": {"naam": "Balie", "tarief": 0, "dagen": [1], "van": "09:00", "tot": "11:00", "gratis": true, "actief": true}},
+    {"door": "ilse", "doe": "nl.vng.burgerlijkestand.babs.vastgelegd", "subject": "urn:babs:bas", "data": {"naam": "Bas", "actor": "https://id.example.nl/bas", "dagen": [1], "actief": true}},
+    {"door": "ouder", "doe": "nl.vng.burgerlijkestand.huwelijk.gemeld", "subject": "urn:hw:9", "data": {"soort": "huwelijk", "partner": "https://id.example.nl/sam"}, "verwacht": "geweigerd", "reden": "ouder en kind"},
+    {"door": "sam", "doe": "nl.vng.burgerlijkestand.huwelijk.gemeld", "subject": "urn:hw:1", "data": {"soort": "huwelijk", "partner": "https://id.example.nl/noa"}},
+    {"door": "noa", "doe": "nl.vng.burgerlijkestand.huwelijk.meegetekend", "subject": "urn:hw:1", "data": {}},
+    {"door": "ilse", "doe": "nl.vng.burgerlijkestand.huwelijk.gecontroleerd", "subject": "urn:hw:1", "data": {"akkoord": true}},
+    {"door": "ilse", "doe": "nl.vng.burgerlijkestand.huwelijk.ontheffing-vastgelegd", "subject": "urn:hw:1", "data": {"motivering": "Ernstige ziekte."}},
+    {"door": "sam", "doe": "nl.vng.burgerlijkestand.huwelijk.gepland", "subject": "urn:hw:1", "data": {"op": "2027-05-10T07:00:00Z", "locatie": "urn:loc:balie", "babs": "urn:babs:bas"}},
+    {"stand": "urn:hw:1", "door": "sam", "bevat": {"leges": 0}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "mine": true}, "door": "sam", "aantal": 0},
+    {"door": "sam", "doe": "nl.vng.burgerlijkestand.huwelijk.geannuleerd", "subject": "urn:hw:1"},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:hw:1' AND onderwerp = 'Een ceremonie gaat niet door'"}, "door": "bas", "aantal": 1},
+    {"door": "tim", "doe": "nl.vng.burgerlijkestand.huwelijk.gemeld", "subject": "urn:hw:5", "data": {"soort": "omzetting", "partner": "https://id.example.nl/eef"}},
+    {"door": "eef", "doe": "nl.vng.burgerlijkestand.huwelijk.meegetekend", "subject": "urn:hw:5", "data": {}},
+    {"door": "ilse", "doe": "nl.vng.burgerlijkestand.huwelijk.gecontroleerd", "subject": "urn:hw:5", "data": {"akkoord": true}},
+    {"door": "tim", "doe": "nl.vng.burgerlijkestand.huwelijk.gepland", "subject": "urn:hw:5", "data": {"op": "2027-05-10T07:00:00Z", "locatie": "urn:loc:balie", "babs": "urn:babs:bas"}},
+    {"door": "sam", "doe": "nl.vng.burgerlijkestand.huwelijk.gemeld", "subject": "urn:hw:6", "data": {"soort": "huwelijk", "partner": "https://id.example.nl/noa"}},
+    {"door": "noa", "doe": "nl.vng.burgerlijkestand.huwelijk.meegetekend", "subject": "urn:hw:6", "data": {}},
+    {"wekkers": "2028-05-04T10:00:00Z"},
+    {"stand": "urn:hw:6", "door": "noa", "bevat": {"status": "verlopen"}}
+  ]
+}

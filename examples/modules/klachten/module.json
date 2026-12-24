@@ -1,0 +1,34 @@
+{
+  "id": "klachten",
+  "version": "0.1.0",
+  "title": "Klachten",
+  "description": "Klachten (Awb hoofdstuk 9): ontvangst, eerst bellen en oplossen, anders onderzoek door iemand die er niet bij betrokken was, afschrift aan de betrokken medewerker, horen, zes weken met vier weken verlenging, wijzen op de ombudsman, verbetermaatregel als taak voor de afdeling en jaarcijfers zonder namen. Volgt de marktconsultatie van Venlo (2022).",
+  "profile": "nl.vng.klachten",
+  "reageert": [
+    "nl.vng.klachten."
+  ],
+  "actor": "urn:openevents:module:klachten",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "jaarverslag": {
+      "title": "Jaarcijfers klachten",
+      "description": "Aantallen per soort, afdeling en oordeel, afhandeling binnen de termijn en maatregelen, zonder persoonsgegevens (Awb art. 9:12a).",
+      "input": {
+        "type": "object",
+        "required": [
+          "jaar"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "jaar": {
+            "type": "integer",
+            "minimum": 2000,
+            "title": "Jaar"
+          }
+        }
+      }
+    }
+  }
+}

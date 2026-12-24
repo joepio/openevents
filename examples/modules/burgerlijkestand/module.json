@@ -1,0 +1,41 @@
+{
+  "id": "burgerlijkestand",
+  "version": "0.1.0",
+  "title": "Trouwen en partnerschap",
+  "description": "Trouwen, partnerschap en omzetting (BW boek 1): twee partners tekenen ieder zelf, controle tegen de BRP, wachttijd van veertien dagen en geldigheid van een jaar, locaties en trouwambtenaren als eigen tabellen zonder dubbele boekingen, twee tot vier meerderjarige getuigen, leges, voltrekking met bijwerking van de demo-BRP. Volgt de uitvragen burgerzaken van Noordwijk (2025) en Vlaardingen.",
+  "profile": "nl.vng.burgerlijkestand",
+  "reageert": [
+    "nl.vng.burgerlijkestand."
+  ],
+  "actor": "urn:openevents:module:burgerlijkestand",
+  "claims": {
+    "rol": "systeem"
+  },
+  "schrijft": [
+    "nl.vng.basisregistraties"
+  ],
+  "vragen": {
+    "tijden": {
+      "title": "Vrije tijden",
+      "description": "Vrije tijden per dag voor een locatie en trouwambtenaar.",
+      "input": {
+        "type": "object",
+        "required": [
+          "datum"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "locatie": {
+            "type": "string",
+            "title": "Locatie"
+          }
+        }
+      }
+    }
+  }
+}
