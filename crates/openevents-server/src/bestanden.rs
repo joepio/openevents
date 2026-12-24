@@ -157,7 +157,14 @@ pub async fn sessie(State(s): State<AppState>, h: HeaderMap, Json(a): Json<Aanvr
         verloopt_op: nu + chrono::Duration::from_std(UPLOAD).unwrap(),
         informatieobject: None,
     };
-    if let Err(e) = schrijf(&b).await {
+    let bewaard = match schrijf(&b).await {
+        Ok(()) => s
+            .register
+            .bijlage_van(&format!("/bestanden/{}", b.file_id), &wie)
+            .map_err(|e| e.to_string()),
+        Err(e) => Err(e),
+    };
+    if let Err(e) = bewaard {
         tracing::error!("bestand {}: {e}", b.file_id);
         return fout(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -192,7 +199,10 @@ pub async fn bestand(State(s): State<AppState>, h: HeaderMap, Path(id): Path<Str
     };
     // Who uploaded it, and who may read the document that points to it: so a document that
     // is internal for the team stays that, also for the indiener of the case.
-    let mag = wie.admin || b.eigenaar == wie.id || leest_document(&s, &wie, &id);
+    let mag = b.eigenaar == wie.id
+        || s.register
+            .may_read_bijlage(&format!("/bestanden/{id}"), &wie)
+            .unwrap_or(false);
     if !mag {
         return niet();
     }
@@ -240,19 +250,10 @@ pub async fn bestand(State(s): State<AppState>, h: HeaderMap, Path(id): Path<Str
     Json(weergave(&b)).into_response()
 }
 
-fn leest_document(s: &AppState, wie: &openevents_core::Actor, id: &str) -> bool {
-    let vraag = serde_json::from_value(json!({ "type": "openevents.document", "pageSize": 1,
-        "filter": { "op": "=", "args": [{ "property": "url" }, format!("/bestanden/{id}")] } }));
-    vraag
-        .ok()
-        .and_then(|v| s.register.query(wie, &v).ok())
-        .is_some_and(|r| r["results"].as_array().is_some_and(|a| !a.is_empty()))
-}
-
 #[derive(Deserialize)]
 pub struct Handtekening {
-    tot: i64,
-    handtekening: String,
+    pub tot: i64,
+    pub handtekening: String,
 }
 
 /// `PUT /bestanden/{id}/inhoud`: the upload without S3, with this server's signed url.

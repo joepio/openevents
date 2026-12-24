@@ -492,7 +492,7 @@ function waarde(v, kort_) {
   if (typeof v === "boolean") return v ? "ja" : "nee";
   if (typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v)) return afspraak(v) ? moment(v) : dag(v);
   if (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v)) return dag(v);
-  if (typeof v === "string" && /^\/bijlagen\/[a-f0-9]{32}$/.test(v)) return `<a href="${v}" target="_blank" rel="noreferrer"><img class="foto" src="${v}" alt="Foto openen"></a>`;
+  if (typeof v === "string" && /^\/bijlagen\/[a-f0-9]{32}$/.test(v)) return `<a href="${v}" target="_blank" rel="noreferrer" data-bestand><img class="foto" data-bijlage="${v}" alt="Bijlage openen"></a>`;
   if (typeof v === "string" && /^data:image\//.test(v)) return `<img src="${v}" alt="" style="max-width:120px;border-radius:4px">`;
   if (typeof v === "string" && /^(https?:|urn:)/.test(v)) return `<span title="${esc(v)}">${esc(persoon(v))}</span>`;
   if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.map((x) => waarde(x, kort_)).join(", ");
@@ -975,13 +975,28 @@ function zetPlek(blok, p, naam) {
   if (naam && adres && (!adres.value || adres.dataset.vanKaart)) { adres.value = naam; adres.dataset.vanKaart = "1"; adres.dispatchEvent(new Event("input", { bubbles: true })); }
   blok.querySelector(".gekozen").textContent = `${naam ? naam + " · " : ""}${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
 }
+// Een <img> kan geen token meesturen: de server geeft wie de zaak mag lezen een link die vijf minuten werkt.
+const bijlagen = new Map();
+function bijlage(url) {
+  const sleutel = S.token + url, oud = bijlagen.get(sleutel);
+  if (oud && Date.now() - oud.op < 240000) return oud.record;
+  const record = api(url, { headers: { accept: "application/json" } }).catch(() => null);
+  bijlagen.set(sleutel, { op: Date.now(), record });
+  return record;
+}
+new MutationObserver(() => document.querySelectorAll("img[data-bijlage]").forEach(async (img) => {
+  const url = img.dataset.bijlage; delete img.dataset.bijlage;
+  const b = await bijlage(url);
+  if (b?.type.startsWith("image/")) img.src = b.downloadUrl;
+  else img.replaceWith(b ? "Bijlage openen" : "Bijlage niet beschikbaar");
+})).observe(document.documentElement, { childList: true, subtree: true });
 // Een bestand opent met een korte link die de server alleen geeft aan wie de zaak mag lezen.
 document.addEventListener("click", async (e) => {
   const a = e.target.closest?.("a[data-bestand]");
   if (!a || e.button || e.metaKey || e.ctrlKey) return;
   e.preventDefault();
   const venster = window.open("", "_blank");
-  try { const b = await api(a.getAttribute("href")); if (!b.downloadUrl) throw new Error("Dit bestand is er niet meer."); const url = new URL(b.downloadUrl, location.href).href; if (venster) { venster.opener = null; venster.location.href = url; } else location.href = url; }
+  try { const b = await api(a.getAttribute("href"), { headers: { accept: "application/json" } }); if (!b.downloadUrl) throw new Error("Dit bestand is er niet meer."); const url = new URL(b.downloadUrl, location.href).href; if (venster) { venster.opener = null; venster.location.href = url; } else location.href = url; }
   catch (err) { venster?.close(); a.insertAdjacentHTML("afterend", ` <span class="err" role="alert">${esc(err.message)}</span>`); }
 });
 document.addEventListener("input", (e) => {

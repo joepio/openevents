@@ -34,9 +34,10 @@ de keuzelijst bestaan alleen met `OPENEVENTS_DEV_AUTH`.
 
 ## Beveiliging
 
-- Bijlagen bij een formulier (`/bijlagen/{id}`, zoals de foto bij een melding) hebben een
-  willekeurige id van 128 bits en geen leesregel: wie de link heeft, kan het bestand openen.
-  Documenten bij een zaak (`/bestanden/{id}`) hebben dat niet: zie hieronder.
+- Een bijlage bij een formulier (`/bijlagen/{id}`, zoals de foto bij een melding) opent alleen
+  voor wie de zaak met die bijlage mag lezen ([autorisatie.md](autorisatie.md#leesrechten-volgen-de-zaak)).
+  Zonder token is het antwoord 401. Een browser krijgt een getekende link die vijf minuten
+  werkt; wie die link in die tijd doorstuurt, geeft het bestand door.
   Een bijlage draait niets: elk bestand behalve een PDF komt met een sandbox als
   Content-Security-Policy, en geen andere site mag het in een frame tonen.
 - Een verwijderd document blijft als bestand staan (de tijdlijn wijst ernaar). Ook na de
@@ -100,7 +101,8 @@ Waar de bytes staan, kies je met omgevingsvariabelen:
 Met S3 sturen en halen browsers de bytes rechtstreeks bij S3, met een pre-signed url; de server
 tekent alleen. De bucket heeft dan CORS nodig voor `PUT` en `GET` vanaf het adres van de
 werkplek, met de header `content-type`. Bijlagen bij een formulier (`/bijlagen`) gaan met S3
-ook naar de bucket; `GET /bijlagen/{id}` stuurt dan door naar een pre-signed url. Zonder S3
+ook naar de bucket; `GET /bijlagen/{id}` stuurt dan door naar een pre-signed url. Met `Accept: application/json`
+geeft het, met en zonder S3, een record met `type` en `downloadUrl`. Zonder S3
 tekent de server zijn eigen urls (HMAC), zodat een client dezelfde stappen ziet.
 
 Getest tegen een nagebootste bucket in de e2e-tests (`E2E_S3=1 npm run e2e`), nog niet tegen

@@ -385,6 +385,7 @@ async fn bewaar(
     subject: &str,
     data: Value,
 ) -> Result<(), RegisterError> {
+    state.register.check_bijlagen(a, &data)?;
     let event = json!({
         "specversion": "1.0", "id": uuid::Uuid::now_v7().to_string(), "source": SOURCE,
         "type": "openevents.inzending.bewaard", "subject": subject, "data": data,

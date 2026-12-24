@@ -53,7 +53,13 @@ Een profiel gebruikt het zoals elke andere regel. Wijst de verwijzing nergens he
 
 Een notitie of document toevoegen kan alleen bij een zaak die je mag zien. Een zaak die er niet is en een zaak die je niet mag zien, geven dezelfde weigering. Voor `/query`, `/zoeken`, `/related`, `/audit`, de stroom en het bestand van een document geldt dezelfde regel; `tests/zaakrechten.rs` loopt ze per rol na.
 
-Een bestand via `/bijlagen/{id}` heeft geen eigen controle: wie de onraadbare url heeft, kan het openen. De url staat alleen in onderwerpen die je mag lezen.
+Een bijlage bij een formulier (`/bijlagen/{id}`, zoals de foto bij een melding) is zo zichtbaar als het veld waar ze in staat:
+
+- Wie een onderwerp mag lezen en daarin het veld met de url ziet, mag het bestand openen. Ziet het KCC het veld `fotos` niet, dan ook de foto niet.
+- Verwijst er nog niets naar, dan kan alleen wie het bestand plaatste erbij.
+- De url kennen is niet genoeg, ook niet via een omweg: een handeling waarin andermans bijlage staat, wordt geweigerd. Alleen wie het bestand plaatste (ook via hetzelfde kanaal) of het mag lezen, kan het ergens bij zetten.
+
+Voor een document (`/bestanden/{id}`) geldt hetzelfde, met één verschil: wie het plaatste, houdt toegang. Het register houdt daarvoor per bestand bij welke onderwerpen ernaar verwijzen; een profiel hoeft er niets voor te doen.
 
 ## Rechten zijn relaties, en relaties zijn data
 

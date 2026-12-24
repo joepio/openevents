@@ -206,6 +206,12 @@ pub async fn submit_by(
     by: Option<&Manifest>,
 ) -> Result<SubmitOk, SubmitError> {
     let mut trust: Vec<String> = by.map(|m| m.profiles()).unwrap_or_default();
+    if by.is_none() {
+        state
+            .register
+            .check_bijlagen(actor, &envelope)
+            .map_err(SubmitError::Register)?;
+    }
     if let Some(host) = &state.modules {
         let ty = envelope["type"].as_str().unwrap_or("").to_string();
         if let Some(m) = host.decider(&ty) {

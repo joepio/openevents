@@ -116,6 +116,7 @@ pub fn router(state: AppState) -> Router {
             post(bijlagen::upload).layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
         )
         .route("/bijlagen/{id}", get(bijlagen::download))
+        .route("/bijlagen/{id}/inhoud", get(bijlagen::inhoud))
         .route("/werkplek/adres", get(adressen::zoek))
         .route("/bestanden/upload-sessie", post(bestanden::sessie))
         .route("/bestanden/{id}", get(bestanden::bestand))

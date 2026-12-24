@@ -278,6 +278,10 @@ async fn verzoek_uit_het_omgevingsloket_tot_advies_en_kennisgeving() {
     let body = k
         .http
         .get(format!("{}{inhoud}", k.oe))
+        .header(
+            "authorization",
+            "Bearer dev:https://id.example.nl/vera|rol=medewerker|team=vergunningen",
+        )
         .send()
         .await
         .unwrap()

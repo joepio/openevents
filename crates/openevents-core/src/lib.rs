@@ -2,6 +2,7 @@
 //!
 //! See the design in `docs/` at the repository root.
 
+pub mod bijlage;
 pub mod cql2;
 pub mod kv;
 pub mod profile;

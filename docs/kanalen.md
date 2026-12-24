@@ -38,8 +38,10 @@ en aanvullingen.
 
 `POST /bijlagen` met de bytes en een `Content-Type` (jpeg, png, webp, heic, pdf, mp4;
 max 10 MB) geeft `{ "url": "/bijlagen/<id>" }`. Die URL gaat mee in de handeling, zoals
-`fotos` van een melding. `GET /bijlagen/<id>` geeft het bestand. De id is willekeurig: de
-URL is de sleutel. In het API Lab is een bijlage een informatieobject in de
+`fotos` van een melding. `GET /bijlagen/<id>` geeft het bestand, met een token van
+wie de melding mag lezen (het kanaal zelf, of namens de melder). De URL alleen is niet
+genoeg. Plaats de bijlage als kanaal of namens dezelfde gebruiker als de handeling: een
+bijlage van een ander wordt geweigerd (422). In het API Lab is een bijlage een informatieobject in de
 Documenten API; dit endpoint staat daarvoor in zolang OpenEvents er geen heeft. Nog
 niet: bewaartermijn, wissen met de zaak, virusscan.
 

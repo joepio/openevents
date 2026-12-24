@@ -2340,27 +2340,50 @@ async fn bijlagen_upload_and_download() {
         url.starts_with("/bijlagen/") && url.len() == "/bijlagen/".len() + 32,
         "{url}"
     );
-    let (s, bytes, h) = raw(
-        &app,
-        Request::builder().uri(&url).body(Body::empty()).unwrap(),
-    )
-    .await;
+    let get = |url: &str, token: Option<&str>| {
+        let mut r = Request::builder().uri(url);
+        if let Some(t) = token {
+            r = r.header("authorization", format!("Bearer {t}"));
+        }
+        r.body(Body::empty()).unwrap()
+    };
+    let (s, bytes, h) = raw(&app, get(&url, t)).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(bytes, b"\xff\xd8\xffjpeg");
     assert_eq!(h["content-type"], "image/jpeg");
+    assert_eq!(h["cache-control"], "private, no-store");
+    // The link alone is not enough, nor is being someone else.
+    assert_eq!(raw(&app, get(&url, None)).await.0, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        raw(
+            &app,
+            get(&url, Some("dev:https://id.example.nl/mo|rol=inwoner"))
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+    // A signed url has no bytes for a changed time or another file.
+    let mut r = get(&url, t);
+    r.headers_mut()
+        .insert("accept", "application/json".parse().unwrap());
+    let (s, body, _) = raw(&app, r).await;
+    assert_eq!(s, StatusCode::OK);
+    let v: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["type"], "image/jpeg");
+    let kort = v["downloadUrl"].as_str().unwrap();
+    assert_eq!(raw(&app, get(kort, None)).await.0, StatusCode::OK);
+    for bad in [
+        kort.replace("tot=", "tot=9"),
+        kort.replace(&url, "/bijlagen/0123456789abcdef0123456789abcdef"),
+    ] {
+        assert_eq!(raw(&app, get(&bad, None)).await.0, StatusCode::FORBIDDEN);
+    }
     for bad in [
         "/bijlagen/../../etc/passwd",
         "/bijlagen/0123456789abcdef0123456789abcdef",
     ] {
-        assert_eq!(
-            raw(
-                &app,
-                Request::builder().uri(bad).body(Body::empty()).unwrap()
-            )
-            .await
-            .0,
-            StatusCode::NOT_FOUND
-        );
+        assert_eq!(raw(&app, get(bad, t)).await.0, StatusCode::NOT_FOUND);
     }
     let _ = std::fs::remove_dir_all(dir);
 }

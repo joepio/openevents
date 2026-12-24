@@ -223,7 +223,12 @@ impl Dso {
         self.vraag(reqwest::Method::POST, pad, Some(body)).await
     }
     /// Fetch a document, check it against its hash and store it as a bijlage.
-    async fn document(&self, pad: &str, verwacht: Option<&str>) -> Result<String, String> {
+    async fn document(
+        &self,
+        state: &AppState,
+        pad: &str,
+        verwacht: Option<&str>,
+    ) -> Result<String, String> {
         let r = self
             .http
             .get(format!("{}{pad}", self.url))
@@ -252,8 +257,8 @@ impl Dso {
                 return Err(format!("document {pad} komt niet overeen met zijn hash"));
             }
         }
-        match crate::bijlagen::bewaar_inhoud(&soort, &inhoud).await {
-            Ok((id, _)) => Ok(format!("/bijlagen/{id}")),
+        match crate::bijlagen::bewaar(state, &wij(), &soort, &inhoud).await {
+            Ok((url, _)) => Ok(url),
             Err(_) => Err(format!(
                 "document {pad} ({soort}) kan niet als bijlage worden bewaard"
             )),
@@ -437,7 +442,7 @@ impl Dso {
                 Some(x) => s(&x["inhoud"]),
                 None => {
                     opgehaald += 1;
-                    self.document(&format!("{AFHANDELEN}/documenten/{id}"), Some(&h))
+                    self.document(state, &format!("{AFHANDELEN}/documenten/{id}"), Some(&h))
                         .await?
                 }
             };
@@ -689,6 +694,7 @@ impl Dso {
             for d in av["documenten"].as_array().into_iter().flatten() {
                 documenten.push(
                     self.document(
+                        state,
                         &format!("{SAMENWERKEN}/documenten/{}", s(&d["documentId"])),
                         d["hash"].as_str(),
                     )

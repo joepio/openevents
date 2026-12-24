@@ -293,3 +293,103 @@ async fn de_inwoner_ziet_de_eigen_berichten_en_niets_interns() {
     let ander = "dev:https://id.example.nl/tess|rol=inwoner";
     assert!(vind(&app, ander, "openevents.bericht").await.is_empty());
 }
+
+async fn upload(app: &Router, token: &str) -> String {
+    let req = Request::builder()
+        .method("POST")
+        .uri("/bijlagen")
+        .header("authorization", format!("Bearer {token}"))
+        .header("content-type", "image/png")
+        .body(Body::from("foto"))
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(res.status(), StatusCode::CREATED);
+    let b = res.into_body().collect().await.unwrap().to_bytes();
+    let v: Value = serde_json::from_slice(&b).unwrap();
+    v["url"].as_str().unwrap().to_string()
+}
+
+/// A bijlage at a form is as visible as the field that refers to it, and knowing its url
+/// does not help: not to open it, and not to put it in a zaak of your own.
+#[tokio::test]
+async fn een_bijlage_volgt_de_zaak() {
+    const TESS: &str = "dev:https://id.example.nl/tess|rol=inwoner";
+    const SAS: &str = "dev:https://id.example.nl/sas|rol=medewerker|team=schade";
+    const WEGEN: &str = "dev:https://id.example.nl/weg|rol=medewerker|team=wegen";
+    const NIEMAND: &str = "geen-token";
+    let (app, document) = dossier().await;
+    let foto = upload(&app, MO).await;
+    let status = |wie: &'static str, url: String| {
+        let app = app.clone();
+        async move { call(&app, "GET", &url, wie, None).await.0 }
+    };
+    let gisteren = (chrono::Utc::now() - chrono::Duration::days(1))
+        .format("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
+    let claim = |bewijs: &str| {
+        json!({ "schadeOp": gisteren, "plek": "Kerkstraat 4", "soort": "voertuig",
+            "omschrijving": "Band kapot.", "oorzaak": "Gat in de weg.", "bedrag": 42000,
+            "rekening": "NL91ABNA0417164300", "bewijs": [bewijs] })
+    };
+    const INDIENEN: &str = "nl.vng.schade.claim.ingediend";
+
+    // Not in a zaak yet: only who uploaded it.
+    assert_eq!(status(MO, foto.clone()).await, StatusCode::OK);
+    for wie in [TESS, SAS, KCC] {
+        assert_eq!(status(wie, foto.clone()).await, StatusCode::NOT_FOUND);
+    }
+    assert_eq!(
+        status(NIEMAND, foto.clone()).await,
+        StatusCode::UNAUTHORIZED
+    );
+    // Someone else who knows the url cannot take it along, also not inside a text.
+    for (i, b) in [foto.clone(), format!(" {foto} "), document.clone()]
+        .iter()
+        .enumerate()
+    {
+        let s = doe(&app, TESS, INDIENEN, &format!("urn:sc:tess{i}"), claim(b)).await;
+        assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{b}");
+    }
+    assert_eq!(
+        doe(&app, MO, INDIENEN, "urn:sc:mo", claim(&foto)).await,
+        StatusCode::CREATED
+    );
+    // Now the claim decides: the team sees the evidence, the KCC only the status.
+    for wie in [MO, SAS] {
+        assert_eq!(status(wie, foto.clone()).await, StatusCode::OK, "{wie}");
+    }
+    let (s, v) = call(&app, "GET", "/subjects/urn%3Asc%3Amo", KCC, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(v["bewijs"].is_null(), "{v}");
+    for wie in [TESS, KCC, WEGEN, ANDER] {
+        assert_eq!(
+            status(wie, foto.clone()).await,
+            StatusCode::NOT_FOUND,
+            "{wie}"
+        );
+    }
+    let s = doe(&app, TESS, INDIENEN, "urn:sc:tess9", claim(&foto)).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    // A document at the zaak that points to it gives it to who may read that document.
+    let s = doe(
+        &app,
+        SAS,
+        "openevents.document.toegevoegd",
+        "urn:sc:mo/document/1",
+        json!({ "zaak": "urn:sc:mo", "titel": "Foto van de band", "url": foto }),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CREATED);
+    assert_eq!(status(KCC, foto.clone()).await, StatusCode::NOT_FOUND);
+    // The zaak is gone for good: nobody of the team sees the file any more.
+    let (s, _) = call(
+        &app,
+        "DELETE",
+        "/subjects/urn%3Asc%3Amo?cascade=true",
+        "dev:urn:admin",
+        None,
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(status(SAS, foto.clone()).await, StatusCode::NOT_FOUND);
+}

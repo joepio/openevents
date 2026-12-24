@@ -3,9 +3,9 @@ import {expect,test} from './hulp.mjs';
 
 // Each on its own spot: the module joins reports of the same thing in the same place.
 let plek=0;
-const meld=async(api,id,categorie,adres)=>{
+const meld=async(api,id,categorie,adres,fotos)=>{
   const r=await api('priya|rol=inwoner','/events',{specversion:'1.0',id,source:'urn:e2e',type:'nl.vng.openbareruimte.melding.gedaan',
-    subject:'urn:e2e:'+id,data:{categorie,lon:5.12+ ++plek/100,lat:52.1,adres,omschrijving:'Voor de deur'}});
+    subject:'urn:e2e:'+id,data:{categorie,lon:5.12+ ++plek/100,lat:52.1,adres,omschrijving:'Voor de deur',...fotos&&{fotos}}});
   expect(r.status(),await r.text()).toBe(201);
 };
 
@@ -279,13 +279,29 @@ test('documenten bij een zaak: toevoegen, terugvinden en verwijderen',async({wie
   });
 });
 
-test('een foto bij een formulier staat in dezelfde opslag, en komt terug',async({omgeving,request})=>{
-  const png=Buffer.from('89504e470d0a1a0a0000','hex');
-  const r=await request.fetch(omgeving.base+'/bijlagen',{method:'POST',data:png,headers:{'content-type':'image/png',Authorization:'Bearer dev:https://id.example.nl/priya|rol=inwoner'}});
-  expect(r.status(),await r.text()).toBe(201);
-  const {url}=await r.json();
-  const terug=await request.get(omgeving.base+url);
-  expect(terug.status()).toBe(200);
+test('een foto bij een melding opent alleen voor wie de zaak mag lezen',async({wie,api,omgeving,request})=>{
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAAAAACPAi4CAAAAKUlEQVR42u3MQREAAAwCIKMb3RD77SAA6VEEAoFAIBAIBAKBQCAQfA8G320AeXC6efoAAAAASUVORK5CYII=','base64');
+  const plaats=async(type,data)=>{
+    const r=await request.fetch(omgeving.base+'/bijlagen',{method:'POST',data,headers:{'content-type':type,Authorization:'Bearer dev:https://id.example.nl/priya|rol=inwoner'}});
+    expect(r.status(),await r.text()).toBe(201);
+    return (await r.json()).url;
+  };
+  const foto=await plaats('image/png',png), pdf=await plaats('application/pdf',Buffer.from('%PDF-1.4 schets'));
+  if(process.env.E2E_S3) expect([...omgeving.dienst.objecten.keys()]).toContain(foto.slice(1));
+  await meld(api,'a','losse-tegel','Demoplein 1',[foto,pdf]);
+  // The link alone, or being someone else, is not enough.
+  expect((await request.get(omgeving.base+foto)).status()).toBe(401);
+  expect((await api('jan|rol=inwoner',foto)).status()).toBe(404);
+  const terug=await api('priya|rol=inwoner',foto);
   expect(Buffer.from(await terug.body()).equals(png)).toBe(true);
-  if(process.env.E2E_S3) expect([...omgeving.dienst.objecten.keys()]).toContain(url.slice(1));
+
+  const ahmed=await wie('Ahmed','/werkplek'), p=ahmed.page;
+  await p.locator('tr[data-zaak]').getByRole('link').click();
+  const beeld=p.locator('img.foto').first();
+  await expect(beeld).toBeVisible();
+  await expect.poll(()=>beeld.evaluate(i=>i.naturalWidth)).toBe(64);
+  await expect(p.getByRole('link',{name:'Bijlage openen'}).filter({hasText:'Bijlage openen'}).first(),'the pdf').toBeVisible();
+  const [venster]=await Promise.all([p.waitForEvent('popup'),beeld.click()]);
+  await expect.poll(()=>venster.url()).toContain(process.env.E2E_S3?'X-Amz-Signature':'handtekening=');
+  await venster.close();
 });

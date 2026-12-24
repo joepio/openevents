@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{broadcast, Mutex};
 
+use crate::bijlage;
 use crate::cql2::{self, Access, ActorContext, Expr, Refs};
 use crate::kv::{prefix_end, KvError, KvStore, Op};
 use crate::profile::{self, Action, CommitOp, CommitSpec, Profile, SubjectType};
@@ -254,13 +255,21 @@ fn k_idx_type(type_name: &str) -> Vec<u8> {
 fn k_idx_def(type_name: &str) -> Vec<u8> {
     format!("idxdef/{type_name}").into_bytes()
 }
+/// Which resources refer to this file.
+fn k_bijlage_prefix(url: &str) -> Vec<u8> {
+    format!("bijlage/{url}\n").into_bytes()
+}
+/// Who uploaded this file.
+fn k_bijlage_van(url: &str) -> Vec<u8> {
+    format!("bijlage-van/{url}").into_bytes()
+}
 fn k_word(word: &str) -> Vec<u8> {
     format!("fts/{word}").into_bytes()
 }
 /// Raise this when the index entries of a resource change shape: every type is then
 /// indexed again at the next start. When words themselves change, also clear `fts/`, or a
 /// purge leaves old ones behind.
-const INDEX_VERSION: u32 = 2;
+const INDEX_VERSION: u32 = 3;
 /// How a value is written in an index key: strings as JSON (quoted, escaped), numbers as
 /// f64 so `1` and `1.0` meet, booleans as is. Objects, lists and null are not indexed.
 fn idx_val(v: &Value) -> Option<String> {
@@ -272,7 +281,7 @@ fn idx_val(v: &Value) -> Option<String> {
     }
 }
 /// The index entries of a resource: one per indexed field and value (lists give one
-/// entry per item), and one per word for `search`.
+/// entry per item), one per word for `search`, and one per file it refers to.
 fn index_keys(t: &SubjectType, r: &SubjectRecord) -> BTreeSet<Vec<u8>> {
     let mut out = BTreeSet::new();
     if r.deleted {
@@ -290,6 +299,11 @@ fn index_keys(t: &SubjectType, r: &SubjectRecord) -> BTreeSet<Vec<u8>> {
     for w in tekst::word_set(&r.state) {
         let mut k = k_word(&w);
         k.push(b'\n');
+        k.extend_from_slice(r.subject.as_bytes());
+        out.insert(k);
+    }
+    for url in bijlage::verwijzingen(&r.state) {
+        let mut k = k_bijlage_prefix(url);
         k.extend_from_slice(r.subject.as_bytes());
         out.insert(k);
     }
@@ -924,6 +938,82 @@ impl Register {
             None if actor.admin => Ok(r.representation()),
             _ => Err(RegisterError::NotFound),
         }
+    }
+
+    /// Remember who uploaded a file (`/bijlagen/{id}` or `/bestanden/{id}`).
+    pub fn bijlage_van(&self, url: &str, actor: &Actor) -> Result<(), RegisterError> {
+        self.kv.apply_batch(vec![Op::Put(
+            k_bijlage_van(url),
+            actor.id.clone().into_bytes(),
+        )])?;
+        Ok(())
+    }
+
+    fn bijlage_eigenaar(&self, url: &str) -> Result<Option<String>, RegisterError> {
+        Ok(self
+            .kv
+            .get(&k_bijlage_van(url))?
+            .map(|b| String::from_utf8_lossy(&b).to_string()))
+    }
+
+    /// The resources that refer to this file. For the register itself, not for a reader.
+    fn bijlage_bij(&self, url: &str) -> Result<Vec<String>, RegisterError> {
+        let prefix = k_bijlage_prefix(url);
+        Ok(self
+            .kv
+            .range(&prefix, &prefix_end(&prefix), usize::MAX)?
+            .into_iter()
+            .map(|(k, _)| String::from_utf8_lossy(&k[prefix.len()..]).to_string())
+            .collect())
+    }
+
+    /// Whether this actor may open a file: who sees a resource, in a field that is visible
+    /// to them, that refers to it. As long as nothing refers to it, only who uploaded it.
+    pub fn may_read_bijlage(&self, url: &str, actor: &Actor) -> Result<bool, RegisterError> {
+        if actor.admin {
+            return Ok(true);
+        }
+        let bij = self.bijlage_bij(url)?;
+        if bij.is_empty() {
+            return Ok(self.bijlage_eigenaar(url)?.as_deref() == Some(actor.id.as_str()));
+        }
+        for subject in bij {
+            match self.get_subject(actor, &subject) {
+                Ok(v) if bijlage::verwijzingen(&v).contains(&url) => return Ok(true),
+                Ok(_) | Err(RegisterError::NotFound) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whoever puts a file in a resource gives it to the readers of that resource, so only
+    /// who uploaded it (also through the same kanaal) or may open it can do that.
+    /// Otherwise knowing a url would be enough: put it in a zaak of your own.
+    pub fn check_bijlagen(&self, actor: &Actor, data: &Value) -> Result<(), RegisterError> {
+        if actor.admin {
+            return Ok(());
+        }
+        for url in bijlage::genoemd(data) {
+            let mag = match self.bijlage_eigenaar(&url)? {
+                Some(van) => {
+                    van == actor.id || actor.claims["kanaal"].as_str() == Some(van.as_str())
+                }
+                // Not a file of this server.
+                None => self.bijlage_bij(&url)?.is_empty(),
+            };
+            if !mag && !self.may_read_bijlage(&url, actor)? {
+                return invalid(
+                    "Een bijlage bij deze handeling is niet van u.",
+                    vec![ip(
+                        "/data",
+                        "bijlage",
+                        format!("{url} is er niet, of u mag het bestand niet lezen"),
+                    )],
+                );
+            }
+        }
+        Ok(())
     }
 
     fn read_event(&self, seq: u64) -> Result<Option<Value>, RegisterError> {
@@ -1950,6 +2040,10 @@ impl Register {
         }
         if !errors.is_empty() {
             return invalid("Not a valid CloudEvent.", errors);
+        }
+        // With `trust` the caller checked it, or a module moves what is already there.
+        if trust.is_empty() {
+            self.check_bijlagen(actor, &envelope)?;
         }
         let id = obj["id"].as_str().unwrap().to_string();
         let source = obj["source"].as_str().unwrap().to_string();
