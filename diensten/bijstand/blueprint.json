@@ -1,0 +1,281 @@
+{
+  "dienst": "bijstand",
+  "titel": "Bijstandsuitkering aanvragen en ontvangen",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "bijstand",
+  "profiel": "nl.vng.bijstand",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "oriënteren",
+    "aanvragen",
+    "besluiten",
+    "ontvangen",
+    "veranderen",
+    "beëindigen"
+  ],
+  "stappen": [
+    {
+      "id": "rekenen",
+      "fase": "oriënteren",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Wil weten of er recht is en hoeveel",
+      "frontstage": "Proefberekening met huisgenoten, inkomen en vermogen",
+      "backstage": "",
+      "ondersteunend": "Normen per 1 juli 2026",
+      "handelingen": [],
+      "werkstap": "mijn-zaken",
+      "vragen": [
+        "bijstand/berekening"
+      ]
+    },
+    {
+      "id": "melden",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Meldt zich; die dag telt als start",
+      "frontstage": "Bevestiging",
+      "backstage": "Balie kan iemand helpen melden",
+      "ondersteunend": "BRP voor de leeftijd",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.gemeld"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "zoektermijn",
+      "fase": "aanvragen",
+      "bouwblok": "termijn-bewaken",
+      "klant": "Is jonger dan 27 en zoekt eerst vier weken",
+      "frontstage": "Uitleg en een telefoonnummer als wachten niet kan",
+      "backstage": "Team kijkt binnen drie werkdagen of wachten verantwoord is",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.zoektermijn-vervallen",
+        "nl.vng.bijstand.aanvraag.zoektermijn-voorbij"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "aanvragen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvragen",
+      "klant": "Vult in; de partner tekent zelf mee",
+      "frontstage": "Formulier",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.ingediend",
+        "nl.vng.bijstand.aanvraag.medeondertekend",
+        "nl.vng.bijstand.aanvraag.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken",
+      "ontbreekt": "Gegevens uit SUWI, Belastingdienst en RDW vooraf invullen."
+    },
+    {
+      "id": "aanvullen",
+      "fase": "aanvragen",
+      "bouwblok": "aanvullen",
+      "klant": "Stuurt wat ontbreekt",
+      "frontstage": "Lijst in de zaak",
+      "backstage": "Beslistermijn staat stil",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.aanvulling-gevraagd",
+        "nl.vng.bijstand.aanvraag.aangevuld",
+        "nl.vng.bijstand.aanvraag.buiten-behandeling"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "voorschot",
+      "fase": "aanvragen",
+      "bouwblok": "uitbetalen",
+      "klant": "Heeft na vier weken nog geen besluit en krijgt geld",
+      "frontstage": "Bericht met uitleg over verrekenen",
+      "backstage": "",
+      "ondersteunend": "Wekker en gedeelde module uitbetaling",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.voorschot-verstrekt"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "voorstel",
+      "fase": "besluiten",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Consulent stelt voor",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.voorgesteld"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Leest het besluit",
+      "frontstage": "Beschikking in de zaak",
+      "backstage": "Een ander toetst en besluit",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.getoetst"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "maand",
+      "fase": "ontvangen",
+      "bouwblok": "uitbetalen",
+      "klant": "Krijgt rond de 25e geld en een specificatie",
+      "frontstage": "Specificatie per maand",
+      "backstage": "Financiën voert de betaling uit",
+      "ondersteunend": "Maandrun met wekkers",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.maand-berekend"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "inkomsten",
+      "fase": "ontvangen",
+      "bouwblok": "verantwoorden",
+      "klant": "Geeft inkomsten door als die wisselen",
+      "frontstage": "Taak met de maand erbij",
+      "backstage": "Pas daarna wordt de maand betaald",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.inkomsten-opgegeven"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "verandering",
+      "fase": "veranderen",
+      "bouwblok": "wijzigen",
+      "klant": "Meldt een verandering",
+      "frontstage": "Formulier met soort en datum",
+      "backstage": "Consulent verwerkt; oude maanden worden opnieuw berekend",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.wijziging-gemeld",
+        "nl.vng.bijstand.uitkering.wijziging-verwerkt"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "rekening",
+      "fase": "veranderen",
+      "bouwblok": "wijzigen",
+      "klant": "Geeft een nieuw rekeningnummer door",
+      "frontstage": "Waarschuwing als hij dat niet zelf deed",
+      "backstage": "Controle voordat het nummer telt",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.rekening-gewijzigd",
+        "nl.vng.bijstand.uitkering.rekening-gecontroleerd"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "opschorten",
+      "fase": "veranderen",
+      "bouwblok": "aanvullen",
+      "klant": "Uitkering staat stil tot de gegevens er zijn",
+      "frontstage": "Brief met wat en wanneer",
+      "backstage": "Na herstel worden de aangehouden maanden betaald",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.opgeschort",
+        "nl.vng.bijstand.uitkering.gegevens-aangeleverd",
+        "nl.vng.bijstand.uitkering.opschorting-opgeheven"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "terugvordering",
+      "fase": "veranderen",
+      "bouwblok": "besluiten",
+      "klant": "Kreeg te veel",
+      "frontstage": "Besluit en een klein bedrag per maand",
+      "backstage": "Een mens beoordeelt het voorstel; daarna eventueel boete of waarschuwing",
+      "ondersteunend": "Inhouding in de maandrun; na einde via betaling",
+      "handelingen": [
+        "nl.vng.bijstand.vordering.vastgesteld",
+        "nl.vng.bijstand.vordering.beboet",
+        "nl.vng.bijstand.vordering.afgelost"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "maatregel",
+      "fase": "veranderen",
+      "bouwblok": "besluiten",
+      "klant": "Kwam een afspraak niet na",
+      "frontstage": "Kan eerst reageren",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.maatregel-opgelegd"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "heronderzoek",
+      "fase": "veranderen",
+      "bouwblok": "evalueren",
+      "klant": "Laat elk jaar zien dat alles nog klopt",
+      "frontstage": "Uitnodiging",
+      "backstage": "",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.heronderzocht"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "einde",
+      "fase": "beëindigen",
+      "bouwblok": "besluiten",
+      "klant": "Uitkering stopt",
+      "frontstage": "Besluit en het vakantiegeld",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.beeindigd"
+      ],
+      "werkstap": "inkomen"
+    },
+    {
+      "id": "status",
+      "fase": "aanvragen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "besluiten",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens",
+      "frontstage": "Uitleg bij elk besluit",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": null,
+      "ontbreekt": "Vanuit het besluit direct bezwaar maken met de module bezwaar."
+    }
+  ]
+}

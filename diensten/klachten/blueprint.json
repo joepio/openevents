@@ -1,0 +1,194 @@
+{
+  "dienst": "klachten",
+  "titel": "Klacht over de gemeente",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "klachten",
+  "profiel": "nl.vng.klachten",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "indienen",
+    "oplossen",
+    "onderzoeken",
+    "afhandelen",
+    "leren"
+  ],
+  "stappen": [
+    {
+      "id": "indienen",
+      "fase": "indienen",
+      "bouwblok": "aanvragen",
+      "klant": "Vertelt wat er gebeurde",
+      "frontstage": "Formulier, telefoon, balie of brief",
+      "backstage": "KCC schrijft een klacht op voor de inwoner",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.ingediend"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "ontvangst",
+      "fase": "indienen",
+      "bouwblok": "ontvangst-bevestigen",
+      "klant": "Weet dat de klacht binnen is",
+      "frontstage": "Bericht met nummer en datum",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "openevents.bericht.verstuurd"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "toewijzen",
+      "fase": "oplossen",
+      "bouwblok": "overdragen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Coördinator kiest iemand die er niet bij betrokken was",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.toegewezen"
+      ],
+      "werkstap": "klachten"
+    },
+    {
+      "id": "geen-klacht",
+      "fase": "oplossen",
+      "bouwblok": "doorverwijzen",
+      "klant": "Diende iets anders in dan een klacht",
+      "frontstage": "Uitleg en doorsturen",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.doorgestuurd",
+        "nl.vng.klachten.klacht.niet-in-behandeling"
+      ],
+      "werkstap": "klachten"
+    },
+    {
+      "id": "bellen",
+      "fase": "oplossen",
+      "bouwblok": "contact",
+      "klant": "Wordt gebeld en kiest of het is opgelost",
+      "frontstage": "Voorstel in de zaak",
+      "backstage": "Behandelaar zoekt eerst een oplossing",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.oplossing-voorgesteld",
+        "nl.vng.klachten.klacht.oplossing-beantwoord"
+      ],
+      "werkstap": "klacht-behandelen"
+    },
+    {
+      "id": "reactie",
+      "fase": "onderzoeken",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Betrokken medewerker vertelt zijn kant",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.gereageerd"
+      ],
+      "werkstap": "betrokken-medewerker"
+    },
+    {
+      "id": "horen",
+      "fase": "onderzoeken",
+      "bouwblok": "afspraak",
+      "klant": "Vertelt het verhaal, of ziet daarvan af",
+      "frontstage": "Uitnodiging",
+      "backstage": "Verslag van het gesprek",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.hoorzitting-gepland",
+        "nl.vng.klachten.klacht.gehoord"
+      ],
+      "werkstap": "klacht-behandelen"
+    },
+    {
+      "id": "verlengen",
+      "fase": "onderzoeken",
+      "bouwblok": "termijn-bewaken",
+      "klant": "Hoort dat het langer duurt",
+      "frontstage": "Bericht",
+      "backstage": "Een keer vier weken; rappel een week vooraf",
+      "ondersteunend": "Wekkers",
+      "handelingen": [
+        "nl.vng.klachten.klacht.verdaagd"
+      ],
+      "werkstap": "klacht-behandelen"
+    },
+    {
+      "id": "afhandelen",
+      "fase": "afhandelen",
+      "bouwblok": "besluiten",
+      "klant": "Leest wat er is gevonden en wat er verandert",
+      "frontstage": "Brief met de weg naar de ombudsman",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.afgehandeld"
+      ],
+      "werkstap": "klacht-behandelen"
+    },
+    {
+      "id": "intrekken",
+      "fase": "indienen",
+      "bouwblok": "intrekken",
+      "klant": "Trekt de klacht in",
+      "frontstage": "Knop in de zaak",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.klachten.klacht.ingetrokken"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "verbeteren",
+      "fase": "leren",
+      "bouwblok": "evalueren",
+      "klant": "Hoort wat er is verbeterd",
+      "frontstage": "Bericht als het klaar is",
+      "backstage": "Afdeling voert de verbetering uit",
+      "ondersteunend": "Taak in de werkvoorraad",
+      "handelingen": [
+        "nl.vng.klachten.klacht.maatregel-uitgevoerd"
+      ],
+      "werkstap": "klachten"
+    },
+    {
+      "id": "jaarcijfers",
+      "fase": "leren",
+      "bouwblok": "evalueren",
+      "klant": "",
+      "frontstage": "Openbare cijfers zonder namen",
+      "backstage": "Bestuur krijgt cijfers per soort en afdeling",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "klachten",
+      "vragen": [
+        "klachten/jaarverslag"
+      ]
+    },
+    {
+      "id": "status",
+      "fase": "onderzoeken",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en datum, niet de inhoud",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "naam": "Klacht intrekken: alleen de klager, en open taken vervallen",
+  "personen": {"nadia": {"rol": "inwoner"}, "kim": {"rol": "medewerker", "team": "klachten"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"door": "nadia", "doe": "nl.vng.klachten.klacht.ingediend", "subject": "urn:kl:8", "data": {"soort": "overig", "over": "wmo", "omschrijving": "x", "gebeurdOp": "2027-02-28"}},
+    {"door": "kim", "doe": "nl.vng.klachten.klacht.ingetrokken", "subject": "urn:kl:8", "verwacht": "verboden"},
+    {"door": "nadia", "doe": "nl.vng.klachten.klacht.ingetrokken", "subject": "urn:kl:8"},
+    {"stand": "urn:kl:8", "door": "nadia", "bevat": {"status": "ingetrokken"}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:kl:8' AND status = 'open'"}, "door": "kim", "aantal": 0}
+  ]
+}

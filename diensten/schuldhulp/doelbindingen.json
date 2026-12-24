@@ -1,0 +1,159 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.schuldhulp.traject",
+  "schemaFrom": "../../examples/modules/schuldhulp/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/schuldhulp/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen traject volgen",
+      "description": "De inwoner en de partner die meedoet zien het hele dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Wgs art. 4a, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.schuldhulp.traject": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.schuld": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.budgetplan": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.gesprek": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.beschikking": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schuldhulp/schuldhulp",
+      "version": "0.1.0",
+      "title": "Schuldhulp verlenen",
+      "description": "Het team ziet het hele traject.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wgs art. 3 en 8, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'schuldhulp'",
+      "access": {
+        "nl.vng.schuldhulp.traject": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.schuld": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.budgetplan": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.gesprek": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.schuldhulp.beschikking": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schuldhulp/schuldeiser",
+      "version": "0.1.0",
+      "title": "Saldo opgeven en op een voorstel reageren",
+      "description": "Een schuldeiser ziet alleen de eigen vordering en het voorstel daarop.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wgs, toestemming en NVVK-gedragscode, nog te toetsen"
+        }
+      ],
+      "actor": "contact = actor()",
+      "access": {
+        "nl.vng.schuldhulp.schuld": {
+          "read": "contact = actor()",
+          "fields": [
+            "traject",
+            "schuldeiser",
+            "bedrag",
+            "saldo",
+            "status",
+            "voorstel",
+            "reden",
+            "uitgekeerd",
+            "kwijtgescholden"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/schuldhulp/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet voortgang en termijn, geen schulden.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.schuldhulp.traject": {
+          "read": "inwoner = actor('contactPersoon')",
+          "fields": [
+            "status",
+            "aangemeld",
+            "eersteGesprekVoor",
+            "beslisTot",
+            "behandelaar"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/schuldhulp/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "schuldhulp",
+      "purpose": "https://example.org/doelen/schuldhulp/schuldhulp",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/schuldhulp"
+    },
+    {
+      "workflow": "schuldeiser",
+      "purpose": "https://example.org/doelen/schuldhulp/schuldeiser",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/schuldhulp"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/schuldhulp/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

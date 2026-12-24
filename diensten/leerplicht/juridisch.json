@@ -1,0 +1,106 @@
+{
+  "dienst": "leerplicht",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "leerplicht": "behandelaar",
+    "school-verzuim": "ketenpartner",
+    "school-verlof": "ketenpartner"
+  },
+  "bronnen": [
+    {
+      "id": "lpw-21a",
+      "titel": "Leerplichtwet 1969 art. 21a: melden vanaf zestien uur in vier weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002628&artikel=21a",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "Inhoud gelezen via een andere openbare bron; de site van de wet was niet te openen."
+    },
+    {
+      "id": "lpw-14",
+      "titel": "Leerplichtwet 1969 art. 11 tot en met 14: vrijstelling, vakantie door beroep en gewichtige omstandigheden",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002628&artikel=14",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "stb-428",
+      "titel": "Wet terugdringen schoolverzuim, Staatsblad 2026, 428: eerder signaal onder zestien uur",
+      "soort": "wet",
+      "url": "https://zoek.officielebekendmakingen.nl/stb-2026-428.html",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "Inwerkingtreding bij koninklijk besluit; op 23 december 2026 geen datum gevonden. Niet in de module."
+    },
+    {
+      "id": "nijmegen",
+      "titel": "Instructie leerplicht regio Nijmegen: verlof, Halt vanaf 12 jaar en proces-verbaal",
+      "soort": "beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR607016/1",
+      "gecontroleerd": "2026-12-24"
+    }
+  ],
+  "regels": [
+    {
+      "id": "LP-MELDEN",
+      "tekst": "De school meldt vanaf zestien uur in vier weken. Eerder mag ook, met wat de school zelf al deed.",
+      "soort": "wet",
+      "bronnen": [
+        "lpw-21a"
+      ],
+      "stappen": [
+        "melden"
+      ],
+      "handelingen": [
+        "nl.vng.leerplicht.verzuim.gemeld"
+      ],
+      "uitleg": {
+        "ketenpartner": "Meld op tijd en schrijf op wat u zelf al heeft geprobeerd.",
+        "behandelaar": "In de zaak staat of de melding wettelijk verplicht was."
+      }
+    },
+    {
+      "id": "LP-GESPREK",
+      "tekst": "Eerst praten en helpen, dan pas straf.",
+      "soort": "beleid",
+      "bronnen": [
+        "nijmegen"
+      ],
+      "stappen": [
+        "gesprek",
+        "hulp",
+        "waarschuwen",
+        "maatregel"
+      ],
+      "handelingen": [
+        "nl.vng.leerplicht.verzuim.gesprek-gevoerd",
+        "nl.vng.leerplicht.verzuim.maatregel-genomen"
+      ],
+      "uitleg": {
+        "inwoner": "We willen eerst weten wat er aan de hand is.",
+        "behandelaar": "Halt kan vanaf twaalf jaar. Bij luxe verzuim is geen waarschuwing nodig. De volgorde in deze module is een keuze."
+      }
+    },
+    {
+      "id": "LP-VERLOF",
+      "tekst": "Tot en met tien schooldagen per schooljaar beslist de directeur, daarboven de leerplichtambtenaar.",
+      "soort": "wet",
+      "bronnen": [
+        "lpw-14",
+        "nijmegen"
+      ],
+      "stappen": [
+        "verlof-besluit",
+        "verlof-vragen"
+      ],
+      "handelingen": [
+        "nl.vng.leerplicht.verlof.aangevraagd",
+        "nl.vng.leerplicht.verlof.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "Vakantie buiten de schoolvakanties mag bijna nooit. Vraag verlof op tijd aan.",
+        "behandelaar": "Eerder toegekend verlof in hetzelfde schooljaar telt mee."
+      }
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.evenementen.evenement",
+  "schemaFrom": "../../examples/modules/evenementen/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/evenementen/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen evenement regelen",
+      "description": "De organisator ziet de aanvraag en het besluit, niet de adviezen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Gemeentewet art. 174 en de APV, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') IN ('inwoner', 'organisatie')",
+      "access": {
+        "nl.vng.evenementen.evenement": {
+          "read": "organisator = actor()",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.besluit": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/evenementen/evenementen",
+      "version": "0.1.0",
+      "title": "Evenementen behandelen",
+      "description": "De behandelaar ziet aanvraag en adviezen, niet de vertrouwelijke toelichting.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Gemeentewet art. 174, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'evenementen'",
+      "access": {
+        "nl.vng.evenementen.evenement": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.advies": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.besluit": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/evenementen/advies-geven",
+      "version": "0.1.0",
+      "title": "Adviseren over veiligheid",
+      "description": "Diensten zien de aanvraag zonder contactgegevens, en elkaars advies.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wet veiligheidsregio's en Politiewet 2012, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') IN ('politie', 'brandweer', 'ghor', 'verkeer', 'toezicht')",
+      "access": {
+        "nl.vng.evenementen.evenement": {
+          "read": "true",
+          "fields": [
+            "nummer",
+            "naam",
+            "soort",
+            "gemeente",
+            "locatie",
+            "begin",
+            "eind",
+            "bezoekers",
+            "kenmerken",
+            "documenten",
+            "status",
+            "risico",
+            "categorie",
+            "botstMet",
+            "organisatorNaam",
+            "team",
+            "besluit",
+            "schouw",
+            "evaluatie"
+          ]
+        },
+        "nl.vng.evenementen.advies": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.vertrouwelijk": {
+          "read": "team = actor('team')",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/evenementen/burgemeester",
+      "version": "0.1.0",
+      "title": "Besluiten over een evenement",
+      "description": "De burgemeester ziet ook de vertrouwelijke toelichting.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Gemeentewet art. 174, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'burgemeester'",
+      "access": {
+        "nl.vng.evenementen.evenement": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.advies": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.vertrouwelijk": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.evenementen.besluit": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/evenementen/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "evenementen",
+      "purpose": "https://example.org/doelen/evenementen/evenementen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/evenementen"
+    },
+    {
+      "workflow": "advies-geven",
+      "purpose": "https://example.org/doelen/evenementen/advies-geven",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/evenementen"
+    },
+    {
+      "workflow": "burgemeester",
+      "purpose": "https://example.org/doelen/evenementen/burgemeester",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/evenementen"
+    }
+  ]
+}

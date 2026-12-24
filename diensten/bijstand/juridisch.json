@@ -1,0 +1,255 @@
+{
+  "dienst": "bijstand",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "inkomen": "behandelaar",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "pw-41",
+      "titel": "Participatiewet art. 41: zoektermijn van vier weken onder 27 jaar, en eerder behandelen als dat nodig is",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=41",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "Inhoud gelezen via beleidsregels van Enschede (CVDR759663) en de handreiking van Stimulansz."
+    },
+    {
+      "id": "pw-44",
+      "titel": "Participatiewet art. 44: recht vanaf de melding, met terugwerkende kracht hooguit drie maanden",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=44",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "Inhoud gelezen via beleidsregels van Enschede (CVDR759663)."
+    },
+    {
+      "id": "pw-52",
+      "titel": "Participatiewet art. 52: voorschot",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=52",
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "Rijksoverheid.nl noemt vier weken en 90% van de norm; het artikel zelf is niet geopend."
+    },
+    {
+      "id": "pw-22a",
+      "titel": "Participatiewet art. 22a: kostendelersnorm",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=22a",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "pw-54",
+      "titel": "Participatiewet art. 54: opschorten, herzien en intrekken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0015703&artikel=54",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "steenbergen",
+      "titel": "Steenbergen, beleidsregels terug- en invordering Participatiewet 2024: verplicht bij geschonden inlichtingenplicht, anders bevoegd; 5% van de norm per maand",
+      "soort": "beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR718491",
+      "gecontroleerd": "2026-12-24",
+      "opmerking": "De percentages en termijnen verschillen per gemeente."
+    },
+    {
+      "id": "hellendoorn",
+      "titel": "Hellendoorn, beleidsregels bestuurlijke boete: 100, 75, 50 of 25%, maxima, en een waarschuwing onder 150 euro",
+      "soort": "beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR634702/1",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "rijswijk",
+      "titel": "Gemeente Rijswijk, uitvraag sociaal domein, perceel 1 werk en inkomen: eisen en demonstratiescenario's",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/430137",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "awb-413",
+      "titel": "Awb art. 4:13: redelijke termijn, hier acht weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:13",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-415",
+      "titel": "Awb art. 4:15: opschorten van de beslistermijn",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:15",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-48",
+      "titel": "Awb art. 4:8: horen voor een belastend besluit",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:8",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "BS-START",
+      "tekst": "De melding is de startdatum. Eerder kan hooguit drie maanden, met een goede reden.",
+      "soort": "wet",
+      "bronnen": [
+        "pw-44"
+      ],
+      "stappen": [
+        "melden",
+        "aanvragen"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.gemeld",
+        "nl.vng.bijstand.aanvraag.ingediend"
+      ],
+      "uitleg": {
+        "inwoner": "Meld u zo snel mogelijk. Vanaf die dag kan de uitkering ingaan.",
+        "kcc": "Verwijs direct door naar melden, ook als er nog papieren missen."
+      }
+    },
+    {
+      "id": "BS-JONG",
+      "tekst": "Onder 27 jaar geldt een zoektermijn van vier weken, tenzij wachten niet verantwoord is.",
+      "soort": "wet",
+      "bronnen": [
+        "pw-41"
+      ],
+      "stappen": [
+        "zoektermijn"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.zoektermijn-vervallen"
+      ],
+      "uitleg": {
+        "inwoner": "Kunt u niet vier weken wachten? Bel ons, dan kijken we wat er kan.",
+        "behandelaar": "Kijk bij elke melding of de situatie een uitzondering vraagt en leg de reden vast."
+      }
+    },
+    {
+      "id": "BS-TERMIJN",
+      "tekst": "Besluit binnen acht weken; na vier weken een voorschot.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-413",
+        "awb-415",
+        "pw-52"
+      ],
+      "stappen": [
+        "voorschot",
+        "besluit",
+        "aanvullen"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.voorschot-verstrekt",
+        "nl.vng.bijstand.aanvraag.getoetst"
+      ],
+      "uitleg": {
+        "inwoner": "Duurt het langer dan vier weken, dan krijgt u een voorschot. U hoeft dat niet te vragen.",
+        "behandelaar": "Is de aanvraag onvolledig, beoordeel dan zelf of de inwoner daar iets aan kan doen."
+      }
+    },
+    {
+      "id": "BS-NORM",
+      "tekst": "Met volwassen huisgenoten is de norm lager.",
+      "soort": "wet",
+      "bronnen": [
+        "pw-22a"
+      ],
+      "stappen": [
+        "rekenen",
+        "voorstel",
+        "maand"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.maand-berekend"
+      ],
+      "uitleg": {
+        "inwoner": "Woont u met andere volwassenen van 27 jaar of ouder? Dan krijgt u minder. Studenten tellen niet mee.",
+        "behandelaar": "De module rekent de norm uit; onder 21 vult u zelf een norm in."
+      }
+    },
+    {
+      "id": "BS-VIEROGEN",
+      "tekst": "Een ander dan de voorbereider besluit, en een nieuw rekeningnummer wordt gecontroleerd.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "rijswijk"
+      ],
+      "stappen": [
+        "besluit",
+        "rekening"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.aanvraag.getoetst",
+        "nl.vng.bijstand.uitkering.rekening-gecontroleerd"
+      ],
+      "uitleg": {
+        "behandelaar": "U kunt uw eigen voorstel niet goedkeuren."
+      }
+    },
+    {
+      "id": "BS-OPSCHORTEN",
+      "tekst": "Ontbreken gegevens, dan eerst opschorten met een hersteltermijn; intrekken kan pas daarna.",
+      "soort": "wet",
+      "bronnen": [
+        "pw-54"
+      ],
+      "stappen": [
+        "opschorten",
+        "einde"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.uitkering.opgeschort",
+        "nl.vng.bijstand.uitkering.beeindigd"
+      ],
+      "uitleg": {
+        "inwoner": "Stuurt u de gegevens op tijd, dan krijgt u alles alsnog.",
+        "behandelaar": "Neem contact op voordat u intrekt."
+      }
+    },
+    {
+      "id": "BS-TERUG",
+      "tekst": "Te veel betaald is een voorgenomen terugvordering. Een mens besluit, en kan ervan afzien of een deel kwijtschelden.",
+      "soort": "beleid",
+      "bronnen": [
+        "steenbergen"
+      ],
+      "stappen": [
+        "terugvordering",
+        "verandering"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.vordering.vastgesteld"
+      ],
+      "uitleg": {
+        "inwoner": "U betaalt in kleine stukken terug.",
+        "behandelaar": "Gaf de inwoner iets niet door, dan is terugvorderen verplicht. Anders weegt u af."
+      }
+    },
+    {
+      "id": "BS-BOETE",
+      "tekst": "De boete hangt af van de verwijtbaarheid. Onder 150 euro volgt een waarschuwing.",
+      "soort": "beleid",
+      "bronnen": [
+        "hellendoorn",
+        "awb-48"
+      ],
+      "stappen": [
+        "terugvordering",
+        "maatregel"
+      ],
+      "handelingen": [
+        "nl.vng.bijstand.vordering.beboet",
+        "nl.vng.bijstand.uitkering.maatregel-opgelegd"
+      ],
+      "uitleg": {
+        "inwoner": "U mag eerst uw kant vertellen.",
+        "behandelaar": "Meldde iemand het zelf binnen zestig dagen, dan is een waarschuwing het uitgangspunt."
+      }
+    }
+  ]
+}

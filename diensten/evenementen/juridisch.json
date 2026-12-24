@@ -1,0 +1,163 @@
+{
+  "dienst": "evenementen",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "evenementen": "behandelaar",
+    "advies-geven": "ketenpartner",
+    "burgemeester": "behandelaar"
+  },
+  "bronnen": [
+    {
+      "id": "gemw-174",
+      "titel": "Gemeentewet art. 174: de burgemeester is belast met toezicht op evenementen",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005416&artikel=174",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "apv",
+      "titel": "VNG model-APV art. 2:24 tot en met 2:26",
+      "soort": "model",
+      "url": "https://vng.nl/artikelen/model-apv",
+      "gecontroleerd": "te verifiëren",
+      "opmerking": "De inhoud is gelezen via gemeentelijke verordeningen; de url van het model is niet gecontroleerd."
+    },
+    {
+      "id": "hlmr",
+      "titel": "Haarlemmermeer, nadere regels evenementen: termijnen, kalender, stukken, schouw en evaluatie",
+      "soort": "beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR663362",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "vrg",
+      "titel": "Veiligheidsregio Groningen, marktconsultatie evenementenadvisering",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/439888",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "awb-45",
+      "titel": "Awb art. 4:5: aanvullen en buiten behandeling laten",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:5",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-415",
+      "titel": "Awb art. 4:15: opschorten van de beslistermijn",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=4:15",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-346",
+      "titel": "Awb art. 3:46: een besluit rust op een deugdelijke motivering",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=3:46",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "EV-SOORT",
+      "tekst": "Een klein evenement hoeft alleen gemeld te worden; de burgemeester kan het verbieden.",
+      "soort": "model",
+      "bronnen": [
+        "apv"
+      ],
+      "stappen": [
+        "klein",
+        "aanvragen"
+      ],
+      "handelingen": [
+        "nl.vng.evenementen.evenement.aangevraagd",
+        "nl.vng.evenementen.evenement.verboden"
+      ],
+      "uitleg": {
+        "inwoner": "Een straatfeest tot honderd bezoekers hoeft u alleen te melden.",
+        "behandelaar": "Verbieden kan alleen op openbare orde, veiligheid, gezondheid of milieu. De grenzen in deze module zijn voorbeelden."
+      }
+    },
+    {
+      "id": "EV-TERMIJN",
+      "tekst": "Aanvragen acht weken vooraf, bij C twaalf weken.",
+      "soort": "beleid",
+      "bronnen": [
+        "hlmr"
+      ],
+      "stappen": [
+        "check",
+        "verdagen"
+      ],
+      "handelingen": [
+        "nl.vng.evenementen.evenement.aangevraagd",
+        "nl.vng.evenementen.evenement.verdaagd"
+      ],
+      "uitleg": {
+        "inwoner": "Vraag op tijd aan. De check laat zien wat de laatste dag is."
+      }
+    },
+    {
+      "id": "EV-VOLLEDIG",
+      "tekst": "Een onvolledige aanvraag mag twee weken worden aangevuld. Die dagen tellen niet mee.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-45",
+        "awb-415",
+        "hlmr"
+      ],
+      "stappen": [
+        "aanvullen"
+      ],
+      "handelingen": [
+        "nl.vng.evenementen.evenement.aangevuld",
+        "nl.vng.evenementen.evenement.buiten-behandeling"
+      ],
+      "uitleg": {
+        "inwoner": "U krijgt een lijst van wat er mist en twee weken de tijd.",
+        "behandelaar": "Buiten behandeling kan pas na de termijn."
+      }
+    },
+    {
+      "id": "EV-RISICO",
+      "tekst": "Het risico bepaalt de categorie en daarmee wie adviseert.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "vrg",
+        "hlmr"
+      ],
+      "stappen": [
+        "indelen",
+        "adviseren"
+      ],
+      "handelingen": [
+        "nl.vng.evenementen.evenement.gecontroleerd",
+        "nl.vng.evenementen.advies.uitgebracht"
+      ],
+      "uitleg": {
+        "behandelaar": "De punten van de scan zijn een voorbeeld. Uw regio heeft een eigen scan."
+      }
+    },
+    {
+      "id": "EV-AFWIJKEN",
+      "tekst": "Wie een negatief advies niet volgt, legt uit waarom.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-346",
+        "gemw-174"
+      ],
+      "stappen": [
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.evenementen.evenement.besloten"
+      ],
+      "uitleg": {
+        "behandelaar": "Het systeem vraagt een motivering en noemt welke dienst negatief adviseerde."
+      }
+    }
+  ]
+}

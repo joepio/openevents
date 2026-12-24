@@ -1,0 +1,150 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.burgerlijkestand.locatie",
+  "schemaFrom": "../../examples/modules/burgerlijkestand/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/trouwen/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen huwelijk regelen",
+      "description": "Beide partners zien dezelfde melding.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "BW boek 1 titel 5, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.burgerlijkestand.huwelijk": {
+          "read": "partner1 = actor() OR partner2 = actor()",
+          "fields": "*"
+        },
+        "nl.vng.burgerlijkestand.locatie": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.burgerlijkestand.babs": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/trouwen/burgerzaken",
+      "version": "0.1.0",
+      "title": "Meldingen controleren",
+      "description": "Burgerzaken ziet de hele melding.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "BW boek 1 titel 5, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'burgerzaken'",
+      "access": {
+        "nl.vng.burgerlijkestand.huwelijk": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.burgerlijkestand.locatie": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.burgerlijkestand.babs": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/trouwen/ceremonie",
+      "version": "0.1.0",
+      "title": "Een ceremonie voltrekken",
+      "description": "De trouwambtenaar ziet alleen de eigen ceremonies, zonder controle of leges.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "BW art. 1:63 en 1:67, nog te toetsen"
+        }
+      ],
+      "actor": "babsActor = actor() AND actor('team') <> 'burgerzaken'",
+      "access": {
+        "nl.vng.burgerlijkestand.huwelijk": {
+          "read": "babsActor = actor()",
+          "fields": [
+            "nummer",
+            "soort",
+            "partner1",
+            "partner2",
+            "naamgebruik1",
+            "naamgebruik2",
+            "op",
+            "tot",
+            "locatie",
+            "babs",
+            "getuigen",
+            "status"
+          ]
+        },
+        "nl.vng.burgerlijkestand.locatie": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/trouwen/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet voortgang en datum.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.burgerlijkestand.huwelijk": {
+          "read": "partner1 = actor('contactPersoon') OR partner2 = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "op",
+            "locatie",
+            "geldigTot"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/trouwen/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "burgerzaken",
+      "purpose": "https://example.org/doelen/trouwen/burgerzaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/trouwen"
+    },
+    {
+      "workflow": "ceremonie",
+      "purpose": "https://example.org/doelen/trouwen/ceremonie",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/trouwen"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/trouwen/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

@@ -321,10 +321,9 @@ function reageer(i) {
     return { handelingen: [naar("ontvangen", "We gaan u helpen met uw schulden",
       `Uw eerste gesprek is uiterlijk ${tijd.leesbaar(t.eersteGesprekVoor)}. Neem uw post en rekeningen mee, ook als ze nog dicht zijn. Sluit geen nieuwe leningen af.`)] };
   if (soort === "besloten") {
-    const b = stand(`${zaak}/beschikking/${t.status === "geweigerd" ? "weigering" : "toelating"}`);
-    if (t.status === "geweigerd") return { handelingen: [naar("besluit", "Besluit over schuldhulp", `U krijgt geen schuldhulp. ${b.motivering}\n\nNiet eens? U kunt binnen zes weken bezwaar maken.`)] };
+    if (t.status === "geweigerd") return { handelingen: [naar("besluit", "Besluit over schuldhulp", `Waarom niet, leest u in het besluit in uw zaak.\n\nNiet eens? U kunt binnen zes weken bezwaar maken.`)] };
     return { handelingen: [
-      naar("besluit", "U krijgt schuldhulp", `Het plan van aanpak staat in uw zaak. ${b.motivering}\n\nWe schrijven uw schuldeisers aan en vragen hen om rust. Verandert er iets in uw inkomen of gezin? Laat het ons meteen weten.\n\nNiet eens? U kunt binnen zes weken bezwaar maken.`),
+      naar("besluit", "U krijgt schuldhulp", `Het besluit en het plan van aanpak staan in uw zaak.\n\nWe schrijven uw schuldeisers aan en vragen hen om rust. Verandert er iets in uw inkomen of gezin? Laat het ons meteen weten.\n\nNiet eens? U kunt binnen zes weken bezwaar maken.`),
       ...schuldenVan(zaak).map((s) => verstuur(idVan(s), "kennisgeving", s.contact, "Kennisgeving schuldhulpverlening",
         `De gemeente helpt uw klant bij schulden. We vragen u de invordering te pauzeren. Uw vordering bij ons: ${euro(s.bedrag)}${s.gemachtigde ? ` (gemachtigde: ${s.gemachtigde})` : ""}. U hoort van ons als er een voorstel komt.`, nu)),
     ] };
@@ -336,10 +335,9 @@ function reageer(i) {
     naar("uitgedeeld", "Uw schulden zijn geregeld", `Alle schuldeisers hebben hun deel gekregen; de rest is kwijtgescholden. We spreken u nog na ${REGEL.nazorgMaanden.join(" en ")} maanden.`),
     ...schuldenVan(zaak).map((s) => verstuur(idVan(s), "uitdeling", s.contact, "Uitdeling schuldregeling", `U ontvangt ${euro(s.uitgekeerd)} tegen finale kwijting van ${euro(saldo(s))}.`, nu)),
   ] };
-  if (soort === "gewaarschuwd") return { handelingen: [naar(`waarschuwing-${tijd.datum(nu)}`, "Kom uw afspraken na", `${t.waarschuwing.wat}\n\nDoe dit voor ${tijd.leesbaar(t.waarschuwing.tot)}. Lukt het niet? Bel ons. Anders kan de schuldhulp stoppen.`)] };
+  if (soort === "gewaarschuwd") return { handelingen: [naar(`waarschuwing-${tijd.datum(nu)}`, "Kom uw afspraken na", `Lees in uw zaak wat u moet doen.\n\nDoe dit voor ${tijd.leesbaar(t.waarschuwing.tot)}. Lukt het niet? Bel ons. Anders kan de schuldhulp stoppen.`)] };
   if (t.status === "beeindigd" && ["beeindigd", "dwangakkoord-uitgesproken"].includes(soort)) {
-    const b = stand(`${zaak}/beschikking/beeindiging`);
-    return { handelingen: [naar("beeindigd", "De schuldhulp stopt", `${b.motivering}\n\nNiet eens? U kunt binnen zes weken bezwaar maken. U kunt later opnieuw hulp vragen.`)] };
+    return { handelingen: [naar("beeindigd", "De schuldhulp stopt", `Waarom, leest u in het besluit in uw zaak.\n\nNiet eens? U kunt binnen zes weken bezwaar maken. U kunt later opnieuw hulp vragen.`)] };
   }
   return null;
 }

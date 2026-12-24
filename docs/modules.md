@@ -4,7 +4,7 @@ Een module is een klein, open pakket met de logica van één domein: bezwaar, me
 
 ## Wat er nu werkt (december 2026)
 
-Zeventien modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
+Vierentwintig modules draaien, elk met scenariotests. Ze wijken op een paar punten af van het ontwerp verderop; dit is wat er nu is.
 
 | Module | Profiel | Wat erin zit |
 |---|---|---|
@@ -25,6 +25,15 @@ Zeventien modules draaien, elk met scenariotests. Ze wijken op een paar punten a
 | `toetsen` | `nl.vng.toetsen` | gedeeld: een toets (Bibob, staatssteun, financieel) door een ander team, met taak, akkoord of niet-akkoord met toelichting; de vragende module reageert op de uitkomst |
 | `uitbetaling` | `nl.vng.uitbetalingen` | gedeeld: betaalopdracht aan een inwoner of organisatie, uitgevoerd door team financiën; rekeningnummer alleen zichtbaar voor financiën |
 | `subsidie` | `nl.vng.subsidie` | subsidie voor een activiteit door een organisatie: vraag `quickscan`, ontvankelijkheid met plafond, toetsen via `toetsen`, mandaat met vier ogen of college, voorschot via `uitbetaling`, wijziging, verantwoording na de activiteit, vaststelling met restant of terugvordering via `betaling`; de dienst staat in [diensten/subsidie](../diensten/subsidie/) |
+| `vroegsignalering` | `nl.vng.vroegsignalering` | signalen over betaalachterstanden bundelen, contactvorm uit het afwegingskader (vraag `route`), drie werkdagen bij dreiging, aanbod aannemen start `schuldhulp` |
+| `schuldhulp` | `nl.vng.schuldhulp` | van gesprek tot nazorg: budgetplan, besluit, saldo-opgave door schuldeisers, verdeling met preferente schulden (vraag `verdeling`), dwangakkoord, uitdelen |
+| `evenementen` | `nl.vng.evenementen` | vraag `check` en openbare `kalender`, melding of vergunning, risicoscan A/B/C, gelijktijdig advies van politie, brandweer, GHOR en verkeer met vertrouwelijk deel, burgemeester, schouw, evaluatie |
+| `bijstand` | `nl.vng.bijstand` | zoektermijn, voorschot, vier ogen, maandbetaling via `uitbetaling` met inkomsten en kostendelersnorm (vraag `berekening`), herrekenen van oude maanden, terugvordering, boete, maatregel, opschorten, heronderzoek |
+| `klachten` | `nl.vng.klachten` | Awb hoofdstuk 9: eerst bellen, onpartijdige behandelaar, reactie en horen, verdagen, verbetering als taak, vraag `jaarverslag` |
+| `burgerlijkestand` | `nl.vng.burgerlijkestand` | trouwen, partnerschap en omzetting: twee handtekeningen, wachttijd, vrije tijden (vraag `tijden`), geen dubbele boekingen, getuigen, voltrekking schrijft in basisregistraties |
+| `leerplicht` | `nl.vng.leerplicht` | verzuim per leerling van melding tot nazorg, hulp voor straf, Halt of proces-verbaal; verlof door directeur of leerplichtambtenaar |
+
+De laatste zeven hebben elk een map in [diensten/](../diensten/) met blueprint, doelbindingen en juridische bronnen. Wat gemeenten in uitvragen voor deze processen vragen, staat in [domein-eisen.md](domein-eisen.md).
 
 Een module is een map:
 

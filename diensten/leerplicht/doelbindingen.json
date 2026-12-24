@@ -1,0 +1,131 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.leerplicht.verzuim",
+  "schemaFrom": "../../examples/modules/leerplicht/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/leerplicht/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen dossier zien",
+      "description": "Ouders en leerling zien de zaak over henzelf.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Leerplichtwet, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.leerplicht.verzuim": {
+          "read": "ouder1 = actor() OR ouder2 = actor() OR leerlingActor = actor()",
+          "fields": "*"
+        },
+        "nl.vng.leerplicht.verlof": {
+          "read": "ouder1 = actor() OR ouder2 = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/leerplicht/leerplicht",
+      "version": "0.1.0",
+      "title": "Toezicht op de Leerplichtwet",
+      "description": "De ambtenaar ziet alle zaken.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Leerplichtwet art. 16 en 22, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'leerplicht'",
+      "access": {
+        "nl.vng.leerplicht.verzuim": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.leerplicht.verlof": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/leerplicht/school-verzuim",
+      "version": "0.1.0",
+      "title": "Verzuim melden en volgen",
+      "description": "De school ziet de eigen melding en de status, niet de gesprekken of de hulp.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Leerplichtwet art. 21a, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'school'",
+      "access": {
+        "nl.vng.leerplicht.verzuim": {
+          "read": "school = actor('school')",
+          "fields": [
+            "leerling",
+            "school",
+            "schoolNaam",
+            "meldingen",
+            "uren",
+            "soort",
+            "wettelijk",
+            "gemeld",
+            "behandelaar",
+            "status",
+            "resultaat"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/leerplicht/school-verlof",
+      "version": "0.1.0",
+      "title": "Beslissen over verlof",
+      "description": "De directeur ziet aanvragen van de eigen school.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Leerplichtwet art. 13a en 14, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'school'",
+      "access": {
+        "nl.vng.leerplicht.verlof": {
+          "read": "school = actor('school')",
+          "fields": "*"
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/leerplicht/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "leerplicht",
+      "purpose": "https://example.org/doelen/leerplicht/leerplicht",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/leerplicht"
+    },
+    {
+      "workflow": "school-verzuim",
+      "purpose": "https://example.org/doelen/leerplicht/school-verzuim",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/leerplicht"
+    },
+    {
+      "workflow": "school-verlof",
+      "purpose": "https://example.org/doelen/leerplicht/school-verlof",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/leerplicht"
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.klachten.klacht",
+  "schemaFrom": "../../examples/modules/klachten/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/klachten/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen klacht volgen",
+      "description": "De klager ziet de hele klacht.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Awb titel 9.1, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.klachten.klacht": {
+          "read": "klager = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/klachten/klachten",
+      "version": "0.1.0",
+      "title": "Klachten coördineren",
+      "description": "De coördinator ziet alle klachten.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Awb titel 9.1, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'klachten'",
+      "access": {
+        "nl.vng.klachten.klacht": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/klachten/klacht-behandelen",
+      "version": "0.1.0",
+      "title": "Een klacht onderzoeken",
+      "description": "De behandelaar ziet de toegewezen klacht.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Awb art. 9:7, nog te toetsen"
+        }
+      ],
+      "actor": "behandelaar = actor()",
+      "access": {
+        "nl.vng.klachten.klacht": {
+          "read": "behandelaar = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/klachten/betrokken-medewerker",
+      "version": "0.1.0",
+      "title": "Reageren op een klacht",
+      "description": "De betrokken medewerker ziet de klacht, zonder het account van de klager.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Awb art. 9:9 en 9:10, nog te toetsen"
+        }
+      ],
+      "actor": "beklaagde = actor() AND klager <> actor()",
+      "access": {
+        "nl.vng.klachten.klacht": {
+          "read": "beklaagde = actor()",
+          "fields": [
+            "nummer",
+            "soort",
+            "omschrijving",
+            "gebeurdOp",
+            "wens",
+            "ontvangen",
+            "status",
+            "reactie",
+            "hoorzitting",
+            "uitkomst",
+            "behandelaar"
+          ]
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/klachten/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet alleen voortgang.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.klachten.klacht": {
+          "read": "klager = actor('contactPersoon')",
+          "fields": [
+            "nummer",
+            "status",
+            "ontvangen",
+            "beslisTot",
+            "behandelaar"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/klachten/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "klachten",
+      "purpose": "https://example.org/doelen/klachten/klachten",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klachten"
+    },
+    {
+      "workflow": "klacht-behandelen",
+      "purpose": "https://example.org/doelen/klachten/klacht-behandelen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klachten"
+    },
+    {
+      "workflow": "betrokken-medewerker",
+      "purpose": "https://example.org/doelen/klachten/betrokken-medewerker",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klachten"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/klachten/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

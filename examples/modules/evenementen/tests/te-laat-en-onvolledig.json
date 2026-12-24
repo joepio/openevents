@@ -1,0 +1,12 @@
+{
+  "naam": "Evenement: te laat en onvolledig aangevraagd; buiten behandeling met uitleg",
+  "personen": {"ria": {"rol": "inwoner"}, "eva": {"rol": "medewerker", "team": "evenementen"}},
+  "stappen": [
+    {"nu": "2027-05-03T09:00:00Z"},
+    {"door": "ria", "doe": "nl.vng.evenementen.evenement.aangevraagd", "subject": "urn:ev:30", "data": {"naam": "Tentfeest", "soort": "muziek", "locatie": {"omschrijving": "Weiland"}, "begin": "2027-05-29T18:00:00Z", "eind": "2027-05-29T23:00:00Z", "bezoekers": 400, "kenmerken": {"tentOfPodium": true}}},
+    {"stand": "urn:ev:30", "door": "ria", "bevat": {"status": "onvolledig", "teLaat": true}},
+    {"door": "ria", "doe": "nl.vng.evenementen.evenement.buiten-behandeling", "subject": "urn:ev:30", "data": {"reden": "x"}, "verwacht": "verboden"},
+    {"door": "eva", "doe": "nl.vng.evenementen.evenement.buiten-behandeling", "subject": "urn:ev:30", "data": {"reden": "De aanvraag kwam vier weken vooraf en mist een plattegrond."}},
+    {"stand": "urn:ev:30", "door": "ria", "bevat": {"status": "buiten-behandeling"}}
+  ]
+}

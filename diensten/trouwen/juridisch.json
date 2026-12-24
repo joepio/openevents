@@ -1,0 +1,147 @@
+{
+  "dienst": "trouwen",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "burgerzaken": "behandelaar",
+    "ceremonie": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "bw-31",
+      "titel": "BW art. 1:31: achttien jaar",
+      "soort": "wet",
+      "url": "https://wetboekplus.nl/burgerlijk-wetboek-boek-1-artikel-31-huwbare-leeftijd/",
+      "gecontroleerd": "2026-12-24"
+    },
+    {
+      "id": "bw-33",
+      "titel": "BW art. 1:33 en 1:41: niet met twee mensen tegelijk, niet met ouder of kind",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0002656&artikel=33",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "bw-46",
+      "titel": "BW art. 1:44 en 1:46: melding, stukken en geldigheid van een jaar",
+      "soort": "wet",
+      "url": "https://wetboekplus.nl/books/burgerlijk-wetboek-boek-1/",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "bw-62",
+      "titel": "BW art. 1:62: veertien dagen tussen melding en huwelijk, en ontheffing",
+      "soort": "wet",
+      "url": "https://wetboekplus.nl/burgerlijk-wetboek-boek-1-artikel-62-termijn-voor-voltrekking/",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "bw-63",
+      "titel": "BW art. 1:63: in het openbaar, met twee tot vier meerderjarige getuigen",
+      "soort": "wet",
+      "url": "https://wetboekplus.nl/burgerlijk-wetboek-boek-1-artikel-63-openbare-voltrekking/",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "noordwijk",
+      "titel": "Gemeente Noordwijk, uitvraag burgerzaken",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/358740",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "vlaardingen",
+      "titel": "Gemeente Vlaardingen, uitvraag burgerzaken",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/341211",
+      "gecontroleerd": "2026-12-23"
+    }
+  ],
+  "regels": [
+    {
+      "id": "TR-WIE",
+      "tekst": "Beiden 18 jaar of ouder, niet al getrouwd, geen ouder en kind.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-31",
+        "bw-33"
+      ],
+      "stappen": [
+        "melden",
+        "controleren",
+        "voltrekken"
+      ],
+      "handelingen": [
+        "nl.vng.burgerlijkestand.huwelijk.gemeld",
+        "nl.vng.burgerlijkestand.huwelijk.gecontroleerd",
+        "nl.vng.burgerlijkestand.huwelijk.voltrokken"
+      ],
+      "uitleg": {
+        "inwoner": "We kijken meteen in de BRP of u kunt trouwen.",
+        "behandelaar": "De controle loopt nog een keer op de dag zelf. Broers en zussen herkent de module niet."
+      }
+    },
+    {
+      "id": "TR-SAMEN",
+      "tekst": "Beide partners tekenen zelf.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "noordwijk",
+        "vlaardingen"
+      ],
+      "stappen": [
+        "meetekenen"
+      ],
+      "handelingen": [
+        "nl.vng.burgerlijkestand.huwelijk.meegetekend"
+      ],
+      "uitleg": {
+        "inwoner": "Uw partner krijgt een taak om mee te tekenen."
+      }
+    },
+    {
+      "id": "TR-WACHT",
+      "tekst": "Minstens veertien dagen tussen melding en huwelijk; de melding geldt een jaar.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-62",
+        "bw-46"
+      ],
+      "stappen": [
+        "plannen",
+        "ontheffing",
+        "stoppen"
+      ],
+      "handelingen": [
+        "nl.vng.burgerlijkestand.huwelijk.gepland",
+        "nl.vng.burgerlijkestand.huwelijk.ontheffing-vastgelegd",
+        "nl.vng.burgerlijkestand.huwelijk.verlopen"
+      ],
+      "uitleg": {
+        "inwoner": "U kunt trouwen vanaf twee weken na de melding, en tot een jaar erna.",
+        "behandelaar": "Ontheffing geeft het Openbaar Ministerie; u legt die vast."
+      }
+    },
+    {
+      "id": "TR-GETUIGEN",
+      "tekst": "Twee tot vier getuigen van 18 jaar of ouder.",
+      "soort": "wet",
+      "bronnen": [
+        "bw-63"
+      ],
+      "stappen": [
+        "getuigen",
+        "voltrekken"
+      ],
+      "handelingen": [
+        "nl.vng.burgerlijkestand.huwelijk.getuigen-opgegeven",
+        "nl.vng.burgerlijkestand.huwelijk.voltrokken"
+      ],
+      "uitleg": {
+        "inwoner": "Neem twee tot vier getuigen mee."
+      }
+    }
+  ]
+}

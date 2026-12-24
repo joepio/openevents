@@ -1,0 +1,117 @@
+{
+  "dienst": "vroegsignalering",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "signaal-melden": "ketenpartner",
+    "vroegsignalering": "behandelaar",
+    "mijn-zaken": "inwoner"
+  },
+  "bronnen": [
+    {
+      "id": "wgs-3",
+      "titel": "Wet gemeentelijke schuldhulpverlening art. 3 lid 1 onder b: signalen van vaste lasten",
+      "soort": "wet",
+      "url": "https://maxius.nl/wet-gemeentelijke-schuldhulpverlening",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "wgs-4",
+      "titel": "Wet gemeentelijke schuldhulpverlening art. 4: eerste gesprek binnen vier weken, bij dreiging binnen drie werkdagen",
+      "soort": "wet",
+      "url": "https://maxius.nl/wet-gemeentelijke-schuldhulpverlening",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "almere",
+      "titel": "Gemeente Almere, uitvraag vroegsignalering, programma van eisen en bijlage 12 afwegingskader",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/422408",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "De tabel is kort; hoe de rijen samenlopen is een keuze van deze module."
+    },
+    {
+      "id": "afspraken-2026",
+      "titel": "Bestuurlijke afspraken vroegsignalering, Staatscourant 2026, 34611",
+      "soort": "afspraak",
+      "url": "https://zoek.officielebekendmakingen.nl/stcrt-2026-34611.html",
+      "gecontroleerd": "2026-12-23"
+    }
+  ],
+  "regels": [
+    {
+      "id": "VS-INSPANNING",
+      "tekst": "Een partner meldt pas na een herinnering, persoonlijk contact, een verwijzing naar hulp en informatie over de melding.",
+      "soort": "afspraak",
+      "bronnen": [
+        "wgs-3",
+        "afspraken-2026"
+      ],
+      "stappen": [
+        "signaal"
+      ],
+      "handelingen": [
+        "nl.vng.vroegsignalering.signaal.ontvangen"
+      ],
+      "uitleg": {
+        "behandelaar": "Ontbreekt een inspanning, dan weigert het systeem het signaal.",
+        "inwoner": "Uw schuldeiser moet eerst zelf contact met u zoeken."
+      }
+    },
+    {
+      "id": "VS-ROUTE",
+      "tekst": "Bedrag, aantal maanden, dreiging en leeftijd bepalen de contactvorm.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "almere"
+      ],
+      "stappen": [
+        "route",
+        "contact"
+      ],
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.contact-geprobeerd"
+      ],
+      "uitleg": {
+        "behandelaar": "Huisbezoek bij dreiging, meer signalen, een hoog bedrag of twee tot vier maanden boven 250 euro. U mag gemotiveerd afwijken."
+      }
+    },
+    {
+      "id": "VS-DREIGING",
+      "tekst": "Dreigt ontruiming, afsluiting of royement, dan volgt contact binnen drie werkdagen.",
+      "soort": "wet",
+      "bronnen": [
+        "wgs-4"
+      ],
+      "stappen": [
+        "contact"
+      ],
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.contact-geprobeerd"
+      ],
+      "uitleg": {
+        "behandelaar": "Deze meldingen staan bovenaan.",
+        "inwoner": "Dreigt u uw huis, stroom of verzekering kwijt te raken? Dan komen we snel."
+      }
+    },
+    {
+      "id": "VS-VRIJ",
+      "tekst": "Hulp is vrijwillig. De partner hoort niet wat de inwoner koos.",
+      "soort": "afspraak",
+      "bronnen": [
+        "afspraken-2026"
+      ],
+      "stappen": [
+        "ja",
+        "nee"
+      ],
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.hulp-geaccepteerd",
+        "nl.vng.vroegsignalering.melding.hulp-afgewezen"
+      ],
+      "uitleg": {
+        "inwoner": "U kiest zelf. Uw schuldeiser hoort niet wat u ons vertelt."
+      }
+    }
+  ]
+}

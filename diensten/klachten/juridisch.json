@@ -1,0 +1,168 @@
+{
+  "dienst": "klachten",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "klachten": "behandelaar",
+    "klacht-behandelen": "behandelaar",
+    "betrokken-medewerker": "medewerker",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "awb-9",
+      "titel": "Awb hoofdstuk 9, titel 9.1: behandeling van klachten door een bestuursorgaan",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/BWBR0005537",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "Inhoud gelezen via de klachteninstructie van Weert (CVDR316542, vervallen), die de artikelen aanhaalt."
+    },
+    {
+      "id": "weert",
+      "titel": "Weert, instructie klachtbehandeling (vervallen)",
+      "soort": "beleid",
+      "url": "https://lokaleregelgeving.overheid.nl/CVDR316542",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "venlo",
+      "titel": "Gemeente Venlo, marktconsultatie klachtafhandeling",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/261789",
+      "gecontroleerd": "2026-12-23"
+    }
+  ],
+  "regels": [
+    {
+      "id": "KL-INFORMEEL",
+      "tekst": "Is de klager tevreden, dan hoeft de formele behandeling niet verder (9:5).",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9"
+      ],
+      "stappen": [
+        "bellen"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.oplossing-beantwoord"
+      ],
+      "uitleg": {
+        "inwoner": "We bellen u eerst. Is het daarmee opgelost, dan zijn we klaar.",
+        "behandelaar": "Alleen de klager bepaalt of het is opgelost."
+      }
+    },
+    {
+      "id": "KL-ONPARTIJDIG",
+      "tekst": "Wie bij het voorval betrokken was, behandelt de klacht niet (9:7).",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9"
+      ],
+      "stappen": [
+        "toewijzen"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.toegewezen"
+      ],
+      "uitleg": {
+        "behandelaar": "Het systeem weigert een behandelaar die zelf beklaagde is."
+      }
+    },
+    {
+      "id": "KL-NIET",
+      "tekst": "Niet behandelen kan alleen op een grond uit 9:8 en binnen vier weken met uitleg.",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9"
+      ],
+      "stappen": [
+        "geen-klacht"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.niet-in-behandeling"
+      ],
+      "uitleg": {
+        "inwoner": "Behandelen we uw klacht niet, dan leggen we uit waarom.",
+        "behandelaar": "Ouder dan een jaar telt vanaf het voorval tot de klacht."
+      }
+    },
+    {
+      "id": "KL-HOREN",
+      "tekst": "De klager en de betrokkene mogen hun verhaal doen; er is een verslag (9:10).",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9"
+      ],
+      "stappen": [
+        "horen",
+        "reactie"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.gehoord",
+        "nl.vng.klachten.klacht.gereageerd"
+      ],
+      "uitleg": {
+        "inwoner": "U mag uw verhaal vertellen en iemand meenemen.",
+        "medewerker": "U krijgt de klacht te lezen en mag reageren."
+      }
+    },
+    {
+      "id": "KL-TERMIJN",
+      "tekst": "Zes weken, een keer verlengen met vier weken (9:11).",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9"
+      ],
+      "stappen": [
+        "verlengen",
+        "afhandelen"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.verdaagd",
+        "nl.vng.klachten.klacht.afgehandeld"
+      ],
+      "uitleg": {
+        "inwoner": "U hoort binnen zes weken van ons.",
+        "behandelaar": "Een week vooraf krijgt u een herinnering."
+      }
+    },
+    {
+      "id": "KL-UITKOMST",
+      "tekst": "De brief noemt bevindingen, oordeel, conclusie en de ombudsman (9:12). Er is geen beroep (9:3).",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9"
+      ],
+      "stappen": [
+        "afhandelen"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.afgehandeld"
+      ],
+      "uitleg": {
+        "inwoner": "Niet tevreden over de behandeling? Dan kunt u naar de ombudsman.",
+        "behandelaar": "Klopt de klacht, dan hoort er een verbetering bij."
+      }
+    },
+    {
+      "id": "KL-JAAR",
+      "tekst": "Klachten worden geregistreerd en jaarlijks gepubliceerd (9:12a).",
+      "soort": "wet",
+      "bronnen": [
+        "awb-9",
+        "venlo"
+      ],
+      "stappen": [
+        "jaarcijfers",
+        "verbeteren"
+      ],
+      "handelingen": [
+        "nl.vng.klachten.klacht.maatregel-uitgevoerd"
+      ],
+      "uitleg": {
+        "behandelaar": "De cijfers bevatten geen namen. Let op bij een afdeling met heel weinig klachten."
+      }
+    }
+  ]
+}

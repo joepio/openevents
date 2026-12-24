@@ -13,7 +13,9 @@
 // NORMEN per 1 juli 2026 (21 jaar tot AOW). VEREENVOUDIGD: een wijziging telt vanaf de
 // eerste dag van de maand; geen individuele toeslagen, studietoeslag of loonkostensubsidie;
 // de bijverdienregels uit de Participatiewet in balans zijn niet gemodelleerd (de
-// medewerker legt een vrijlating vast). TE VERIFIEREN: beslagruimte 5%, boetepercentages.
+// medewerker legt een vrijlating vast). Inhouden (5% van de norm met vakantiegeld) is beleid van
+// een gemeente (Steenbergen, CVDR718491); de boete volgt de beleidsregels van Hellendoorn
+// (CVDR634702). Bij recidive gelden andere boetes: die zijn niet gemodelleerd.
 
 const P = "nl.vng.bijstand.";
 const Q = P + "aanvraag.", U = P + "uitkering.", V = P + "vordering.";
@@ -27,6 +29,7 @@ const REGEL = {
   vermogen: { alleenstaand: 800000, "alleenstaande-ouder": 1600000, gehuwd: 1600000 },
   betaaldag: "25T08:00:00.000Z", inhoudDeel: 0.05, heronderzoekMaanden: 12,
   boete: { verminderd: 0.25, normaal: 0.5, "grove-schuld": 0.75, opzet: 1 },
+  boeteMaximum: { verminderd: 290000, normaal: 580000, "grove-schuld": 870000, opzet: 8700000 }, waarschuwingTot: 15000,
 };
 const DICHT = ["toegekend", "afgewezen", "buiten-behandeling", "ingetrokken"];
 
@@ -87,7 +90,7 @@ const vordering = (zaak, u, nr, soort, bedrag, maanden, reden, nu) => {
   const id = `${zaak}/vordering/${nr}`;
   return [
     maak(id, P + "vordering", { ...wie(u), uitkering: zaak, soort, bedrag, open: bedrag, maanden, reden, status: "voorgenomen", op: nu }),
-    taak.open(zaak, "vordering-" + nr, { titel: `Terugvordering beoordelen: ${euro(bedrag)}`, team: TEAM, handeling: V + "vastgesteld", onderwerp: id, deadline: tijd.eindeDag(tijd.weken(nu, 8)) }, nu),
+    taak.open(zaak, "vordering-" + nr, { titel: "Terugvordering beoordelen", team: TEAM, handeling: V + "vastgesteld", onderwerp: id, deadline: tijd.eindeDag(tijd.weken(nu, 8)) }, nu),
   ];
 };
 
@@ -413,7 +416,9 @@ function vorderingen(i, soort) {
     if (v.verwijtbaarheid) return weiger("Over deze vordering is al een boete beoordeeld.");
     if (!d.gehoord) return weiger("Laat de inwoner eerst reageren.");
     if (d.verwijtbaarheid === "geen") return klaar([wijzig(id, { verwijtbaarheid: "geen" })]);
-    const bedrag = Math.round(v.bedrag * REGEL.boete[d.verwijtbaarheid]), u = stand(zaak);
+    if (d.verwijtbaarheid === "waarschuwing") return klaar([wijzig(id, { verwijtbaarheid: "waarschuwing" }), besluit(zaak, "boete-" + nr, v, i, { soort: "waarschuwing", motivering: d.motivering, grondslag: "Participatiewet art. 18a" })]);
+    if (v.bedrag < REGEL.waarschuwingTot) return weiger(`Bij minder dan ${euro(REGEL.waarschuwingTot)} geeft u een waarschuwing. Kreeg deze persoon die al? Dat staat nog niet in deze module.`);
+    const bedrag = Math.min(REGEL.boeteMaximum[d.verwijtbaarheid], Math.round(v.bedrag * REGEL.boete[d.verwijtbaarheid])), u = stand(zaak);
     return klaar([
       wijzig(id, { verwijtbaarheid: d.verwijtbaarheid }),
       maak(`${zaak}/vordering/boete-${nr}`, P + "vordering", { ...wie(v), uitkering: zaak, soort: "boete", bedrag, open: bedrag, reden: "inlichtingenplicht niet nagekomen", status: "vastgesteld", op: nu, ...(u.status === "beeindigd" ? { betaling: `${zaak}/vordering/boete-${nr}/betaling` } : {}) }),
@@ -473,6 +478,8 @@ function reageer(i) {
     if (["maatregel-opgelegd", "wijziging-verwerkt"].includes(soort)) naar(soort + "-" + nu, "Er is een besluit over uw uitkering", "Lees het besluit in uw dossier. Niet eens? U kunt binnen zes weken bezwaar maken.");
     if (soort === "beeindigd") naar("einde", "Uw uitkering stopt", "Lees het besluit in uw dossier. Vakantiegeld dat u nog krijgt, maken we over. Niet eens? U kunt binnen zes weken bezwaar maken.");
   }
+  if (e.type === V + "beboet" && ["waarschuwing", "geen"].includes(x.verwijtbaarheid)) return x.verwijtbaarheid === "geen" ? null
+    : { handelingen: [verstuur(x.uitkering, "waarschuwing-" + id.split("/").pop(), x.inwoner, "U krijgt een waarschuwing", "Geef veranderingen altijd meteen door. Lees het besluit in uw dossier.", nu)] };
   if (e.type.startsWith(V) && x.status === "vastgesteld" && !e.type.endsWith(".afgelost")) {
     const nr = id.split("/").pop(), zaak = x.uitkering;
     const wegen = e.type.endsWith(".beboet") ? stand(`${zaak}/vordering/boete-${nr}`) : x;

@@ -1,0 +1,235 @@
+{
+  "dienst": "schuldhulp",
+  "titel": "Hulp bij schulden",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "schuldhulp",
+  "profiel": "nl.vng.schuldhulp",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "aanmelden",
+    "in kaart brengen",
+    "besluiten",
+    "regelen",
+    "aflossen",
+    "nazorg"
+  ],
+  "stappen": [
+    {
+      "id": "aanmelden",
+      "fase": "aanmelden",
+      "bouwblok": "aanvragen",
+      "klant": "Vraagt hulp, of iemand doet dat samen met de inwoner",
+      "frontstage": "Bevestiging met de datum voor het eerste gesprek",
+      "backstage": "",
+      "ondersteunend": "Vroegsignalering of ketenpartner kan aanmelden",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.aangemeld"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "gesprek",
+      "fase": "aanmelden",
+      "bouwblok": "situatie-verkennen",
+      "klant": "Vertelt wat er speelt",
+      "frontstage": "Gesprek binnen vier weken, bij dreiging binnen drie werkdagen",
+      "backstage": "Consulent legt de hulpvraag vast; vanaf dan loopt de beslistermijn",
+      "ondersteunend": "Wekker",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.eerste-gesprek-gevoerd"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "budget",
+      "fase": "in kaart brengen",
+      "bouwblok": "gegevens-ophalen",
+      "klant": "Levert inkomsten en uitgaven aan",
+      "frontstage": "Budgetplan in de zaak",
+      "backstage": "Consulent rekent met het vrij te laten bedrag",
+      "ondersteunend": "Recofa-calculator (nu met de hand overgenomen)",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.budget-vastgesteld"
+      ],
+      "werkstap": "schuldhulp",
+      "ontbreekt": "Koppeling met de vtlb-calculator; het bedrag wordt overgetypt."
+    },
+    {
+      "id": "schulden",
+      "fase": "in kaart brengen",
+      "bouwblok": "gegevens-ophalen",
+      "klant": "Zoekt brieven bij elkaar",
+      "frontstage": "Lijst met schulden",
+      "backstage": "Consulent voegt schulden toe",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schuldhulp.schuld.opgevoerd"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "besluit",
+      "fase": "besluiten",
+      "bouwblok": "besluiten",
+      "klant": "Leest of er hulp komt en wat er wordt verwacht",
+      "frontstage": "Beschikking met plan van aanpak",
+      "backstage": "Consulent besluit binnen de termijn",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.besloten"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "stabiliseren",
+      "fase": "in kaart brengen",
+      "bouwblok": "ondersteunen",
+      "klant": "Komt tot rust, vaste lasten worden betaald",
+      "frontstage": "Gesprekken en afspraken",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.gesprek-gevoerd"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "saldo",
+      "fase": "regelen",
+      "bouwblok": "gegevens-ophalen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Schuldeiser geeft het saldo op, of de consulent schat het",
+      "ondersteunend": "Eigen toegang voor de schuldeiser",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.regeling-gestart",
+        "nl.vng.schuldhulp.schuld.saldo-opgegeven"
+      ],
+      "werkstap": "schuldeiser"
+    },
+    {
+      "id": "voorstel",
+      "fase": "regelen",
+      "bouwblok": "plan-maken",
+      "klant": "Ziet wat de schuldeisers krijgen",
+      "frontstage": "Voorstel in de zaak",
+      "backstage": "Module verdeelt; preferent krijgt het dubbele percentage",
+      "ondersteunend": "Vraag verdeling",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.voorstel-gedaan"
+      ],
+      "werkstap": "schuldhulp",
+      "vragen": [
+        "schuldhulp/verdeling"
+      ]
+    },
+    {
+      "id": "antwoord",
+      "fase": "regelen",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Schuldeiser gaat akkoord of weigert met een reden",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schuldhulp.schuld.voorstel-beantwoord"
+      ],
+      "werkstap": "schuldeiser"
+    },
+    {
+      "id": "dwang",
+      "fase": "regelen",
+      "bouwblok": "besluiten",
+      "klant": "Hoort dat de rechter meekijkt",
+      "frontstage": "Uitleg over de zitting",
+      "backstage": "Consulent vraagt een dwangakkoord",
+      "ondersteunend": "Rechtbank",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.dwangakkoord-gevraagd",
+        "nl.vng.schuldhulp.traject.dwangakkoord-uitgesproken"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "uitdelen",
+      "fase": "aflossen",
+      "bouwblok": "uitbetalen",
+      "klant": "Lost af, of sluit af met een saneringskrediet",
+      "frontstage": "Overzicht per schuldeiser",
+      "backstage": "Consulent deelt uit; elk half jaar een controle",
+      "ondersteunend": "Financiële administratie",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.uitgedeeld"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "waarschuwen",
+      "fase": "aflossen",
+      "bouwblok": "verplichtingen",
+      "klant": "Komt afspraken niet na",
+      "frontstage": "Brief: wat, voor wanneer, en wie kan helpen",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.gewaarschuwd"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "stoppen",
+      "fase": "aflossen",
+      "bouwblok": "besluiten",
+      "klant": "Traject stopt",
+      "frontstage": "Beschikking met reden",
+      "backstage": "Alleen na een waarschuwing, of op verzoek",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.beeindigd"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "nazorg",
+      "fase": "nazorg",
+      "bouwblok": "evalueren",
+      "klant": "Kan weer zelf verder",
+      "frontstage": "Gesprek na drie en zes maanden",
+      "backstage": "",
+      "ondersteunend": "Wekkers",
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.afgerond"
+      ],
+      "werkstap": "schuldhulp"
+    },
+    {
+      "id": "status",
+      "fase": "in kaart brengen",
+      "bouwblok": "status-volgen",
+      "klant": "Belt: hoe staat het ervoor?",
+      "frontstage": "KCC ziet status en termijn, geen bedragen",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": "statuscontact"
+    },
+    {
+      "id": "bezwaar",
+      "fase": "besluiten",
+      "bouwblok": "rechtsmiddel",
+      "klant": "Is het niet eens met een besluit",
+      "frontstage": "Uitleg in de beschikking",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [],
+      "werkstap": null,
+      "ontbreekt": "Vanuit de beschikking direct bezwaar maken met de module bezwaar."
+    }
+  ]
+}

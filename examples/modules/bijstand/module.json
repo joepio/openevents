@@ -2,7 +2,7 @@
   "id": "bijstand",
   "version": "0.1.0",
   "title": "Bijstand",
-  "description": "Bijstand (Participatiewet): melding en vier weken zoektermijn voor jongeren, acht weken beslistermijn, voorschot na vier weken, vier ogen op besluit en rekeningnummer, maandrun met inkomsten, kostendelersnorm, vakantiegeld, herrekening van oude maanden tot nabetaling of terugvordering, maatregel, boete en opschorting. De demoscenario's volgen perceel 1 van de uitvraag sociaal domein Rijswijk (2025). Normen per 1 juli 2026.",
+  "description": "Bijstand (Participatiewet): melding en vier weken zoektermijn voor jongeren, acht weken beslistermijn, voorschot na vier weken, vier ogen op besluit en rekeningnummer, maandrun met inkomsten, kostendelersnorm, vakantiegeld, herrekening van oude maanden tot nabetaling of terugvordering, maatregel, boete en opschorting. De demoscenario's volgen perceel 1 van de uitvraag sociaal domein Rijswijk (2026). Normen per 1 juli 2026.",
   "profile": "nl.vng.bijstand",
   "reageert": [
     "nl.vng.bijstand.",

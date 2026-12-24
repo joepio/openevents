@@ -39,7 +39,7 @@
     {"door": "ria", "doe": "nl.vng.bijstand.vordering.beboet", "subject": "urn:bij:1/uitkering/vordering/1", "data": {"verwijtbaarheid": "normaal", "gehoord": true, "motivering": "x"}, "verwacht": "geweigerd", "reden": "vastgestelde"},
     {"door": "ria", "doe": "nl.vng.bijstand.vordering.vastgesteld", "subject": "urn:bij:1/uitkering/vordering/1", "data": {"terugvorderen": true, "motivering": "De broer was niet gemeld."}},
     {"door": "ria", "doe": "nl.vng.bijstand.vordering.beboet", "subject": "urn:bij:1/uitkering/vordering/1", "data": {"verwijtbaarheid": "verminderd", "gehoord": false, "motivering": "x"}, "verwacht": "geweigerd", "reden": "reageren"},
-    {"door": "ria", "doe": "nl.vng.bijstand.vordering.beboet", "subject": "urn:bij:1/uitkering/vordering/1", "data": {"verwijtbaarheid": "verminderd", "gehoord": true, "motivering": "Omar meldde het zelf, maar te laat."}},
+    {"door": "ria", "doe": "nl.vng.bijstand.vordering.beboet", "subject": "urn:bij:1/uitkering/vordering/1", "data": {"verwijtbaarheid": "verminderd", "gehoord": true, "motivering": "Omar meldde het zelf, maar pas na twee maanden."}},
     {"stand": "urn:bij:1/uitkering/vordering/boete-1", "door": "omar", "bevat": {"soort": "boete", "bedrag": 19265, "status": "vastgesteld"}},
     {"wekkers": "2027-04-25T09:00:00Z"},
     {"stand": "urn:bij:1/uitkering/maand/2027-04", "door": "omar", "bevat": {"recht": 96320, "inhouding": 5070, "uitbetaald": 91250}},

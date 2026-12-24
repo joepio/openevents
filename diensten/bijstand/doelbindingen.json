@@ -1,0 +1,124 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.bijstand.aanvraag",
+  "schemaFrom": "../../examples/modules/bijstand/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/bijstand/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen uitkering volgen",
+      "description": "De inwoner en partner zien aanvraag, specificaties, besluiten en vorderingen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Participatiewet, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.bijstand.aanvraag": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.uitkering": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.maand": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.besluit": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.vordering": {
+          "read": "inwoner = actor() OR partner = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/bijstand/inkomen",
+      "version": "0.1.0",
+      "title": "Recht op bijstand vaststellen en uitvoeren",
+      "description": "Team inkomen ziet het hele dossier.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Participatiewet art. 7 en 53a, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'inkomen'",
+      "access": {
+        "nl.vng.bijstand.aanvraag": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.uitkering": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.maand": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.besluit": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.bijstand.vordering": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/bijstand/statuscontact",
+      "version": "0.1.0",
+      "title": "Een statusvraag beantwoorden",
+      "description": "Het KCC ziet voortgang en termijn, geen inkomen of vermogen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 6 lid 1 onder e, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'kcc'",
+      "access": {
+        "nl.vng.bijstand.aanvraag": {
+          "read": "inwoner = actor('contactPersoon')",
+          "fields": [
+            "status",
+            "gemeld",
+            "ingediend",
+            "beslisTot",
+            "herstelTot"
+          ]
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/bijstand/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    },
+    {
+      "workflow": "inkomen",
+      "purpose": "https://example.org/doelen/bijstand/inkomen",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/bijstand"
+    },
+    {
+      "workflow": "statuscontact",
+      "purpose": "https://example.org/doelen/bijstand/statuscontact",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/klantcontact"
+    }
+  ]
+}

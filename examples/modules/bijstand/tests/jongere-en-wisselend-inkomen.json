@@ -45,6 +45,11 @@
     {"stand": "urn:bij:2/uitkering", "door": "lisa", "bevat": {"status": "lopend"}},
     {"stand": "urn:bij:2/uitkering/maand/2027-04", "door": "lisa", "bevat": {"status": "betaald", "uitbetaald": 100000}},
     {"stand": "urn:bij:2/uitkering/uitbetaling/2027-04", "door": "fien", "bevat": {"bedrag": 100000}},
+    {"nu": "2027-05-01T09:00:00Z", "door": "ria", "doe": "nl.vng.bijstand.uitkering.inkomsten-opgegeven", "subject": "urn:bij:2/uitkering", "data": {"maand": "2027-04", "inkomen": 102640}},
+    {"stand": "urn:bij:2/uitkering/vordering/2", "door": "lisa", "bevat": {"bedrag": 10000, "status": "voorgenomen"}},
+    {"door": "ria", "doe": "nl.vng.bijstand.vordering.vastgesteld", "subject": "urn:bij:2/uitkering/vordering/2", "data": {"terugvorderen": true, "motivering": "Loonstrook liet meer zien."}},
+    {"door": "ria", "doe": "nl.vng.bijstand.vordering.beboet", "subject": "urn:bij:2/uitkering/vordering/2", "data": {"verwijtbaarheid": "normaal", "gehoord": true, "motivering": "x"}, "verwacht": "geweigerd", "reden": "waarschuwing"},
+    {"door": "ria", "doe": "nl.vng.bijstand.vordering.beboet", "subject": "urn:bij:2/uitkering/vordering/2", "data": {"verwijtbaarheid": "waarschuwing", "gehoord": true, "motivering": "Klein bedrag."}},
     {"wekkers": "2028-02-09T09:00:00Z"},
     {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:bij:2/uitkering' AND naam = 'heronderzoek'"}, "door": "ria", "aantal": 1},
     {"door": "ria", "doe": "nl.vng.bijstand.uitkering.heronderzocht", "subject": "urn:bij:2/uitkering", "data": {"uitkomst": "ongewijzigd", "verslag": "Recht blijft bestaan."}}

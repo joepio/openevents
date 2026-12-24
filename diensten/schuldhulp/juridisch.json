@@ -1,0 +1,171 @@
+{
+  "dienst": "schuldhulp",
+  "versie": "0.1.0",
+  "status": "Bronnen opgezocht op 23 en 24 december 2026. Niet juridisch beoordeeld. Artikelen waarvan we de wettekst niet konden openen, staan op 'te verifiëren'.",
+  "doelgroepen": {
+    "mijn-zaken": "inwoner",
+    "schuldhulp": "behandelaar",
+    "schuldeiser": "ketenpartner",
+    "statuscontact": "kcc"
+  },
+  "bronnen": [
+    {
+      "id": "wgs-4",
+      "titel": "Wet gemeentelijke schuldhulpverlening art. 4: wachttijd eerste gesprek",
+      "soort": "wet",
+      "url": "https://maxius.nl/wet-gemeentelijke-schuldhulpverlening",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "wgs-4a",
+      "titel": "Wet gemeentelijke schuldhulpverlening art. 4a: beschikking, termijn, plan van aanpak",
+      "soort": "wet",
+      "url": "https://maxius.nl/wet-gemeentelijke-schuldhulpverlening",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "gouda",
+      "titel": "Gemeente Gouda, uitvraag schuldhulpverlening, programma van eisen (bijlage A1) en casus (bijlage A5)",
+      "soort": "uitvraag",
+      "url": "https://www.tenderned.nl/aankondigingen/overzicht/378247",
+      "gecontroleerd": "2026-12-23"
+    },
+    {
+      "id": "nvvk",
+      "titel": "NVVK, module Schuldregeling: 120 dagen, hooguit achttien maanden, dubbel percentage voor preferente schulden",
+      "soort": "gedragscode",
+      "url": "https://www.nvvk.nl",
+      "gecontroleerd": "2026-12-23",
+      "opmerking": "De url is de site van de NVVK; de module staat als document op die site."
+    },
+    {
+      "id": "fw-287a",
+      "titel": "Faillissementswet art. 287a: dwangakkoord",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0001860&artikel=287a",
+      "gecontroleerd": "te verifiëren"
+    },
+    {
+      "id": "awb-46",
+      "titel": "Awb art. 4:86 en verder en 6:7: bezwaar binnen zes weken",
+      "soort": "wet",
+      "url": "https://wetten.overheid.nl/jci1.3:c:BWBR0005537&artikel=6:7",
+      "gecontroleerd": "te verifiëren"
+    }
+  ],
+  "regels": [
+    {
+      "id": "SH-WACHT",
+      "tekst": "Eerste gesprek binnen vier weken; bij een bedreigende situatie binnen drie werkdagen.",
+      "soort": "wet",
+      "bronnen": [
+        "wgs-4"
+      ],
+      "stappen": [
+        "aanmelden",
+        "gesprek"
+      ],
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.aangemeld",
+        "nl.vng.schuldhulp.traject.eerste-gesprek-gevoerd"
+      ],
+      "uitleg": {
+        "inwoner": "U krijgt binnen vier weken een gesprek. Dreigt u uw huis of stroom te verliezen, dan binnen drie werkdagen.",
+        "behandelaar": "De datum staat in de zaak; de taak loopt op tijd af."
+      }
+    },
+    {
+      "id": "SH-BESLUIT",
+      "tekst": "Binnen de beslistermijn volgt een beschikking met plan van aanpak. De wet geeft hooguit acht weken; Gouda vraagt zes.",
+      "soort": "wet",
+      "bronnen": [
+        "wgs-4a",
+        "gouda"
+      ],
+      "stappen": [
+        "besluit"
+      ],
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.besloten"
+      ],
+      "uitleg": {
+        "inwoner": "U krijgt altijd een brief met ja of nee, en waarom.",
+        "behandelaar": "De termijn start als de hulpvraag is vastgesteld."
+      }
+    },
+    {
+      "id": "SH-VERDELING",
+      "tekst": "Schuldeisers krijgen een deel naar rato; preferente schulden het dubbele percentage.",
+      "soort": "gedragscode",
+      "bronnen": [
+        "nvvk",
+        "gouda"
+      ],
+      "stappen": [
+        "voorstel",
+        "saldo"
+      ],
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.voorstel-gedaan"
+      ],
+      "uitleg": {
+        "behandelaar": "Een schuld die later opduikt, maakt alle voorstellen ongeldig: ze worden opnieuw berekend.",
+        "inwoner": "Iedereen krijgt een eerlijk deel."
+      }
+    },
+    {
+      "id": "SH-REDEN",
+      "tekst": "Een schuldeiser die weigert, geeft een reden.",
+      "soort": "uitvraag",
+      "bronnen": [
+        "gouda"
+      ],
+      "stappen": [
+        "antwoord"
+      ],
+      "handelingen": [
+        "nl.vng.schuldhulp.schuld.voorstel-beantwoord"
+      ],
+      "uitleg": {
+        "behandelaar": "Zonder reden kunt u de weigering niet vastleggen."
+      }
+    },
+    {
+      "id": "SH-DWANG",
+      "tekst": "Weigert een minderheid, dan kan de rechter het akkoord opleggen.",
+      "soort": "wet",
+      "bronnen": [
+        "fw-287a"
+      ],
+      "stappen": [
+        "dwang"
+      ],
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.dwangakkoord-gevraagd"
+      ],
+      "uitleg": {
+        "behandelaar": "Pas als alle schuldeisers hebben geantwoord en een deel weigert."
+      }
+    },
+    {
+      "id": "SH-STOP",
+      "tekst": "Beëindigen wegens niet meewerken kan pas na een waarschuwing met termijn.",
+      "soort": "gedragscode",
+      "bronnen": [
+        "nvvk"
+      ],
+      "stappen": [
+        "waarschuwen",
+        "stoppen"
+      ],
+      "handelingen": [
+        "nl.vng.schuldhulp.traject.gewaarschuwd",
+        "nl.vng.schuldhulp.traject.beeindigd"
+      ],
+      "uitleg": {
+        "inwoner": "U krijgt eerst een brief en tijd om het te herstellen.",
+        "behandelaar": "Kijk eerst of de inwoner het wel kan."
+      }
+    }
+  ]
+}

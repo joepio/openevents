@@ -1,0 +1,115 @@
+{
+  "dienst": "vroegsignalering",
+  "titel": "Vroegsignalering van schulden",
+  "versie": "0.1.0",
+  "status": "Concept op basis van openbare bronnen en uitvragen; niet getoetst met een gemeente. Termijnen en bedragen zijn deels voorbeelden.",
+  "module": "vroegsignalering",
+  "profiel": "nl.vng.vroegsignalering",
+  "lanes": {
+    "klant": "Wat de inwoner doet en denkt",
+    "frontstage": "Wat de inwoner van de gemeente ziet",
+    "backstage": "Wat medewerkers en partners doen zonder dat de inwoner het ziet",
+    "ondersteunend": "Systemen, registers en partijen erachter"
+  },
+  "fasen": [
+    "signaleren",
+    "contact",
+    "hulp",
+    "afronden"
+  ],
+  "stappen": [
+    {
+      "id": "signaal",
+      "fase": "signaleren",
+      "bouwblok": "signaleren",
+      "klant": "Heeft een betaalachterstand",
+      "frontstage": "Kreeg eerst een herinnering, een gesprek en een tip van de schuldeiser",
+      "backstage": "Partner meldt pas als de eigen inspanning is gedaan",
+      "ondersteunend": "Module bundelt signalen per inwoner",
+      "handelingen": [
+        "nl.vng.vroegsignalering.signaal.ontvangen"
+      ],
+      "werkstap": "signaal-melden"
+    },
+    {
+      "id": "route",
+      "fase": "signaleren",
+      "bouwblok": "beoordelen",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Contactvorm volgt uit bedrag, maanden, dreiging, leeftijd en herhaling",
+      "ondersteunend": "Afwegingskader als vraag van de module",
+      "handelingen": [],
+      "werkstap": "vroegsignalering",
+      "vragen": [
+        "vroegsignalering/route"
+      ]
+    },
+    {
+      "id": "contact",
+      "fase": "contact",
+      "bouwblok": "contact",
+      "klant": "Krijgt bezoek, een telefoontje, een sms, e-mail of kaart",
+      "frontstage": "Aanbod van hulp, geen oordeel",
+      "backstage": "Team legt elke poging vast; bij dreiging binnen drie werkdagen",
+      "ondersteunend": "Werkvoorraad en wekkers",
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.contact-geprobeerd"
+      ],
+      "werkstap": "vroegsignalering"
+    },
+    {
+      "id": "onterecht",
+      "fase": "contact",
+      "bouwblok": "afsluiten",
+      "klant": "De achterstand klopt niet",
+      "frontstage": "Hoort dat de melding stopt",
+      "backstage": "Team sluit de melding als onterecht",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.onterecht"
+      ],
+      "werkstap": "vroegsignalering"
+    },
+    {
+      "id": "ja",
+      "fase": "hulp",
+      "bouwblok": "doorverwijzen",
+      "klant": "Neemt het aanbod aan",
+      "frontstage": "Knop in MijnOverheid of via het gesprek",
+      "backstage": "Aanmelding bij schuldhulp start vanzelf",
+      "ondersteunend": "Module schuldhulp",
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.hulp-geaccepteerd",
+        "nl.vng.schuldhulp.traject.aangemeld"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "nee",
+      "fase": "hulp",
+      "bouwblok": "afsluiten",
+      "klant": "Wil geen hulp",
+      "frontstage": "Hoort dat hulp later ook kan",
+      "backstage": "",
+      "ondersteunend": "",
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.hulp-afgewezen"
+      ],
+      "werkstap": "mijn-zaken"
+    },
+    {
+      "id": "sluiten",
+      "fase": "afronden",
+      "bouwblok": "afsluiten",
+      "klant": "",
+      "frontstage": "",
+      "backstage": "Zonder contact sluit de melding na 28 dagen",
+      "ondersteunend": "Wekker; partner krijgt alleen de afgesproken terugkoppeling",
+      "handelingen": [
+        "nl.vng.vroegsignalering.melding.afgesloten"
+      ],
+      "werkstap": "vroegsignalering"
+    }
+  ]
+}

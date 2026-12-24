@@ -13,7 +13,8 @@
 // NIET: de wijziging van Stb. 2026, 428 (eerder signaal onder zestien uur). Die geldt pas
 // vanaf een dag die bij koninklijk besluit wordt bepaald.
 // VOORBEELDWAARDEN: oppakken binnen vijf werkdagen, nazorg, beslistermijn verlof.
-// TE VERIFIEREN: artikelen 11 tot en met 14 zijn uit algemene kennis, niet uit de wettekst.
+// Verlof en Halt volgen de instructie van de regio Nijmegen (CVDR607016). TE VERIFIEREN: de
+// wettekst van de artikelen 11 tot en met 14.
 
 const P = "nl.vng.leerplicht.", Z = P + "verzuim", L = P + "verlof", TEAM = "leerplicht";
 const z = (s) => Z + "." + s;
@@ -45,7 +46,7 @@ function verzuim(i) {
     const voor = tijd.eindeDag(tijd.werkdagen(nu, REGEL.oppakWerkdagen));
     return klaar([
       maak(zaak, Z, { leerling: d.leerling, leerlingActor: kind.actor, ...oudersVan(d.leerling), geboortedatum: kind.geboortedatum, school: c.school || "gemeente", schoolNaam: c.schoolNaam || c.school || "Gemeente", meldingen: [m], uren: d.uren, soort: d.soort, wettelijk: d.uren >= REGEL.urenPlicht, gemeld: nu, oppakkenVoor: voor, status: "gemeld", team: TEAM, gesprekken: [], verwijzingen: [] }),
-      taak.open(zaak, "oppakken", { titel: `Verzuimmelding oppakken (${d.uren} uur)`, team: TEAM, handeling: z("opgepakt"), deadline: voor, prioriteit: d.soort === "zorgelijk" || d.uren >= 40 ? "hoog" : "normaal" }, nu),
+      taak.open(zaak, "oppakken", { titel: "Melding van een school oppakken", team: TEAM, handeling: z("opgepakt"), deadline: voor, prioriteit: d.soort === "zorgelijk" || d.uren >= 40 ? "hoog" : "normaal" }, nu),
       wekkers.zet(zaak, "oppakken", voor),
     ]);
   }

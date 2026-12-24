@@ -1,0 +1,17 @@
+{
+  "naam": "Leerplicht: zaak afsluiten zonder maatregel, daarna kan een nieuwe zaak; verlof intrekken",
+  "personen": {"vera": {"rol": "inwoner"}, "hans": {"rol": "inwoner"}, "mo": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "school": {"rol": "school", "school": "01AB", "schoolNaam": "De Haven"}, "ander": {"rol": "school", "school": "02CD"}, "lea": {"rol": "medewerker", "team": "leerplicht"}, "wim": {"rol": "medewerker", "team": "wmo"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:mo", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/mo", "naam": "Mo", "geboortedatum": "2012-02-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:lot", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/lot", "naam": "Lot", "geboortedatum": "2018-02-01", "adres": "urn:bag:a1"}, {"id": "urn:brp:vera", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/vera", "naam": "Vera", "geboortedatum": "1982-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:mo", "urn:brp:lot"]}, {"id": "urn:brp:hans", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/hans", "naam": "Hans", "geboortedatum": "1980-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:mo", "urn:brp:lot"]}]},
+    {"door": "school", "doe": "nl.vng.leerplicht.verzuim.gemeld", "subject": "urn:lp:5", "data": {"leerling": "urn:brp:mo", "soort": "ongeoorloofd", "uren": 18, "van": "2027-02-01", "tot": "2027-02-26", "schoolActies": ["gesprek-leerling", "gesprek-ouders"]}},
+    {"door": "school", "doe": "nl.vng.leerplicht.verzuim.afgesloten", "subject": "urn:lp:5", "data": {"resultaat": "x"}, "verwacht": "verboden"},
+    {"door": "lea", "doe": "nl.vng.leerplicht.verzuim.afgesloten", "subject": "urn:lp:5", "data": {"resultaat": "Ziekte bleek niet doorgegeven."}},
+    {"door": "school", "doe": "nl.vng.leerplicht.verzuim.gemeld", "subject": "urn:lp:6", "data": {"leerling": "urn:brp:mo", "soort": "ongeoorloofd", "uren": 20, "van": "2027-02-01", "tot": "2027-02-26", "schoolActies": ["gesprek-leerling", "gesprek-ouders"]}},
+    {"stand": "urn:lp:6", "door": "lea", "bevat": {"status": "gemeld"}},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.aangevraagd", "subject": "urn:vl:9", "data": {"leerling": "urn:brp:lot", "school": "01AB", "van": "2027-04-12", "tot": "2027-04-13", "reden": "gewichtige-omstandigheden"}},
+    {"door": "hans", "doe": "nl.vng.leerplicht.verlof.ingetrokken", "subject": "urn:vl:9", "verwacht": "verboden"},
+    {"door": "vera", "doe": "nl.vng.leerplicht.verlof.ingetrokken", "subject": "urn:vl:9"},
+    {"stand": "urn:vl:9", "door": "school", "bevat": {"status": "ingetrokken"}}
+  ]
+}

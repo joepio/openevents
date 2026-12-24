@@ -517,6 +517,7 @@
               "maatregel",
               "terugvordering",
               "boete",
+              "waarschuwing",
               "voortzetting",
               "beeindiging",
               "intrekking"
@@ -1388,6 +1389,7 @@
               "normaal",
               "grove-schuld",
               "opzet",
+              "waarschuwing",
               "geen"
             ],
             "title": "Verwijtbaarheid"

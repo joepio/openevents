@@ -1,0 +1,98 @@
+{
+  "specVersion": "0.1.0",
+  "version": "0.1.0",
+  "subjectType": "nl.vng.vroegsignalering.melding",
+  "schemaFrom": "../../examples/modules/vroegsignalering/profiel.json",
+  "excluded": [],
+  "purposes": [
+    {
+      "id": "https://example.org/doelen/vroegsignalering/signaal-melden",
+      "version": "0.1.0",
+      "title": "Achterstand melden en terugkoppeling krijgen",
+      "description": "De partner ziet alleen het eigen signaal en de afgesproken terugkoppeling.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wgs art. 3 lid 1 onder b, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'signaalpartner'",
+      "access": {
+        "nl.vng.vroegsignalering.signaal": {
+          "read": "partner = actor()",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/vroegsignalering/vroegsignalering",
+      "version": "0.1.0",
+      "title": "Hulp aanbieden bij achterstanden",
+      "description": "Het team ziet signalen, melding en contactpogingen.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "Wgs art. 3 en 8, nog te toetsen"
+        }
+      ],
+      "actor": "actor('team') = 'vroegsignalering'",
+      "access": {
+        "nl.vng.vroegsignalering.signaal": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.vroegsignalering.melding": {
+          "read": "true",
+          "fields": "*"
+        },
+        "nl.vng.vroegsignalering.contactpoging": {
+          "read": "true",
+          "fields": "*"
+        }
+      }
+    },
+    {
+      "id": "https://example.org/doelen/vroegsignalering/mijn-zaken",
+      "version": "0.1.0",
+      "title": "Eigen melding zien en kiezen",
+      "description": "De inwoner ziet wat er gemeld is en kiest of hulp welkom is.",
+      "legalBasis": [
+        {
+          "type": "voorbeeld",
+          "title": "AVG art. 15 en Wgs, nog te toetsen"
+        }
+      ],
+      "actor": "actor('rol') = 'inwoner'",
+      "access": {
+        "nl.vng.vroegsignalering.signaal": {
+          "read": "inwoner = actor()",
+          "fields": "*"
+        },
+        "nl.vng.vroegsignalering.melding": {
+          "read": "inwoner = actor()",
+          "fields": "*"
+        }
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "workflow": "signaal-melden",
+      "purpose": "https://example.org/doelen/vroegsignalering/signaal-melden",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/vroegsignalering"
+    },
+    {
+      "workflow": "vroegsignalering",
+      "purpose": "https://example.org/doelen/vroegsignalering/vroegsignalering",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/vroegsignalering"
+    },
+    {
+      "workflow": "mijn-zaken",
+      "purpose": "https://example.org/doelen/vroegsignalering/mijn-zaken",
+      "version": "0.1.0",
+      "processingActivity": "https://example.org/demodam/verwerkingen/mijn-zaken"
+    }
+  ]
+}
