@@ -53,6 +53,7 @@ dl.overzicht dt { color: var(--muted); } dl.overzicht dd { margin: 0; overflow-w
   <span><select id="wie" hidden aria-label="Vul in als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
+<script src="/feedback.js"></script>
 <script>
 // Een invulpagina voor de Formulieren API (VNG API Lab, `next`). Alles komt uit de API:
 //   GET  /formulieren/api/v1/formulieren[/{id}]  definitie: gegevensschema en weergave
@@ -383,7 +384,7 @@ async function render() {
     if (h.startsWith("inzending/")) await invullen(h.slice(10));
     else if (h.startsWith("taak/")) await vanTaak(h.slice(5));
     else { S.inz = null; await overzicht(); }
-  } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p><p><a href="#">Terug</a></p>`; }
+  } catch (e) { oeFeedback.meldFout(e); $("view").innerHTML = `<p class="err">${esc(e.message)}</p><p><a href="#">Terug</a></p>`; }
 }
 addEventListener("hashchange", () => { S.fout = ""; render(); });
 document.addEventListener("click", async (e) => {
@@ -431,6 +432,7 @@ async function start(token) {
 
 (async () => {
   S.cfg = await fetch("/ui/config").then((r) => r.json());
+  oeFeedback({ config: S.cfg.feedback, token: () => S.token, scherm: () => "formulieren/" + (location.hash.length > 1 ? "invullen" : "overzicht") });
   $("in").onclick = (e) => { e.preventDefault(); login(); };
   $("uit").onclick = (e) => { e.preventDefault(); uitloggen(); };
   const q = new URLSearchParams(location.search), pkce = stored("formulieren-pkce");

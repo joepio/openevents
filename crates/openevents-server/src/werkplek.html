@@ -113,6 +113,7 @@ ol.tijdlijn .wie { color: var(--muted); font-size: 13px; }
   <span><select id="wie" hidden aria-label="Werk als"></select> <a href="#" id="in" hidden>Inloggen</a> <a href="#" id="uit" hidden>Uitloggen</a></span>
 </div></header>
 <main id="view"><p class="muted">Laden...</p></main>
+<script src="/feedback.js"></script>
 <script src="/werkplek/app.js"></script>
 <script>
 // Eén werkplek voor alle modules. Er staat hier geen regel domeincode in: welke zaken er
@@ -1266,7 +1267,7 @@ async function render(vanzelf) {
     else if (h.startsWith("nieuw/")) await nieuwFormulier(h.slice(6));
     else if (h.startsWith("zaak/")) await zaak(h.slice(5), vanzelf);
     else await zaken(vanzelf);
-  } catch (e) { $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  } catch (e) { oeFeedback.meldFout(e); $("view").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 addEventListener("hashchange", render);
 
@@ -1343,6 +1344,8 @@ function veranderd(e) {
 
 (async () => {
   S.cfg = await fetch("/ui/config").then((r) => r.json());
+  const schermen = ["zaak", "nieuw", "overzicht", "bewaren", "sjablonen", "diensten"];
+  oeFeedback({ config: S.cfg.feedback, token: () => S.token, scherm: () => "werkplek/" + (schermen.find((s) => s === location.hash.slice(1).split("/")[0]) || "zaken") });
   $("in").onclick = (e) => { e.preventDefault(); login(); };
   $("uit").onclick = (e) => { e.preventDefault(); uitloggen(); };
   const q = new URLSearchParams(location.search), pkce = stored("werkplek-pkce");

@@ -25,6 +25,9 @@ COPY examples/modules /modules
 COPY diensten /diensten
 COPY --from=build /src/modules/js-runner.wasm /modules/js-runner.wasm
 USER openevents
+# The commit, for errors and feedback: docker build --build-arg RELEASE=$(git rev-parse --short HEAD)
+ARG RELEASE=
+ENV OPENEVENTS_RELEASE=$RELEASE
 ENV OPENEVENTS_DATA=/data OPENEVENTS_DIENSTEN=/diensten OPENEVENTS_ADDR=0.0.0.0:8080
 VOLUME /data
 EXPOSE 8080

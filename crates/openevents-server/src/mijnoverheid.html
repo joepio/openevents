@@ -106,6 +106,7 @@ form.say textarea { flex: 1; min-height: 48px; border: 1px solid var(--muted); b
 </div>
 <footer><div class="how" id="how"></div></footer>
 
+<script src="/feedback.js"></script>
 <script id="app">
 // Mijn Demodam: een inwonerportaal dat alleen events kent.
 // Lezen: één query naar wat van mij is (de mine-regels in de profielen), daarna één
@@ -495,6 +496,7 @@ async function start(token) {
 
 (async () => {
   S.cfg = await fetch("/ui/config").then((r) => r.json());
+  oeFeedback({ config: S.cfg.feedback, token: () => S.token, scherm: () => "mijnoverheid/" + (/^#\/?r\//.test(location.hash) ? "detail" : location.hash.length > 2 ? "lijst" : "home") });
   S.personas = S.cfg.personas || [];
   const sel = document.getElementById("who"), inBtn = document.getElementById("login"), outBtn = document.getElementById("logout");
   inBtn.onclick = (e) => { e.preventDefault(); loginStart(); };

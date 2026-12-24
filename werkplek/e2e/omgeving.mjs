@@ -40,7 +40,7 @@ async function wachtOp(p,url){
 const ADRESSEN=[{weergavenaam:'Demoplein 1, 1234AB Demodam',centroide_ll:'POINT(5.1012 52.1003)'},{weergavenaam:'Demoplein 3, 1234AB Demodam',centroide_ll:'POINT(5.1015 52.1005)'}];
 export async function diensten(poort=0){
   const opslag=new Map(), verzonden=[];
-  const self={verzonden, storing:false, opslag};
+  const self={verzonden, storing:false, opslag, sentry:[]};
   const server=createServer(async(req,res)=>{
     const stukken=[]; for await(const s of req) stukken.push(s);
     const antwoord=(code,body)=>{ res.writeHead(code,{'content-type':'application/json'}); res.end(JSON.stringify(body)); };
@@ -50,6 +50,13 @@ export async function diensten(poort=0){
       if(u.searchParams.get('fq')!==null && u.searchParams.get('fq')!=='type:adres') return antwoord(400,{});
       const docs=ADRESSEN.filter(a=>u.pathname.endsWith('/reverse')||q.split(/\s+/).every(w=>a.weergavenaam.toLowerCase().includes(w)));
       return antwoord(200,{response:{docs:docs.slice(0,u.pathname.endsWith('/reverse')?1:6)}});
+    }
+    // Sentry: one envelope per request, three lines of JSON.
+    if(/^\/api\/7\/envelope\/$/.test(req.url)){
+      if(self.storing) return antwoord(503,{});
+      const [,soort,event]=Buffer.concat(stukken).toString().trim().split('\n').map(r=>JSON.parse(r));
+      self.sentry.push({soort:soort.type,event});
+      return antwoord(200,{});
     }
     let d; try{ d=JSON.parse(Buffer.concat(stukken)); }catch{ return antwoord(400,{}); }
     if(req.url==='/documenten'){
@@ -117,6 +124,7 @@ export async function start(){
       OPENEVENTS_BRP_URL:`http://127.0.0.1:${brp}/haalcentraal/api/brp`, OPENEVENTS_BRP_API_KEY:'fictieve-sleutel-demodam',
       OPENEVENTS_BRP_DOELEN:'examples/purposes/brp', OPENEVENTS_BRP_IDENTITEITEN:'examples/purposes/brp/identiteiten.json',
       OE_BRIEF_SUBJECT:'*', OE_BRIEF_RENDERER:`http://127.0.0.1:${tekst}/render`,
+      OPENEVENTS_SENTRY_DSN:dienst.url.replace('http://','http://sleutel@')+'/7', OPENEVENTS_OMGEVING:'e2e', OPENEVENTS_RELEASE:'e2e-1',
       OPENEVENTS_LOCATIESERVER:dienst.url+'/locatieserver',
       // E2E_S3=1: files in the bucket above, as in production; otherwise on the server.
       ...(process.env.E2E_S3?{OPENEVENTS_S3_ENDPOINT:dienst.s3,OPENEVENTS_S3_BUCKET:'oe',OPENEVENTS_S3_PATH_STYLE:'true',OPENEVENTS_S3_ACCESS_KEY:'e2e',OPENEVENTS_S3_SECRET_KEY:'alleen-voor-de-test'}:{}),

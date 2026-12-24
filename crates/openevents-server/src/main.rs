@@ -5,16 +5,26 @@ use std::sync::Arc;
 use openevents_core::kv::{KvStore, RedbStore};
 use openevents_core::{Actor, Register};
 use openevents_server::auth::{AuthConfig, Tickets};
-use openevents_server::{router, AppState};
+use openevents_server::{meldingen, router, AppState};
 use tower_http::cors::CorsLayer;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
+    tracing_subscriber::registry()
+        .with(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
         )
+        .with(tracing_subscriber::fmt::layer())
+        .with(meldingen::Logfouten)
         .init();
+    // First, so that a failing start is reported too.
+    if let Some(c) = meldingen::Config::from_env() {
+        let c = c.expect("OPENEVENTS_SENTRY_DSN");
+        tracing::info!("fouten en feedback naar Sentry, omgeving {}", c.omgeving);
+        meldingen::start(c);
+    }
 
     let data_dir =
         PathBuf::from(std::env::var("OPENEVENTS_DATA").unwrap_or_else(|_| "data".into()));

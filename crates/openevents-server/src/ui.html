@@ -185,6 +185,7 @@ ol.story .t { color: var(--muted); font-size: 12px; }
 </section>
 
 </main>
+<script src="/feedback.js"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -682,6 +683,7 @@ async function loadProfiles() {
 async function init() {
   const c = await api("GET", "/ui/config", undefined, "");
   state.config = c.data;
+  oeFeedback({ config: c.data.feedback, token: currentToken, scherm: () => "ui" });
   state.personas = c.data.personas || [];
   if (state.personas.length) {
     const groups = [["Inwoners", p => p.claims && p.claims.rol === "inwoner"], ["Medewerkers", p => p.claims && ["medewerker", "kcc"].includes(p.claims.rol)], ["Systemen en overig", () => true]];

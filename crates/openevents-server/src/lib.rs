@@ -15,6 +15,7 @@ pub mod dso;
 pub mod formulieren;
 pub mod gesprekken;
 pub mod klantinteracties;
+pub mod meldingen;
 pub mod metrics;
 pub mod mijn;
 pub mod modules;
@@ -100,6 +101,8 @@ pub fn router(state: AppState) -> Router {
         .merge(brp::routes())
         .merge(dso::routes())
         .merge(diensten::routes())
+        .merge(meldingen::routes())
+        .route("/feedback.js", get(feedback_js))
         .route("/werkplek/", get(werkplek))
         .route("/ui", get(ui))
         .route("/ui/", get(ui))
@@ -127,6 +130,7 @@ pub fn router(state: AppState) -> Router {
                 .layer(axum::extract::DefaultBodyLimit::max(bijlagen::MAX_BYTES)),
         )
         .route("/modules/{module}/vragen/{vraag}", post(modules::vraag))
+        .layer(axum::middleware::from_fn(meldingen::bewaak))
         .with_state(state)
 }
 
@@ -881,6 +885,17 @@ async fn mijnoverheid() -> Response {
     res
 }
 
+/// The feedback button and the error report of all screens (docs/beheer.md).
+async fn feedback_js() -> impl IntoResponse {
+    (
+        [
+            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            (header::CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("feedback.js"),
+    )
+}
+
 async fn ui() -> Response {
     let mut res = include_str!("ui.html").into_response();
     res.headers_mut().insert(
@@ -927,6 +942,6 @@ async fn ui_config(State(state): State<AppState>) -> Json<Value> {
         _ => Value::Null,
     };
     Json(
-        json!({ "briefproef": brieven::proef(state.auth.dev_auth), "sjablonen": brieven::renderer(), "brp": state.brp.as_ref().map(|b| b.soorten()).unwrap_or_default(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login }),
+        json!({ "briefproef": brieven::proef(state.auth.dev_auth), "sjablonen": brieven::renderer(), "brp": state.brp.as_ref().map(|b| b.soorten()).unwrap_or_default(), "devAuth": state.auth.dev_auth, "devReadOnly": state.auth.dev_read_only, "personas": personas, "login": login, "feedback": meldingen::ui_config() }),
     )
 }

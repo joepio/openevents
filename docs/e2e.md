@@ -60,6 +60,11 @@ bijwerken, en een zaak die af is.
 Meldingen op de kaart, van een groep naar een zaak en terug, en wat er staat als PDOK niet
 antwoordt. PDOK is nagemaakt: geen flow hangt af van internet.
 
+## Feedback (`e2e/feedback.spec.mjs`)
+
+Feedback vanuit elk scherm en een fout in de pagina, tegen een nagemaakte Sentry. De test leest
+wat er echt naar buiten gaat: geen naam, geen zaak en geen adres van de pagina.
+
 ## Een domein toevoegen
 
 Maak `e2e/<domein>.spec.mjs` en gebruik `e2e/hulp.mjs`:

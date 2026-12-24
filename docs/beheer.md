@@ -23,6 +23,37 @@
 | `openevents_stream_clients` | open SSE-verbindingen |
 | `openevents_purged_total` | verwijderd door bewaartermijn of `DELETE` |
 
+## Fouten en feedback (Sentry)
+
+Standaard uit: zonder `OPENEVENTS_SENTRY_DSN` gaat er niets naar buiten en is er geen
+feedbackknop. Wie OpenEvents beheert, kiest zelf een Sentry (sentry.io of eigen beheer).
+
+| Variabele | |
+|---|---|
+| `OPENEVENTS_SENTRY_DSN` | de DSN van het project, `https://sleutel@host/project` |
+| `OPENEVENTS_OMGEVING` | zoals `demo` of `productie` (standaard `productie`) |
+| `OPENEVENTS_RELEASE` | de versie, liefst de commit; de Dockerfile zet hem met `--build-arg RELEASE=...` |
+
+Met een DSN staat in elk scherm (`/werkplek`, `/mijnoverheid`, `/formulieren`, `/ui`) een knop
+Feedback, voor wie is ingelogd. Een zaaksysteem mag via een foutmelding geen zaak lekken.
+Daarom gaat alleen dit naar Sentry:
+
+| Wat | Wat meegaat | Wat niet |
+|---|---|---|
+| Fout in de server (`tracing::error!`, panic) | bestand en regel in onze code | de tekst van de fout; die staat in het eigen log |
+| Antwoord in de 500-reeks | methode, routepatroon (`/subjects/{subject}`), status | het adres, de vraag en het antwoord |
+| Fout in een scherm (`TypeError` en dergelijke) | soort, functie, bestand, regel, naam van het scherm, browser, systeem | de tekst van de fout, het adres van de pagina, wie het was |
+| Feedback | wat iemand typt, een e-mailadres als die dat invult, naam van het scherm, versie, browser, systeem, eventueel een foutreferentie | wie is ingelogd, de zaak, een schermafbeelding |
+
+De browser stuurt naar OpenEvents (`POST /fouten`, `POST /feedback`), en alleen de server praat
+met Sentry: die ziet dus geen ip-adres van een gebruiker. De server neemt alleen waarden uit
+vaste lijsten aan. In feedback kan iemand toch gegevens van een ander typen: het formulier
+vraagt dat niet te doen, en de server weigert tekst met een BSN (elfproef). Namen herkent hij
+niet, dus behandel feedback als vertrouwelijk en zet haar niet ongefilterd in een openbaar issue.
+
+Dezelfde fout gaat eens per tien minuten mee, met hooguit 30 fouten en 30 keer feedback in die
+tijd. Fouten in `werkplek/app.js` wijzen naar de verkleinde code; er zijn nog geen source maps.
+
 ## Inloggen
 
 De werkplek en Mijn Overheid loggen in met OIDC (authorization code met PKCE, een publieke
