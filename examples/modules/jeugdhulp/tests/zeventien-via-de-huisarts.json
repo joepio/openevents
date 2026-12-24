@@ -1,0 +1,29 @@
+{
+  "naam": "Verwijzing door de huisarts voor een jongere van zeventien, die zelf kiest wie meeleest, een afgeschermde zorgmelding en een plan voor na de achttiende verjaardag",
+  "personen": {"mam": {"rol": "inwoner"}, "pap": {"rol": "inwoner"}, "kai": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "jet": {"rol": "medewerker", "team": "jeugd"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}, "arts": {"rol": "verwijzer"}, "zorg": {"rol": "aanbieder", "aanbieder": "horizon"}, "ander": {"rol": "aanbieder", "aanbieder": "elders"}},
+  "stappen": [
+    {"nu": "2027-02-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:kai", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/kai", "naam": "Kai", "geboortedatum": "2009-12-10", "adres": "urn:bag:a1"}, {"id": "urn:brp:mam", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/mam", "naam": "Mam", "geboortedatum": "1985-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:kai"]}, {"id": "urn:brp:pap", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/pap", "naam": "Pap", "geboortedatum": "1985-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:kai"]}]},
+    {"door": "arts", "doe": "nl.vng.jeugdhulp.hulpvraag.verwezen", "subject": "urn:jh:1", "data": {"jeugdige": "urn:brp:kai", "soort": "huisarts", "vraag": "Somber sinds een jaar.", "hulp": "behandeling-ggz", "aanbieder": "horizon"}},
+    {"stand": "urn:jh:1", "door": "pap", "bevat": {"status": "verwezen"}},
+    {"door": "kai", "doe": "nl.vng.jeugdhulp.hulpvraag.inzage-gewijzigd", "subject": "urn:jh:1", "data": {"ouder": "https://id.example.nl/pap", "toegestaan": false}},
+    {"stand": "urn:jh:1", "door": "pap", "verwacht": "onzichtbaar"},
+    {"stand": "urn:jh:1", "door": "mam", "bevat": {"status": "verwezen"}},
+    {"door": "mam", "doe": "nl.vng.jeugdhulp.hulpvraag.ingetrokken", "subject": "urn:jh:1", "data": {}, "verwacht": "geweigerd", "reden": "beslist dit zelf"},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.zorg-gemeld", "subject": "urn:jh:1", "data": {"zorg": "Mogelijk onveilig thuis.", "naar": "veilig-thuis"}},
+    {"query": {"type": "nl.vng.jeugdhulp.veiligheidsmelding", "filter": "zaak = 'urn:jh:1'"}, "door": "jet", "aantal": 1},
+    {"query": {"type": "nl.vng.jeugdhulp.veiligheidsmelding", "filter": "zaak = 'urn:jh:1'"}, "door": "kai", "aantal": 0},
+    {"query": {"type": "nl.vng.jeugdhulp.veiligheidsmelding", "filter": "zaak = 'urn:jh:1'"}, "door": "mam", "aantal": 0},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.opgepakt", "subject": "urn:jh:1", "data": {"woonplaatsbeginsel": true}},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.besloten", "subject": "urn:jh:1", "data": {"toekennen": false, "motivering": "x"}, "verwacht": "geweigerd", "reden": "niet inhoudelijk"},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.hulpvraag.besloten", "subject": "urn:jh:1", "data": {"toekennen": true, "van": "2027-02-08", "tot": "2028-02-07", "motivering": "Verwijzing van de huisarts."}},
+    {"stand": "urn:jh:1/voorziening/1", "door": "kai", "bevat": {"hulp": "behandeling-ggz", "tot": "2027-12-10"}},
+    {"stand": "urn:jh:1/voorziening/1", "door": "pap", "verwacht": "onzichtbaar"},
+    {"wekkers": "2027-04-12T09:00:00Z"},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:jh:1' AND naam = 'perspectief' AND status = 'open'"}, "door": "jet", "aantal": 1},
+    {"door": "jet", "doe": "nl.vng.jeugdhulp.voorziening.perspectief-vastgelegd", "subject": "urn:jh:1/voorziening/1", "data": {"plan": "Behandeling loopt door via de zorgverzekering."}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:jh:1' AND naam = 'perspectief' AND status = 'open'"}, "door": "jet", "aantal": 0},
+    {"wekkers": "2027-12-11T09:00:00Z"},
+    {"stand": "urn:jh:1/voorziening/1", "door": "kai", "bevat": {"status": "beeindigd", "reden": "achttien"}}
+  ]
+}

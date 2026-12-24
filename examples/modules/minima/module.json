@@ -1,0 +1,110 @@
+{
+  "id": "minima",
+  "version": "0.1.0",
+  "title": "Inkomenstoeslag en bijzondere bijstand",
+  "description": "Individuele inkomenstoeslag en bijzondere bijstand (Participatiewet art. 35 en 36): berekening met norm, vermogen en draagkracht, eerst kijken of een ander betaalt, vier ogen, uitbetaling, en de toeslag zonder aanvraag voor wie al drie jaar bijstand heeft.",
+  "profile": "nl.vng.minima",
+  "reageert": [
+    "nl.vng.minima."
+  ],
+  "actor": "urn:openevents:module:minima",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "berekening": {
+      "title": "Waar heb ik recht op?",
+      "description": "Voorlopige berekening zonder iets op te slaan.",
+      "input": {
+        "type": "object",
+        "required": [
+          "regeling",
+          "leefvorm",
+          "inkomen",
+          "vermogen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "regeling": {
+            "enum": [
+              "inkomenstoeslag",
+              "bijzondere-bijstand"
+            ],
+            "title": "Regeling"
+          },
+          "leefvorm": {
+            "enum": [
+              "alleenstaand",
+              "alleenstaande-ouder",
+              "samenwonend"
+            ],
+            "title": "Woonsituatie"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Netto inkomen per maand",
+            "description": "In centen"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Spaargeld en bezit",
+            "description": "In centen"
+          },
+          "maandenLaagInkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Hoeveel maanden heeft u al een laag inkomen?"
+          },
+          "uitzicht": {
+            "type": "boolean",
+            "title": "Verwacht u binnenkort meer inkomen? (bijvoorbeeld door een studie)"
+          },
+          "kosten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "soort",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "soort": {
+                  "enum": [
+                    "inrichting",
+                    "bewindvoering",
+                    "eigen-bijdrage-rechtsbijstand",
+                    "uitvaart",
+                    "medisch",
+                    "duurzame-goederen",
+                    "reiskosten"
+                  ],
+                  "title": "Soort kosten"
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Bedrag (centen)"
+                },
+                "gemaaktOp": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Datum van de kosten"
+                },
+                "elders": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Vergoeding van een ander",
+                  "description": "In centen"
+                }
+              }
+            },
+            "title": "Kosten"
+          }
+        }
+      }
+    }
+  }
+}

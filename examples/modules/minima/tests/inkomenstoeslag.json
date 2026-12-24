@@ -1,0 +1,29 @@
+{
+  "naam": "Inkomenstoeslag op aanvraag en zonder aanvraag na drie jaar bijstand, eens per twaalf maanden",
+  "personen": {"omar": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "ria": {"rol": "medewerker", "team": "inkomen"}, "ben": {"rol": "medewerker", "team": "inkomen"}, "wim": {"rol": "medewerker", "team": "wmo"}, "fien": {"rol": "medewerker", "team": "financien"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"gegeven": [{"id": "urn:bij:u", "type": "nl.vng.bijstand.uitkering", "inwoner": "https://id.example.nl/buur", "aanvraag": "urn:bij:a", "ingang": "2024-02-01", "situaties": [{"per": "2024-02-01", "leefvorm": "alleenstaande-ouder", "norm": 100000, "normInclusief": 105000}], "rekening": "NL91ABNA0417164300", "status": "lopend", "team": "inkomen"}, {"id": "urn:bij:jong", "type": "nl.vng.bijstand.uitkering", "inwoner": "https://id.example.nl/omar", "aanvraag": "urn:bij:b", "ingang": "2026-02-01", "situaties": [{"per": "2026-02-01", "leefvorm": "alleenstaand", "norm": 100000, "normInclusief": 105000}], "rekening": "NL91ABNA0417164300", "status": "lopend", "team": "inkomen"}]},
+    {"vraag": "minima/berekening", "door": "omar", "data": {"regeling": "inkomenstoeslag", "leefvorm": "alleenstaand", "inkomen": 150000, "vermogen": 0, "maandenLaagInkomen": 36}, "bevat": {"recht": true, "bedrag": 45000}},
+    {"vraag": "minima/berekening", "door": "omar", "data": {"regeling": "inkomenstoeslag", "leefvorm": "alleenstaand", "inkomen": 150000, "vermogen": 0, "maandenLaagInkomen": 20}, "bevat": {"recht": false}},
+    {"door": "omar", "doe": "nl.vng.minima.aanvraag.ingediend", "subject": "urn:mi:1", "data": {"regeling": "inkomenstoeslag", "leefvorm": "alleenstaand", "inkomen": 150000, "vermogen": 0, "maandenLaagInkomen": 40, "rekening": "NL91ABNA0417164300"}},
+    {"stand": "urn:mi:1", "door": "buur", "verwacht": "onzichtbaar"},
+    {"stand": "urn:mi:1", "door": "wim", "verwacht": "onzichtbaar"},
+    {"stand": "urn:mi:1", "door": "kcc", "bevat": {"status": "ingediend"}, "zonder": ["inkomen", "regeling"]},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.voorgesteld", "subject": "urn:mi:1", "data": {"toekennen": true, "motivering": "Voldoet aan de regels."}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:1", "data": {"akkoord": true}, "verwacht": "geweigerd", "reden": "Een ander"},
+    {"door": "ben", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:1", "data": {"akkoord": true}},
+    {"query": {"type": "nl.vng.uitbetalingen.uitbetaling", "filter": "zaak = 'urn:mi:1'"}, "door": "fien", "bevat": [{"bedrag": 45000, "rekening": "NL91ABNA0417164300"}]},
+    {"stand": "urn:mi:1", "door": "omar", "bevat": {"status": "toegekend"}},
+    {"door": "omar", "doe": "nl.vng.minima.aanvraag.ingediend", "subject": "urn:mi:2", "data": {"regeling": "inkomenstoeslag", "leefvorm": "alleenstaand", "inkomen": 150000, "vermogen": 0, "maandenLaagInkomen": 40, "rekening": "NL91ABNA0417164300"}, "verwacht": "geweigerd", "reden": "twaalf maanden"},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.ambtshalve-gestart", "subject": "urn:mi:3", "data": {"uitkering": "urn:bij:jong"}, "verwacht": "geweigerd", "reden": "nog geen drie jaar"},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.ambtshalve-gestart", "subject": "urn:mi:3", "data": {"uitkering": "urn:bij:u"}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.voorgesteld", "subject": "urn:mi:3", "data": {"toekennen": true, "motivering": "Voldoet aan de regels."}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:3", "data": {"akkoord": true}, "verwacht": "geweigerd", "reden": "Een ander"},
+    {"door": "ben", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:3", "data": {"akkoord": true}},
+    {"query": {"type": "nl.vng.uitbetalingen.uitbetaling", "filter": "zaak = 'urn:mi:3'"}, "door": "fien", "bevat": [{"bedrag": 57000, "rekening": "NL91ABNA0417164300"}]},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:mi:3'"}, "door": "buur", "bevat": [{"tekst": "~hoefde hier niets voor aan te vragen"}]},
+    {"wekkers": "2028-03-02T09:00:00Z"},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:mi:1' AND onderwerp = 'U kunt de toeslag weer krijgen'"}, "door": "omar", "aantal": 1}
+  ]
+}

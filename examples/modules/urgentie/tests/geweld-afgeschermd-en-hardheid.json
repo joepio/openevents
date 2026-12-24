@@ -1,0 +1,28 @@
+{
+  "naam": "Na geweld: gratis, afgeschermd voor KCC en corporatie; een afwijzingsgrond met hardheidsclausule en een passende woning geweigerd",
+  "personen": {"lea": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "wout": {"rol": "medewerker", "team": "wonen"}, "wies": {"rol": "medewerker", "team": "wonen"}, "cor": {"rol": "medewerker", "team": "urgentiecommissie"}, "rob": {"rol": "medewerker", "team": "burgerzaken"}, "kcc": {"rol": "kcc"}, "corp": {"rol": "corporatie"}},
+  "stappen": [
+    {"nu": "2027-01-11T09:00:00Z"},
+    {"door": "lea", "doe": "nl.vng.urgentie.aanvraag.ingediend", "subject": "urn:ur:1", "data": {"categorie": "geweld", "woontHier": 0, "zelfOplossen": false, "zelfVeroorzaakt": false, "inkomen": 2800000, "situatie": "Kan geen trap meer lopen.", "huishouden": 2, "toestemmingDelen": true}},
+    {"stand": "urn:ur:1", "door": "lea", "bevat": {"status": "in-behandeling", "geheim": true, "toestemmingDelen": false}},
+    {"stand": "urn:ur:1", "door": "kcc", "verwacht": "onzichtbaar"},
+    {"stand": "urn:ur:1", "door": "rob", "verwacht": "onzichtbaar"},
+    {"door": "wout", "doe": "nl.vng.urgentie.aanvraag.intake-gedaan", "subject": "urn:ur:1", "data": {"verslag": "x", "noodzaak": true, "voorstel": "toekennen"}},
+    {"door": "cor", "doe": "nl.vng.urgentie.aanvraag.geadviseerd", "subject": "urn:ur:1", "data": {"advies": "toekennen", "motivering": "x"}},
+    {"door": "wies", "doe": "nl.vng.urgentie.aanvraag.besloten", "subject": "urn:ur:1", "data": {"toekennen": true, "motivering": "Opvang loopt af."}},
+    {"stand": "urn:ur:1/verklaring", "door": "corp", "verwacht": "onzichtbaar"},
+    {"stand": "urn:ur:1/verklaring", "door": "kcc", "verwacht": "onzichtbaar"},
+    {"door": "buur", "doe": "nl.vng.urgentie.aanvraag.ingediend", "subject": "urn:ur:2", "data": {"categorie": "medisch", "woontHier": 1, "zelfOplossen": false, "zelfVeroorzaakt": false, "inkomen": 2800000, "situatie": "Kan geen trap meer lopen.", "huishouden": 2, "toestemmingDelen": true}},
+    {"door": "buur", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:ur:2/betaling/leges", "data": {}},
+    {"door": "wout", "doe": "nl.vng.urgentie.aanvraag.intake-gedaan", "subject": "urn:ur:2", "data": {"verslag": "x", "noodzaak": true, "voorstel": "toekennen"}},
+    {"door": "cor", "doe": "nl.vng.urgentie.aanvraag.geadviseerd", "subject": "urn:ur:2", "data": {"advies": "afwijzen", "motivering": "x"}},
+    {"door": "wies", "doe": "nl.vng.urgentie.aanvraag.besloten", "subject": "urn:ur:2", "data": {"toekennen": true, "motivering": "x"}, "verwacht": "geweigerd", "reden": "hardheidsclausule"},
+    {"door": "wies", "doe": "nl.vng.urgentie.aanvraag.besloten", "subject": "urn:ur:2", "data": {"toekennen": true, "motivering": "x", "hardheid": "Kind in behandeling in deze regio."}},
+    {"stand": "urn:ur:2", "door": "buur", "bevat": {"besluit": {"afwijkendVanAdvies": true}}},
+    {"door": "corp", "doe": "nl.vng.urgentie.verklaring.woning-aangeboden", "subject": "urn:ur:2/verklaring", "data": {"woning": "Plein 3", "passend": true, "uitkomst": "geweigerd", "reden": "Te klein"}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:ur:2' AND naam = 'geweigerd' AND status = 'open'"}, "door": "wies", "aantal": 1},
+    {"door": "wies", "doe": "nl.vng.urgentie.verklaring.verlenging-besloten", "subject": "urn:ur:2/verklaring", "data": {"verlengen": true, "motivering": "x"}, "verwacht": "geweigerd", "reden": "passende woning"},
+    {"door": "wies", "doe": "nl.vng.urgentie.verklaring.ingetrokken", "subject": "urn:ur:2/verklaring", "data": {"motivering": "U weigerde een passende woning."}},
+    {"stand": "urn:ur:2/verklaring", "door": "buur", "bevat": {"status": "ingetrokken"}}
+  ]
+}

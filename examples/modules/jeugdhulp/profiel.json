@@ -1,0 +1,816 @@
+{
+  "id": "nl.vng.jeugdhulp",
+  "version": "0.1.0",
+  "title": "Jeugdhulp",
+  "description": "Hulpvraag voor een kind, onderzoek, verslag tekenen, besluit en toewijzing, of rechtstreeks via de huisarts.",
+  "types": {
+    "nl.vng.jeugdhulp.hulpvraag": {
+      "title": "Hulpvraag jeugd",
+      "queryable": [
+        "jeugdige",
+        "jeugdigeActor",
+        "ouder1",
+        "ouder2",
+        "status",
+        "gemeld",
+        "team",
+        "bron"
+      ],
+      "references": [
+        "jeugdige"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "jeugdige",
+          "bron",
+          "gemeld",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "jeugdige": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "jeugdigeActor": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geboortedatum": {
+            "type": "string",
+            "format": "date",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder1": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder2": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geenInzage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-persoonsgegeven": "identificerend"
+          },
+          "bron": {
+            "enum": [
+              "inwoner",
+              "huisarts",
+              "medisch-specialist",
+              "jeugdarts",
+              "gecertificeerde-instelling",
+              "rechter"
+            ]
+          },
+          "vraag": {
+            "type": "string",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "spoed": {
+            "type": "boolean"
+          },
+          "familieplan": {
+            "type": "boolean"
+          },
+          "familieplanVoor": {
+            "type": "string"
+          },
+          "gemeld": {
+            "type": "string"
+          },
+          "onderzoekVoor": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "onderzoek": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "tekenaars": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-persoonsgegeven": "identificerend"
+          },
+          "getekend": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-persoonsgegeven": "identificerend"
+          },
+          "besluit": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "team": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "gemeld",
+              "verwezen",
+              "onderzoek",
+              "ondertekenen",
+              "aangevraagd",
+              "toegekend",
+              "afgewezen",
+              "geen-aanvraag",
+              "andere-gemeente",
+              "ingetrokken"
+            ]
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor() OR actor('team') = 'jeugd' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "gemeld",
+              "beslisTot",
+              "behandelaar"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P20Y"
+      }
+    },
+    "nl.vng.jeugdhulp.verhaal": {
+      "title": "Verhaal van een betrokkene",
+      "queryable": [
+        "zaak",
+        "van"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "van",
+          "tekst",
+          "op"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "van": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "tekst": {
+            "type": "string",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "van = actor() OR actor('team') = 'jeugd' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "van = actor()"
+      },
+      "retention": {
+        "from": "op",
+        "keep": "P20Y"
+      }
+    },
+    "nl.vng.jeugdhulp.veiligheidsmelding": {
+      "title": "Zorg over de veiligheid",
+      "queryable": [
+        "zaak"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "zorg",
+          "naar",
+          "op"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "zorg": {
+            "type": "string",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "naar": {
+            "enum": [
+              "veilig-thuis",
+              "raad-voor-de-kinderbescherming"
+            ]
+          },
+          "door": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "actor('team') = 'jeugd' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false"
+      },
+      "retention": {
+        "from": "op",
+        "keep": "P20Y"
+      }
+    },
+    "nl.vng.jeugdhulp.voorziening": {
+      "title": "Toegewezen jeugdhulp",
+      "queryable": [
+        "zaak",
+        "aanbieder",
+        "status",
+        "tot",
+        "jeugdigeActor"
+      ],
+      "references": [
+        "zaak",
+        "jeugdige"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "jeugdige",
+          "hulp",
+          "vorm",
+          "van",
+          "tot",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "jeugdige": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "jeugdigeActor": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "naam": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geboortedatum": {
+            "type": "string",
+            "format": "date",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "hulp": {
+            "type": "string",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "doel": {
+            "type": "string",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "vorm": {
+            "enum": [
+              "zorg-in-natura",
+              "pgb"
+            ]
+          },
+          "aanbieder": {
+            "type": "string"
+          },
+          "uren": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "gestart": {
+            "type": "string"
+          },
+          "evaluaties": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "status": {
+            "enum": [
+              "toegewezen",
+              "loopt",
+              "beeindigd"
+            ]
+          },
+          "reden": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          },
+          "perspectief": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          }
+        }
+      },
+      "rules": {
+        "read": "(actor('rol') = 'aanbieder' AND aanbieder = actor('aanbieder')) OR (actor('rol') <> 'aanbieder' AND readable(zaak, 'all'))",
+        "create": "false",
+        "write": "false",
+        "mine": "jeugdigeActor = actor()"
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P20Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.jeugdhulp.hulpvraag.gemeld": {
+      "title": "Hulp vragen voor een kind",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "jeugdige",
+          "vraag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "jeugdige": {
+            "type": "string",
+            "title": "Voor welk kind?",
+            "minLength": 1
+          },
+          "vraag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waar loopt u tegenaan?",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "spoed": {
+            "type": "boolean",
+            "title": "Kan dit niet wachten?"
+          },
+          "familieplan": {
+            "type": "boolean",
+            "title": "Wij willen zelf eerst een plan maken"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.verwezen": {
+      "title": "Verwijzen naar jeugdhulp",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'verwijzer'",
+      "input": {
+        "type": "object",
+        "required": [
+          "jeugdige",
+          "soort",
+          "vraag",
+          "hulp",
+          "aanbieder"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "jeugdige": {
+            "type": "string",
+            "title": "Jeugdige",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "huisarts",
+              "medisch-specialist",
+              "jeugdarts",
+              "gecertificeerde-instelling",
+              "rechter"
+            ],
+            "title": "Wie verwijst?"
+          },
+          "vraag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Reden",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "hulp": {
+            "enum": [
+              "ambulante-begeleiding",
+              "behandeling-ggz",
+              "dagbehandeling",
+              "logeren",
+              "pleegzorg",
+              "verblijf",
+              "dyslexiezorg"
+            ],
+            "title": "Welke hulp?"
+          },
+          "aanbieder": {
+            "type": "string",
+            "title": "Aanbieder",
+            "minLength": 1
+          },
+          "spoed": {
+            "type": "boolean",
+            "title": "Spoed"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.verhaal-gedaan": {
+      "title": "Mijn verhaal vertellen",
+      "module": "jeugdhulp",
+      "rule": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "tekst"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tekst": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Uw verhaal (de andere ouder ziet dit niet)",
+            "x-persoonsgegeven": "gezondheid"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.opgepakt": {
+      "title": "Hulpvraag oppakken",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'jeugd'",
+      "input": {
+        "type": "object",
+        "required": [
+          "woonplaatsbeginsel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "woonplaatsbeginsel": {
+            "type": "boolean",
+            "title": "Onze gemeente is verantwoordelijk"
+          },
+          "toelichting": {
+            "type": "string",
+            "title": "Toelichting",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.onderzocht": {
+      "title": "Onderzoek en verslag vastleggen",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'jeugd'",
+      "input": {
+        "type": "object",
+        "required": [
+          "problemen",
+          "eigenKracht",
+          "nodig",
+          "kindGesproken"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "problemen": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is er aan de hand?",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "eigenKracht": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat kan het gezin zelf, met hulp van anderen?",
+            "x-vrijeTekst": true
+          },
+          "nodig": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Welke hulp is nodig, hoeveel en hoe lang?",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "kindGesproken": {
+            "type": "boolean",
+            "title": "Het kind is zelf gehoord"
+          },
+          "geenGesprek": {
+            "type": "string",
+            "title": "Waarom is het kind niet gesproken?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.ondertekend": {
+      "title": "Verslag tekenen",
+      "module": "jeugdhulp",
+      "rule": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "hulpAanvragen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "hulpAanvragen": {
+            "type": "boolean",
+            "title": "Ik vraag deze hulp aan"
+          },
+          "opmerking": {
+            "type": "string",
+            "title": "Wat klopt er niet?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.besloten": {
+      "title": "Besluiten over jeugdhulp",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'jeugd'",
+      "input": {
+        "type": "object",
+        "required": [
+          "toekennen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toekennen": {
+            "type": "boolean",
+            "title": "Hulp toekennen"
+          },
+          "hulp": {
+            "enum": [
+              "ambulante-begeleiding",
+              "behandeling-ggz",
+              "dagbehandeling",
+              "logeren",
+              "pleegzorg",
+              "verblijf",
+              "dyslexiezorg"
+            ],
+            "title": "Welke hulp?"
+          },
+          "doel": {
+            "type": "string",
+            "title": "Wat moet de hulp opleveren?",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "vorm": {
+            "enum": [
+              "zorg-in-natura",
+              "pgb"
+            ],
+            "title": "Vorm"
+          },
+          "pgbPlan": {
+            "type": "string",
+            "title": "Beoordeling van het pgb-plan",
+            "x-vrijeTekst": true
+          },
+          "aanbieder": {
+            "type": "string",
+            "title": "Aanbieder"
+          },
+          "uren": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Uren per week"
+          },
+          "van": {
+            "type": "string",
+            "format": "date",
+            "title": "Vanaf"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Tot en met"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.inzage-gewijzigd": {
+      "title": "Kiezen welke ouder meeleest",
+      "module": "jeugdhulp",
+      "rule": "jeugdigeActor = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "ouder",
+          "toegestaan"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ouder": {
+            "type": "string",
+            "title": "Ouder",
+            "minLength": 1
+          },
+          "toegestaan": {
+            "type": "boolean",
+            "title": "Deze ouder mag meelezen"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.zorg-gemeld": {
+      "title": "Zorg over veiligheid melden",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'jeugd'",
+      "input": {
+        "type": "object",
+        "required": [
+          "zorg",
+          "naar"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "zorg": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Waar maakt u zich zorgen over?",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "naar": {
+            "enum": [
+              "veilig-thuis",
+              "raad-voor-de-kinderbescherming"
+            ],
+            "title": "Melden bij"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.hulpvraag.ingetrokken": {
+      "title": "Hulpvraag intrekken",
+      "module": "jeugdhulp",
+      "rule": "ouder1 = actor() OR ouder2 = actor() OR jeugdigeActor = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.jeugdhulp.voorziening.gestart": {
+      "title": "Hulp gestart",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'aanbieder' AND aanbieder = actor('aanbieder')",
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "format": "date",
+            "title": "Startdatum"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.voorziening.geevalueerd": {
+      "title": "Evaluatie vastleggen",
+      "module": "jeugdhulp",
+      "rule": "(actor('rol') = 'aanbieder' AND aanbieder = actor('aanbieder')) OR (actor('rol') = 'medewerker' AND actor('team') = 'jeugd')",
+      "input": {
+        "type": "object",
+        "required": [
+          "doelBehaald",
+          "toelichting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "doelBehaald": {
+            "enum": [
+              "ja",
+              "deels",
+              "nee"
+            ],
+            "title": "Is het doel bereikt?"
+          },
+          "toelichting": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Toelichting",
+            "x-persoonsgegeven": "gezondheid"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.voorziening.perspectief-vastgelegd": {
+      "title": "Plan voor na 18 jaar vastleggen",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'jeugd'",
+      "input": {
+        "type": "object",
+        "required": [
+          "plan"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wonen, werk of school, inkomen, zorg en steun",
+            "x-persoonsgegeven": "gezondheid"
+          }
+        }
+      }
+    },
+    "nl.vng.jeugdhulp.voorziening.beeindigd": {
+      "title": "Hulp beëindigen",
+      "module": "jeugdhulp",
+      "rule": "actor('rol') = 'systeem' OR (actor('rol') = 'aanbieder' AND aanbieder = actor('aanbieder')) OR (actor('rol') = 'medewerker' AND actor('team') = 'jeugd')",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "enum": [
+              "doel-bereikt",
+              "termijn-voorbij",
+              "voortijdig",
+              "verhuisd",
+              "achttien",
+              "andere-hulp"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    }
+  }
+}

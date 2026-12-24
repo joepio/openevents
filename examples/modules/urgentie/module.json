@@ -1,0 +1,78 @@
+{
+  "id": "urgentie",
+  "version": "0.1.0",
+  "title": "Urgentie voor een woning",
+  "description": "Woningurgentie (Huisvestingswet en huisvestingsverordening): urgentiewijzer vooraf, leges (niet na geweld), acht weken met vier erbij, termijn staat stil bij een aanvulling, advies door een commissie, zo sober mogelijk zoekprofiel, zesentwintig weken geldig en een keer te verlengen, intrekken na weigeren van een passende woning, afgeschermd dossier na geweld.",
+  "profile": "nl.vng.urgentie",
+  "reageert": [
+    "nl.vng.urgentie.",
+    "nl.vng.betalingen.betaling.voldaan",
+    "nl.vng.betalingen.betaling.verlopen"
+  ],
+  "actor": "urn:openevents:module:urgentie",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "wijzer": {
+      "title": "Heeft urgentie zin voor mij?",
+      "description": "Voorlopig antwoord met redenen, zonder iets op te slaan.",
+      "input": {
+        "type": "object",
+        "required": [
+          "categorie",
+          "woontHier",
+          "zelfOplossen",
+          "zelfVeroorzaakt",
+          "inkomen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "categorie": {
+            "enum": [
+              "mantelzorg",
+              "geweld",
+              "statushouder",
+              "uitstroom",
+              "medisch",
+              "sociaal"
+            ],
+            "title": "Reden",
+            "enumNames": [
+              "Mantelzorg",
+              "Opvang na geweld",
+              "Statushouder",
+              "Uit een instelling",
+              "Medisch",
+              "Sociaal"
+            ]
+          },
+          "woontHier": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Hoeveel jaar woont u in de regio?"
+          },
+          "zelfOplossen": {
+            "type": "boolean",
+            "title": "Kunt u zelf iets vinden, ook met hulp?"
+          },
+          "zelfVeroorzaakt": {
+            "type": "boolean",
+            "title": "Ontstond het probleem door uw eigen keuze?"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Gezinsinkomen per jaar",
+            "description": "In centen"
+          },
+          "dakloosBinnen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Over hoeveel weken moet u uw woning uit?"
+          }
+        }
+      }
+    }
+  }
+}

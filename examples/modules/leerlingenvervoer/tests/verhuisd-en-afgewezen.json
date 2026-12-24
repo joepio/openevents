@@ -1,0 +1,21 @@
+{
+  "naam": "Aanvulling en verdagen, eigen bijdrage, afwijzing binnen zes kilometer, en een verhuizing die het vervoer opnieuw laat bekijken",
+  "personen": {"mam": {"rol": "inwoner"}, "pap": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "lot": {"rol": "medewerker", "team": "leerlingenvervoer"}, "wim": {"rol": "medewerker", "team": "wmo"}, "fien": {"rol": "medewerker", "team": "financien"}, "kcc": {"rol": "kcc"}, "taxi": {"rol": "vervoerder", "vervoerder": "rit"}, "ander": {"rol": "vervoerder", "vervoerder": "elders"}, "bea": {"rol": "medewerker", "team": "burgerzaken"}},
+  "stappen": [
+    {"nu": "2027-05-03T09:00:00Z"},
+    {"gegeven": [{"id": "urn:brp:kai", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/kai", "naam": "Kai", "geboortedatum": "2018-05-10", "adres": "urn:bag:a1"}, {"id": "urn:brp:mam", "type": "nl.vng.basisregistraties.persoon", "actor": "https://id.example.nl/mam", "naam": "Mam", "geboortedatum": "1985-01-01", "adres": "urn:bag:a1", "kinderen": ["urn:brp:kai"]}]},
+    {"door": "mam", "doe": "nl.vng.leerlingenvervoer.aanvraag.ingediend", "subject": "urn:lv:1", "data": {"leerling": "urn:brp:kai", "school": "De Wissel", "schooljaar": "2027-2028", "schoolsoort": "sbo", "afstandKm": 5, "gehandicapt": false, "inkomen": 3500000, "schema": [{"dag": 1, "deel": "heen", "wijze": "taxi", "ouder": "ouder1"}, {"dag": 1, "deel": "terug", "wijze": "taxi", "ouder": "ouder1"}, {"dag": 2, "deel": "heen", "wijze": "taxi", "ouder": "ouder1"}]}},
+    {"door": "lot", "doe": "nl.vng.leerlingenvervoer.aanvraag.aanvulling-gevraagd", "subject": "urn:lv:1", "data": {"wat": "Hoe ver is de school precies?"}},
+    {"door": "lot", "doe": "nl.vng.leerlingenvervoer.aanvraag.besloten", "subject": "urn:lv:1", "data": {"wijze": "geen", "motivering": "x"}, "verwacht": "geweigerd", "reden": "niet compleet"},
+    {"door": "mam", "doe": "nl.vng.leerlingenvervoer.aanvraag.aangevuld", "subject": "urn:lv:1", "data": {"afstandKm": 7.5, "reistijdOv": 95, "reistijdTaxi": 25}},
+    {"door": "lot", "doe": "nl.vng.leerlingenvervoer.aanvraag.verdaagd", "subject": "urn:lv:1", "data": {"motivering": "Druk"}},
+    {"door": "lot", "doe": "nl.vng.leerlingenvervoer.aanvraag.verdaagd", "subject": "urn:lv:1", "data": {"motivering": "Druk"}, "verwacht": "geweigerd", "reden": "al een keer"},
+    {"stand": "urn:lv:1", "door": "mam", "bevat": {"beslisTot": "2027-08-09T23:59:59.000Z"}},
+    {"door": "lot", "doe": "nl.vng.leerlingenvervoer.aanvraag.besloten", "subject": "urn:lv:1", "data": {"wijze": "taxi", "vervoerder": "rit", "motivering": "De bus duurt te lang."}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:lv:1'"}, "door": "mam", "bevat": [{"bedrag": 65000, "omschrijving": "~eigen bijdrage"}]},
+    {"door": "mam", "doe": "nl.vng.leerlingenvervoer.aanvraag.ingediend", "subject": "urn:lv:2", "data": {"leerling": "urn:brp:kai", "school": "De Wissel", "schooljaar": "2028-2029", "schoolsoort": "bo", "afstandKm": 3, "gehandicapt": false, "inkomen": 3500000, "schema": [{"dag": 1, "deel": "heen", "wijze": "taxi", "ouder": "ouder1"}, {"dag": 1, "deel": "terug", "wijze": "taxi", "ouder": "ouder1"}]}},
+    {"door": "lot", "doe": "nl.vng.leerlingenvervoer.aanvraag.besloten", "subject": "urn:lv:2", "data": {"wijze": "geen", "motivering": "De school is dichtbij."}},
+    {"stand": "urn:lv:2", "door": "mam", "bevat": {"status": "afgewezen"}},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:lv:2' AND onderwerp = 'Geen leerlingenvervoer'"}, "door": "mam", "aantal": 1}
+  ]
+}

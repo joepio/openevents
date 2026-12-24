@@ -1,0 +1,665 @@
+{
+  "id": "nl.vng.inburgering",
+  "version": "0.1.0",
+  "title": "Inburgering",
+  "description": "Brede intake, plan inburgering en participatie, drie leerroutes, uren en examens, begeleiding en handhaving.",
+  "types": {
+    "nl.vng.inburgering.traject": {
+      "title": "Inburgeringstraject",
+      "queryable": [
+        "inburgeraar",
+        "status",
+        "doelgroep",
+        "taalschool",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "inburgeraar",
+          "doelgroep",
+          "ingeschreven",
+          "pipVoor",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "inburgeraar": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "doelgroep": {
+            "enum": [
+              "asielstatushouder",
+              "gezinsmigrant"
+            ]
+          },
+          "ingeschreven": {
+            "type": "string",
+            "format": "date"
+          },
+          "pipVoor": {
+            "type": "string"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "team": {
+            "type": "string"
+          },
+          "leerbaarheid": {
+            "enum": [
+              "B1",
+              "onderwijs",
+              "Z"
+            ],
+            "title": "Route",
+            "enumNames": [
+              "B1-route",
+              "Onderwijsroute",
+              "Zelfredzaamheidsroute"
+            ]
+          },
+          "intake": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "pip": {
+            "type": "object"
+          },
+          "termijnTot": {
+            "type": "string"
+          },
+          "uren": {
+            "type": "object"
+          },
+          "behaald": {
+            "type": "object"
+          },
+          "ontzorgdTot": {
+            "type": "string",
+            "x-persoonsgegeven": "financieel"
+          },
+          "nietVerschenen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "waarschuwing": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "boetes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-persoonsgegeven": "financieel"
+          },
+          "boetevoorstel": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "taalschool": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "aangemeld",
+              "intake",
+              "plan",
+              "loopt",
+              "ingeburgerd",
+              "ontheven",
+              "verhuisd"
+            ]
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "inburgeraar = actor() OR actor('team') = 'inburgering' OR (actor('rol') = 'taalschool' AND taalschool = actor('taalschool')) OR actor('rol') = 'duo' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "inburgeraar = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'taalschool'",
+            "show": [
+              "nummer",
+              "inburgeraar",
+              "pip",
+              "uren",
+              "behaald",
+              "termijnTot",
+              "status"
+            ]
+          },
+          {
+            "when": "actor('rol') = 'duo'",
+            "show": [
+              "nummer",
+              "inburgeraar",
+              "doelgroep",
+              "ingeschreven",
+              "pip",
+              "uren",
+              "behaald",
+              "termijnTot",
+              "status"
+            ]
+          },
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "pipVoor",
+              "behandelaar"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P7Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.inburgering.traject.aangemeld": {
+      "title": "Inburgeringsplichtige aanmelden",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'duo' OR (actor('rol') = 'medewerker' AND actor('team') = 'inburgering')",
+      "input": {
+        "type": "object",
+        "required": [
+          "inburgeraar",
+          "doelgroep",
+          "ingeschreven"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "inburgeraar": {
+            "type": "string",
+            "title": "Inburgeraar",
+            "minLength": 1
+          },
+          "doelgroep": {
+            "enum": [
+              "asielstatushouder",
+              "gezinsmigrant"
+            ],
+            "title": "Doelgroep"
+          },
+          "ingeschreven": {
+            "type": "string",
+            "format": "date",
+            "title": "Ingeschreven in de BRP"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.uitgenodigd": {
+      "title": "Uitnodigen voor een gesprek",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "op",
+          "waar"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Wanneer?",
+            "format": "date-time"
+          },
+          "waar": {
+            "type": "string",
+            "title": "Waar?",
+            "minLength": 1
+          },
+          "tolk": {
+            "type": "string",
+            "title": "Tolk (taal)"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.niet-verschenen": {
+      "title": "Niet verschenen vastleggen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verwijtbaar"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Reden, als die bekend is",
+            "x-vrijeTekst": true
+          },
+          "verwijtbaar": {
+            "type": "boolean",
+            "title": "Zonder goede reden"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.leerbaarheid-getoetst": {
+      "title": "Leerbaarheidstoets vastleggen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "advies"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "advies": {
+            "enum": [
+              "B1",
+              "onderwijs",
+              "Z"
+            ],
+            "title": "Route",
+            "enumNames": [
+              "B1-route",
+              "Onderwijsroute",
+              "Zelfredzaamheidsroute"
+            ]
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.intake-gedaan": {
+      "title": "Brede intake vastleggen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "taalniveau",
+          "wensen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "taalniveau": {
+            "enum": [
+              "geen",
+              "A1",
+              "A2",
+              "B1"
+            ],
+            "title": "Taalniveau"
+          },
+          "opleiding": {
+            "type": "string",
+            "title": "Opleiding en werkervaring"
+          },
+          "thuis": {
+            "type": "string",
+            "title": "Gezin, gezondheid en steun",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "wensen": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat wil de inburgeraar zelf?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.plan-vastgesteld": {
+      "title": "Plan (PIP) vaststellen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "route",
+          "urenPerWeek",
+          "ondersteuning",
+          "besproken"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "route": {
+            "enum": [
+              "B1",
+              "onderwijs",
+              "Z"
+            ],
+            "title": "Route",
+            "enumNames": [
+              "B1-route",
+              "Onderwijsroute",
+              "Zelfredzaamheidsroute"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Waarom een andere route dan het advies?",
+            "x-vrijeTekst": true
+          },
+          "taalschool": {
+            "type": "string",
+            "title": "Taalschool"
+          },
+          "urenPerWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Uren per week"
+          },
+          "ondersteuning": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Hulp en gesprekken"
+          },
+          "besproken": {
+            "type": "boolean",
+            "title": "Besproken met de inburgeraar"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.route-gewijzigd": {
+      "title": "Van route wisselen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "route",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "route": {
+            "enum": [
+              "B1",
+              "onderwijs",
+              "Z"
+            ],
+            "title": "Route",
+            "enumNames": [
+              "B1-route",
+              "Onderwijsroute",
+              "Zelfredzaamheidsroute"
+            ]
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.uren-vastgelegd": {
+      "title": "Uren vastleggen",
+      "module": "inburgering",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = 'inburgering') OR (actor('rol') = 'taalschool' AND taalschool = actor('taalschool'))",
+      "input": {
+        "type": "object",
+        "required": [
+          "onderdeel",
+          "uren",
+          "maand"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "onderdeel": {
+            "enum": [
+              "taal",
+              "zelfredzaamheid",
+              "participatie",
+              "PVT",
+              "MAP"
+            ],
+            "title": "Onderdeel"
+          },
+          "uren": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Uren"
+          },
+          "maand": {
+            "type": "string",
+            "title": "Maand",
+            "pattern": "^\\d{4}-\\d{2}$"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.examen-behaald": {
+      "title": "Examenuitslag vastleggen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'duo'",
+      "input": {
+        "type": "object",
+        "required": [
+          "onderdeel",
+          "niveau"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "onderdeel": {
+            "enum": [
+              "lezen",
+              "luisteren",
+              "schrijven",
+              "spreken",
+              "KNM"
+            ],
+            "title": "Onderdeel"
+          },
+          "niveau": {
+            "enum": [
+              "A2",
+              "B1",
+              "behaald"
+            ],
+            "title": "Niveau"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.voortgang-besproken": {
+      "title": "Voortgangsgesprek vastleggen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verslag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verslag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is besproken?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.gewaarschuwd": {
+      "title": "Waarschuwen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat",
+          "herstelVoor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Welke afspraak is niet nagekomen?",
+            "x-vrijeTekst": true
+          },
+          "herstelVoor": {
+            "type": "string",
+            "format": "date",
+            "title": "Herstel voor"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.boete-voorgesteld": {
+      "title": "Boete voorstellen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "bedrag",
+          "motivering",
+          "omstandigheden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bedrag": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Bedrag (centen)"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "omstandigheden": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Persoonlijke omstandigheden",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.boete-besloten": {
+      "title": "Beslissen over de boete",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "opleggen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "opleggen": {
+            "type": "boolean",
+            "title": "Boete opleggen"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.termijn-verlengd": {
+      "title": "Termijn verlengen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'duo'",
+      "input": {
+        "type": "object",
+        "required": [
+          "maanden",
+          "grond"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "maanden": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Maanden",
+            "maximum": 24
+          },
+          "grond": {
+            "enum": [
+              "bijna-klaar",
+              "niet-verwijtbaar",
+              "alfabetisering"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.ontheven": {
+      "title": "Ontheffing vastleggen",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'duo'",
+      "input": {
+        "type": "object",
+        "required": [
+          "grond"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "grond": {
+            "enum": [
+              "medisch",
+              "aantoonbaar-ingeburgerd"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.inburgering.traject.overgedragen": {
+      "title": "Overdragen na verhuizing",
+      "module": "inburgering",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inburgering'",
+      "input": {
+        "type": "object",
+        "required": [
+          "gemeente"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "gemeente": {
+            "type": "string",
+            "title": "Nieuwe gemeente",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

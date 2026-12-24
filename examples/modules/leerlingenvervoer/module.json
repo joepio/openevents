@@ -1,0 +1,107 @@
+{
+  "id": "leerlingenvervoer",
+  "version": "0.1.0",
+  "title": "Leerlingenvervoer",
+  "description": "Leerlingenvervoer: beslisboom uit een gemeentelijke verordening (kilometergrens, dichtstbijzijnde school, fiets, openbaar vervoer, eigen vervoer, taxi), acht weken met een keer zes erbij, schema per dagdeel voor ouders op twee adressen, ritten afmelden, kilometervergoeding per ouder, ritlijst voor de vervoerder en regels bij wangedrag.",
+  "profile": "nl.vng.leerlingenvervoer",
+  "reageert": [
+    "nl.vng.leerlingenvervoer.",
+    "nl.vng.verhuizing.verhuizing.verwerkt"
+  ],
+  "actor": "urn:openevents:module:leerlingenvervoer",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "advies": {
+      "title": "Heb ik recht op vervoer?",
+      "description": "Advies volgens de verordening, zonder iets op te slaan.",
+      "input": {
+        "type": "object",
+        "required": [
+          "schoolsoort",
+          "afstandKm"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "schoolsoort": {
+            "enum": [
+              "bo",
+              "sbo",
+              "so",
+              "vo",
+              "vso"
+            ],
+            "title": "Soort onderwijs",
+            "enumNames": [
+              "Basisonderwijs",
+              "Speciaal basisonderwijs",
+              "Speciaal onderwijs",
+              "Voortgezet onderwijs",
+              "Voortgezet speciaal onderwijs"
+            ]
+          },
+          "afstandKm": {
+            "type": "number",
+            "minimum": 0,
+            "title": "Afstand tot de school (km)"
+          },
+          "gehandicapt": {
+            "type": "boolean",
+            "title": "Kan door een handicap niet zelf reizen"
+          },
+          "kanFietsen": {
+            "type": "boolean",
+            "title": "Kan (met begeleiding) fietsen"
+          },
+          "reistijdOv": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reistijd openbaar vervoer (minuten)"
+          },
+          "reistijdTaxi": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reistijd met de taxi (minuten)"
+          },
+          "kanBrengen": {
+            "type": "boolean",
+            "title": "Ouders kunnen en willen zelf brengen"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Gezinsinkomen per jaar",
+            "description": "In centen"
+          },
+          "pleegouder": {
+            "type": "boolean",
+            "title": "Pleegouder"
+          },
+          "dichterbij": {
+            "type": "boolean",
+            "title": "Er is een geschikte school dichterbij"
+          }
+        }
+      }
+    },
+    "ritlijst": {
+      "title": "Ritlijst van een dag",
+      "description": "Alle taxiritten van een vervoerder op een datum, zonder afgemelde ritten.",
+      "input": {
+        "type": "object",
+        "required": [
+          "datum"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          }
+        }
+      }
+    }
+  }
+}

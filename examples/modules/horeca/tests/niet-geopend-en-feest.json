@@ -1,0 +1,19 @@
+{
+  "naam": "Vergunning vervalt als de zaak niet opengaat, en een ontheffing voor het dorpsfeest",
+  "personen": {"huub": {"rol": "organisatie"}, "buur": {"rol": "inwoner"}, "vera": {"rol": "medewerker", "team": "vergunningen"}, "bo": {"rol": "medewerker", "team": "burgemeester"}, "pol": {"rol": "medewerker", "team": "politie"}, "bib": {"rol": "medewerker", "team": "bibob"}, "han": {"rol": "medewerker", "team": "handhaving"}, "wim": {"rol": "medewerker", "team": "wmo"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-02-01T09:00:00Z"},
+    {"door": "huub", "doe": "nl.vng.horeca.vergunning.aangevraagd", "subject": "urn:ho:1", "data": {"zaaknaam": "Café Demo", "kvk": "12345678", "adres": "Markt 1", "soort": "horeca", "oppervlakte": 60, "leidinggevenden": [{"naam": "Huub", "geboortedatum": "1990-01-01", "sociaalHygienisch": "SVH1"}]}},
+    {"door": "huub", "doe": "nl.vng.betalingen.betaling.voldaan", "subject": "urn:ho:1/betaling/leges", "data": {}},
+    {"door": "pol", "doe": "nl.vng.toetsen.toets.uitgevoerd", "subject": "urn:ho:1/toets/politie", "data": {"uitkomst": "akkoord"}},
+    {"door": "bib", "doe": "nl.vng.toetsen.toets.uitgevoerd", "subject": "urn:ho:1/toets/bibob", "data": {"uitkomst": "akkoord"}},
+    {"door": "bo", "doe": "nl.vng.horeca.vergunning.besloten", "subject": "urn:ho:1", "data": {"verlenen": true, "motivering": "Akkoord."}},
+    {"wekkers": "2027-08-02T09:00:00Z"},
+    {"stand": "urn:ho:1", "door": "huub", "bevat": {"status": "vervallen"}},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:ho:1' AND onderwerp = 'Uw vergunning geldt niet meer'"}, "door": "huub", "aantal": 1},
+    {"door": "buur", "doe": "nl.vng.horeca.ontheffing.aangevraagd", "subject": "urn:on:1", "data": {"evenement": "Dorpsfeest", "plek": "Plein", "van": "2027-08-20", "tot": "2027-09-05", "leidinggevende": {"naam": "Buur", "geboortedatum": "1990-01-01"}}, "verwacht": "geweigerd", "reden": "hoogstens 12 dagen"},
+    {"door": "buur", "doe": "nl.vng.horeca.ontheffing.aangevraagd", "subject": "urn:on:1", "data": {"evenement": "Dorpsfeest", "plek": "Plein", "van": "2027-08-20", "tot": "2027-08-22", "leidinggevende": {"naam": "Buur", "geboortedatum": "1990-01-01"}}},
+    {"door": "vera", "doe": "nl.vng.horeca.ontheffing.besloten", "subject": "urn:on:1", "data": {"verlenen": true, "motivering": "Kleinschalig feest."}},
+    {"stand": "urn:on:1", "door": "buur", "bevat": {"status": "verleend"}}
+  ]
+}

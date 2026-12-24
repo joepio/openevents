@@ -1,0 +1,656 @@
+{
+  "id": "nl.vng.urgentie",
+  "version": "0.1.0",
+  "title": "Urgentie voor een woning",
+  "description": "Vooraf checken, aanvragen, intake, advies van de commissie, besluit, zoekprofiel, verlengen en intrekken.",
+  "types": {
+    "nl.vng.urgentie.aanvraag": {
+      "title": "Aanvraag urgentie",
+      "queryable": [
+        "aanvrager",
+        "status",
+        "categorie",
+        "team",
+        "geheim"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "aanvrager",
+          "categorie",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "aanvrager": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "categorie": {
+            "enum": [
+              "mantelzorg",
+              "geweld",
+              "statushouder",
+              "uitstroom",
+              "medisch",
+              "sociaal"
+            ],
+            "title": "Reden",
+            "enumNames": [
+              "Mantelzorg",
+              "Opvang na geweld",
+              "Statushouder",
+              "Uit een instelling",
+              "Medisch",
+              "Sociaal"
+            ]
+          },
+          "geheim": {
+            "type": "boolean"
+          },
+          "situatie": {
+            "type": "string",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "antwoorden": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "huishouden": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "toestemmingDelen": {
+            "type": "boolean"
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "restDagen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "intake": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "advies": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "behandelaar": {
+            "type": "string"
+          },
+          "besluit": {
+            "type": "object",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "verlengd": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "wacht-op-betaling",
+              "in-behandeling",
+              "onvolledig",
+              "advies",
+              "toegekend",
+              "afgewezen",
+              "ingetrokken",
+              "buiten-behandeling"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "aanvrager = actor() OR actor('team') IN ('wonen', 'urgentiecommissie') OR (actor('rol') = 'kcc' AND geheim = false) OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "aanvrager = actor()",
+        "about": "actor('rol') = 'systeem' OR (actor('rol') = 'kcc' AND geheim = false)",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "ingediend",
+              "beslisTot"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.urgentie.verklaring": {
+      "title": "Urgentieverklaring",
+      "queryable": [
+        "zaak",
+        "aanvrager",
+        "status",
+        "tot",
+        "delen"
+      ],
+      "references": [
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "aanvrager",
+          "van",
+          "tot",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "aanvrager": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "nummer": {
+            "type": "string"
+          },
+          "zoekprofiel": {
+            "type": "object"
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "uiterlijk": {
+            "type": "string"
+          },
+          "weigeringen": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-vrijeTekst": true
+          },
+          "reacties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "delen": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "geldig",
+              "verlengd",
+              "ingetrokken",
+              "vervallen",
+              "gehuisvest"
+            ]
+          },
+          "reden": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "(actor('rol') = 'corporatie' AND delen = true) OR (actor('rol') <> 'corporatie' AND readable(zaak, 'all'))",
+        "create": "false",
+        "write": "false",
+        "mine": "aanvrager = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'corporatie'",
+            "show": [
+              "nummer",
+              "aanvrager",
+              "zoekprofiel",
+              "van",
+              "tot",
+              "weigeringen",
+              "reacties",
+              "delen",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.urgentie.aanvraag.ingediend": {
+      "title": "Urgentie aanvragen",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "categorie",
+          "woontHier",
+          "zelfOplossen",
+          "zelfVeroorzaakt",
+          "inkomen",
+          "situatie",
+          "huishouden",
+          "toestemmingDelen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "categorie": {
+            "enum": [
+              "mantelzorg",
+              "geweld",
+              "statushouder",
+              "uitstroom",
+              "medisch",
+              "sociaal"
+            ],
+            "title": "Reden",
+            "enumNames": [
+              "Mantelzorg",
+              "Opvang na geweld",
+              "Statushouder",
+              "Uit een instelling",
+              "Medisch",
+              "Sociaal"
+            ]
+          },
+          "woontHier": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Hoeveel jaar woont u in de regio?"
+          },
+          "zelfOplossen": {
+            "type": "boolean",
+            "title": "Kunt u zelf iets vinden, ook met hulp?"
+          },
+          "zelfVeroorzaakt": {
+            "type": "boolean",
+            "title": "Ontstond het probleem door uw eigen keuze?"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Gezinsinkomen per jaar",
+            "description": "In centen"
+          },
+          "dakloosBinnen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Over hoeveel weken moet u uw woning uit?"
+          },
+          "situatie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat is er aan de hand?",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "huishouden": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Met hoeveel mensen gaat u wonen?"
+          },
+          "toestemmingDelen": {
+            "type": "boolean",
+            "title": "Woningcorporaties mogen mijn verklaring zien"
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.aanvulling-gevraagd": {
+      "title": "Gegevens opvragen",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wonen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat ontbreekt er?"
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.aangevuld": {
+      "title": "Gegevens aanvullen",
+      "module": "urgentie",
+      "rule": "aanvrager = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "toelichting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toelichting": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Uw aanvulling",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bestanden"
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.betaald": {
+      "title": "Leges betaald",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.urgentie.aanvraag.vervallen": {
+      "title": "Niet betaald: aanvraag vervalt",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.urgentie.aanvraag.termijn-verlengd": {
+      "title": "Termijn verlengen",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wonen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.intake-gedaan": {
+      "title": "Intakegesprek vastleggen",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wonen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verslag",
+          "noodzaak",
+          "voorstel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verslag": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Verslag",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "noodzaak": {
+            "type": "boolean",
+            "title": "Er is een dringende noodzaak"
+          },
+          "voorstel": {
+            "enum": [
+              "toekennen",
+              "afwijzen"
+            ],
+            "title": "Voorstel"
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.geadviseerd": {
+      "title": "Advies geven",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'urgentiecommissie'",
+      "input": {
+        "type": "object",
+        "required": [
+          "advies",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "advies": {
+            "enum": [
+              "toekennen",
+              "afwijzen"
+            ],
+            "title": "Advies"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.besloten": {
+      "title": "Beslissen over urgentie",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wonen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "toekennen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toekennen": {
+            "type": "boolean",
+            "title": "Urgentie geven"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "hardheid": {
+            "type": "string",
+            "title": "Hardheidsclausule: waarom toch?",
+            "x-vrijeTekst": true
+          },
+          "woningtype": {
+            "enum": [
+              "appartement",
+              "eengezinswoning"
+            ],
+            "title": "Woningtype"
+          },
+          "kamers": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Kamers"
+          },
+          "wijken": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Wijken"
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "urgentie",
+      "rule": "aanvrager = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.urgentie.verklaring.woning-aangeboden": {
+      "title": "Aangeboden woning vastleggen",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'corporatie'",
+      "input": {
+        "type": "object",
+        "required": [
+          "woning",
+          "passend",
+          "uitkomst"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "woning": {
+            "type": "string",
+            "title": "Woning",
+            "minLength": 1
+          },
+          "passend": {
+            "type": "boolean",
+            "title": "Past in het zoekprofiel"
+          },
+          "uitkomst": {
+            "enum": [
+              "geaccepteerd",
+              "geweigerd"
+            ],
+            "title": "Uitkomst"
+          },
+          "reden": {
+            "type": "string",
+            "title": "Reden van de weigering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.verklaring.verlenging-gevraagd": {
+      "title": "Verlenging vragen",
+      "module": "urgentie",
+      "rule": "aanvrager = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "reacties"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reacties": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Op hoeveel woningen heeft u gereageerd?"
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.verklaring.verlenging-besloten": {
+      "title": "Beslissen over verlenging",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wonen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verlengen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verlengen": {
+            "type": "boolean",
+            "title": "Verlengen"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.verklaring.ingetrokken": {
+      "title": "Verklaring intrekken",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'wonen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.urgentie.verklaring.vervallen": {
+      "title": "Verklaring vervallen",
+      "module": "urgentie",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

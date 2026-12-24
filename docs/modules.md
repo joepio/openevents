@@ -59,7 +59,7 @@ examples/modules/<module>/
 
 **Basisprofiel.** Elke module schrijft zonder eigen typen in `openevents.basis`: `openevents.wekker` (termijnen als resources, zichtbaar en in de audit trail), `openevents.bericht` (berichten aan een persoon, een team of `mailto:`) en `openevents.taak` (werkvoorraad: voor wie of welk team, met de handeling die de taak afrondt).
 
-**Standaardbibliotheek (prelude).** Elke module krijgt dezelfde hulpfuncties: `tijd` (dagen, weken, maanden, werkdagen met Nederlandse feestdagen, termijnen, leesbare datums), `euro`, `maak`/`wijzig`/`verwijder`, `wekkers.zet/verzet/annuleer`, `bericht`/`verstuur`, `taak.open/klaar/vervalt`, `stand(subject)` en `query(type, filter)` (lezen met de rechten van de module), `afstand` (haversine; CQL2 heeft hier nog geen ruimtelijke operatoren), `weiger`, `klaar`.
+**Standaardbibliotheek (prelude).** Elke module krijgt dezelfde hulpfuncties: `tijd` (dagen, weken, maanden, werkdagen met Nederlandse feestdagen, termijnen, leesbare datums), `tijd.leeftijd`, `brp.persoon/ouders`, `euro`, `maak`/`wijzig`/`verwijder`, `wekkers.zet/verzet/annuleer`, `bericht`/`verstuur`, `taak.open/klaar/vervalt`, `stand(subject)` en `query(type, filter)` (lezen met de rechten van de module), `afstand` (haversine; CQL2 heeft hier nog geen ruimtelijke operatoren), `weiger`, `klaar`.
 
 **Samenwerken tussen modules gaat via handelingen.** Paspoort vraagt een betaling met `nl.vng.betalingen.betaling.gevraagd` en reageert op `voldaan`. Parkeren reageert op `nl.vng.verhuizing.verhuizing.verwerkt`. Bezwaar leest het besluit van een andere zaak met `stand()`. Er is per handeling precies één module die beslist.
 

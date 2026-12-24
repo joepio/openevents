@@ -1,0 +1,16 @@
+{
+  "id": "horeca",
+  "version": "0.1.0",
+  "title": "Horeca",
+  "description": "Horeca (Alcoholwet): aanvraag met leidinggevenden van 21 jaar en ouder en sociale hygiëne, minimaal 35 vierkante meter, toets door politie en op Bibob, besluit door de burgemeester, wijzigen van leidinggevenden met een melding, schorsen tot twaalf weken, vervallen als er niet wordt geopend, en ontheffing voor maximaal twaalf dagen.",
+  "profile": "nl.vng.horeca",
+  "reageert": [
+    "nl.vng.horeca.",
+    "nl.vng.betalingen.betaling.voldaan",
+    "nl.vng.toetsen.toets.uitgevoerd"
+  ],
+  "actor": "urn:openevents:module:horeca",
+  "claims": {
+    "rol": "systeem"
+  }
+}

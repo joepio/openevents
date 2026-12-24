@@ -1,0 +1,22 @@
+{
+  "naam": "Bijzondere bijstand: bewijs opvragen, draagkracht, eerst de zorgverzekeraar, een lening voor een koelkast en een voorstel dat terugkomt",
+  "personen": {"omar": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "ria": {"rol": "medewerker", "team": "inkomen"}, "ben": {"rol": "medewerker", "team": "inkomen"}, "wim": {"rol": "medewerker", "team": "wmo"}, "fien": {"rol": "medewerker", "team": "financien"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-03-01T09:00:00Z"},
+    {"vraag": "minima/berekening", "door": "omar", "data": {"regeling": "bijzondere-bijstand", "leefvorm": "alleenstaand", "inkomen": 100000, "vermogen": 0, "kosten": [{"soort": "medisch", "bedrag": 20000}]}, "bevat": {"recht": false}},
+    {"door": "omar", "doe": "nl.vng.minima.aanvraag.ingediend", "subject": "urn:mi:1", "data": {"regeling": "bijzondere-bijstand", "leefvorm": "alleenstaand", "inkomen": 154000, "vermogen": 0, "kosten": [{"soort": "duurzame-goederen", "bedrag": 45000}, {"soort": "medisch", "bedrag": 20000, "elders": 15000}], "rekening": "NL91ABNA0417164300"}},
+    {"stand": "urn:mi:1", "door": "omar", "bevat": {"beslisTot": "2027-04-26T23:59:59.000Z"}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.aanvulling-gevraagd", "subject": "urn:mi:1", "data": {"wat": "Stuur uw loonstrook."}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.voorgesteld", "subject": "urn:mi:1", "data": {"toekennen": true, "motivering": "x"}, "verwacht": "geweigerd", "reden": "niet compleet"},
+    {"door": "omar", "doe": "nl.vng.minima.aanvraag.aangevuld", "subject": "urn:mi:1", "data": {"inkomen": 155000}},
+    {"stand": "urn:mi:1", "door": "ria", "bevat": {"berekening": {"recht": true, "bedrag": 45800, "draagkracht": 4200, "vorm": "lening"}}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.voorgesteld", "subject": "urn:mi:1", "data": {"toekennen": true, "motivering": "Koelkast kapot."}},
+    {"door": "ben", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:1", "data": {"akkoord": false}, "verwacht": "geweigerd", "reden": "Schrijf op"},
+    {"door": "ben", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:1", "data": {"akkoord": false, "reden": "Vorm uitleggen."}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.voorgesteld", "subject": "urn:mi:1", "data": {"toekennen": true, "motivering": "Voldoet aan de regels."}},
+    {"door": "ria", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:1", "data": {"akkoord": true}, "verwacht": "geweigerd", "reden": "Een ander"},
+    {"door": "ben", "doe": "nl.vng.minima.aanvraag.besloten", "subject": "urn:mi:1", "data": {"akkoord": true}},
+    {"query": {"type": "nl.vng.uitbetalingen.uitbetaling", "filter": "zaak = 'urn:mi:1'"}, "door": "fien", "bevat": [{"bedrag": 45800, "rekening": "NL91ABNA0417164300"}]},
+    {"query": {"type": "openevents.bericht", "filter": "zaak = 'urn:mi:1' AND onderwerp = 'U krijgt geld van de gemeente'"}, "door": "omar", "bevat": [{"tekst": "~Dit is een lening"}]}
+  ]
+}

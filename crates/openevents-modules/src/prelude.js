@@ -32,6 +32,8 @@ const tijd = {
   eindeDag: (iso) => iso.slice(0, 10) + "T23:59:59.000Z",
   // Hele dagen van a naar b (b later is positief).
   verschilDagen: (a, b) => Math.round((new Date(tijd.datum(b)).getTime() - new Date(tijd.datum(a)).getTime()) / DAG_MS),
+  // Leeftijd in hele jaren op een moment.
+  leeftijd: (geboren, op) => Number(op.slice(0, 4)) - Number(geboren.slice(0, 4)) - (op.slice(5, 10) < geboren.slice(5, 10) ? 1 : 0),
   leesbaar: (iso) => {
     const d = new Date(iso);
     const m = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus",
@@ -162,6 +164,8 @@ const brp = {
     const r = query("nl.vng.basisregistraties.persoon", _eq("actor", actor));
     return r.length ? r[0] : null;
   },
+  // De actors van de ouders van een persoon (het id van de persoon).
+  ouders: (kind) => query("nl.vng.basisregistraties.persoon", null, { pageSize: 1000 }).filter((p) => (p.kinderen || []).includes(kind)).map((p) => p.actor),
 };
 const bag = {
   // Een BAG-adres als de bouwsteen Adres uit de formulieren.

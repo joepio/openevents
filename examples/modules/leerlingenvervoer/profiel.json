@@ -1,0 +1,925 @@
+{
+  "id": "nl.vng.leerlingenvervoer",
+  "version": "0.1.0",
+  "title": "Leerlingenvervoer",
+  "description": "Aanvraag voor vervoer naar school, advies volgens de verordening, schema per dagdeel, afmelden, declareren en ritlijst.",
+  "types": {
+    "nl.vng.leerlingenvervoer.aanvraag": {
+      "title": "Aanvraag leerlingenvervoer",
+      "queryable": [
+        "ouder1",
+        "ouder2",
+        "status",
+        "schooljaar",
+        "leerling",
+        "team"
+      ],
+      "references": [
+        "leerling"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "leerling",
+          "ouder1",
+          "school",
+          "schooljaar",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "leerling": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "naam": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder1": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder2": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "school": {
+            "type": "string"
+          },
+          "schooljaar": {
+            "type": "string"
+          },
+          "gegevens": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "gehandicapt": {
+            "type": "boolean",
+            "x-persoonsgegeven": "gezondheid"
+          },
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "rekening": {
+            "type": "string",
+            "x-persoonsgegeven": "financieel"
+          },
+          "samenloop": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aangevraagd": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "verdaagd": {
+            "type": "boolean"
+          },
+          "uitkomst": {
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "aangevraagd",
+              "onvolledig",
+              "toegekend",
+              "afgewezen",
+              "ingetrokken"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "ouder1 = actor() OR ouder2 = actor() OR actor('team') = 'leerlingenvervoer' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "ouder1 = actor() OR ouder2 = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "school",
+              "schooljaar",
+              "beslisTot"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer": {
+      "title": "Vervoer van een leerling",
+      "queryable": [
+        "zaak",
+        "vervoerder",
+        "status",
+        "ouder1",
+        "ouder2",
+        "leerling"
+      ],
+      "references": [
+        "zaak",
+        "leerling"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "leerling",
+          "wijze",
+          "van",
+          "tot",
+          "status"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "leerling": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "naam": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder1": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "ouder2": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "school": {
+            "type": "string"
+          },
+          "wijze": {
+            "enum": [
+              "fiets",
+              "openbaar-vervoer",
+              "eigen-vervoer",
+              "taxi"
+            ]
+          },
+          "begeleiding": {
+            "type": "boolean"
+          },
+          "afstandKm": {
+            "type": "number"
+          },
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "adressen": {
+            "type": "object",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "vervoerder": {
+            "type": "string"
+          },
+          "van": {
+            "type": "string"
+          },
+          "tot": {
+            "type": "string"
+          },
+          "eigenBijdrage": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "gedrag": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-vrijeTekst": true
+          },
+          "geschorstTot": {
+            "type": "string"
+          },
+          "teLaat": {
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "loopt",
+              "geschorst",
+              "gestopt"
+            ]
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "(actor('rol') = 'vervoerder' AND vervoerder = actor('vervoerder')) OR (actor('rol') <> 'vervoerder' AND readable(zaak, 'all'))",
+        "create": "false",
+        "write": "false",
+        "mine": "ouder1 = actor() OR ouder2 = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'vervoerder'",
+            "show": [
+              "naam",
+              "school",
+              "begeleiding",
+              "schema",
+              "adressen",
+              "vervoerder",
+              "van",
+              "tot",
+              "gedrag",
+              "geschorstTot",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.leerlingenvervoer.declaratie": {
+      "title": "Declaratie van gereden kilometers",
+      "queryable": [
+        "zaak",
+        "vervoer",
+        "ouder",
+        "maand"
+      ],
+      "references": [
+        "zaak",
+        "vervoer"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "zaak",
+          "vervoer",
+          "ouder",
+          "maand",
+          "bedrag"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "vervoer": {
+            "type": "string"
+          },
+          "ouder": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "maand": {
+            "type": "string"
+          },
+          "dagen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "rekening": {
+            "type": "string",
+            "x-persoonsgegeven": "financieel"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "ouder = actor() OR actor('team') = 'leerlingenvervoer' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "ouder = actor()"
+      },
+      "retention": {
+        "from": "op",
+        "keep": "P7Y"
+      }
+    },
+    "nl.vng.leerlingenvervoer.afmelding": {
+      "title": "Afmelding van een rit",
+      "queryable": [
+        "vervoer",
+        "vervoerder",
+        "datum",
+        "zaak"
+      ],
+      "references": [
+        "vervoer",
+        "zaak"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "vervoer",
+          "datum",
+          "deel",
+          "opTijd"
+        ],
+        "properties": {
+          "zaak": {
+            "type": "string"
+          },
+          "vervoer": {
+            "type": "string"
+          },
+          "vervoerder": {
+            "type": "string"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date"
+          },
+          "deel": {
+            "enum": [
+              "heen",
+              "terug",
+              "beide"
+            ]
+          },
+          "opTijd": {
+            "type": "boolean"
+          },
+          "door": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "op": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "vervoerder = actor('vervoerder') OR readable(zaak, 'all')",
+        "create": "false",
+        "write": "false"
+      },
+      "retention": {
+        "from": "op",
+        "keep": "P2Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.leerlingenvervoer.aanvraag.ingediend": {
+      "title": "Leerlingenvervoer aanvragen",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "leerling",
+          "school",
+          "schooljaar",
+          "schoolsoort",
+          "afstandKm",
+          "inkomen",
+          "schema"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "leerling": {
+            "type": "string",
+            "title": "Voor welk kind?",
+            "minLength": 1
+          },
+          "school": {
+            "type": "string",
+            "title": "School",
+            "minLength": 1
+          },
+          "schooljaar": {
+            "type": "string",
+            "title": "Schooljaar",
+            "pattern": "^\\d{4}-\\d{4}$"
+          },
+          "schoolsoort": {
+            "enum": [
+              "bo",
+              "sbo",
+              "so",
+              "vo",
+              "vso"
+            ],
+            "title": "Soort onderwijs",
+            "enumNames": [
+              "Basisonderwijs",
+              "Speciaal basisonderwijs",
+              "Speciaal onderwijs",
+              "Voortgezet onderwijs",
+              "Voortgezet speciaal onderwijs"
+            ]
+          },
+          "afstandKm": {
+            "type": "number",
+            "minimum": 0,
+            "title": "Afstand tot de school (km)"
+          },
+          "gehandicapt": {
+            "type": "boolean",
+            "title": "Kan door een handicap niet zelf reizen"
+          },
+          "kanFietsen": {
+            "type": "boolean",
+            "title": "Kan (met begeleiding) fietsen"
+          },
+          "reistijdOv": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reistijd openbaar vervoer (minuten)"
+          },
+          "reistijdTaxi": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reistijd met de taxi (minuten)"
+          },
+          "kanBrengen": {
+            "type": "boolean",
+            "title": "Ouders kunnen en willen zelf brengen"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Gezinsinkomen per jaar",
+            "description": "In centen"
+          },
+          "pleegouder": {
+            "type": "boolean",
+            "title": "Pleegouder"
+          },
+          "dichterbij": {
+            "type": "boolean",
+            "title": "Er is een geschikte school dichterbij"
+          },
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "dag",
+                "deel",
+                "wijze",
+                "ouder"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "dag": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Dag (1 = maandag)",
+                  "maximum": 5
+                },
+                "deel": {
+                  "enum": [
+                    "heen",
+                    "terug"
+                  ],
+                  "title": "Heen of terug"
+                },
+                "wijze": {
+                  "enum": [
+                    "taxi",
+                    "zelf"
+                  ],
+                  "title": "Hoe?"
+                },
+                "ouder": {
+                  "enum": [
+                    "ouder1",
+                    "ouder2"
+                  ],
+                  "title": "Bij welke ouder?"
+                }
+              }
+            },
+            "title": "Wanneer en vanaf welk adres?",
+            "minItems": 1
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer (voor een vergoeding)"
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.aanvraag.aanvulling-gevraagd": {
+      "title": "Gegevens opvragen",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerlingenvervoer'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat ontbreekt er?"
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.aanvraag.aangevuld": {
+      "title": "Gegevens aanvullen",
+      "module": "leerlingenvervoer",
+      "rule": "ouder1 = actor() OR ouder2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "schoolsoort": {
+            "enum": [
+              "bo",
+              "sbo",
+              "so",
+              "vo",
+              "vso"
+            ],
+            "title": "Soort onderwijs",
+            "enumNames": [
+              "Basisonderwijs",
+              "Speciaal basisonderwijs",
+              "Speciaal onderwijs",
+              "Voortgezet onderwijs",
+              "Voortgezet speciaal onderwijs"
+            ]
+          },
+          "afstandKm": {
+            "type": "number",
+            "minimum": 0,
+            "title": "Afstand tot de school (km)"
+          },
+          "gehandicapt": {
+            "type": "boolean",
+            "title": "Kan door een handicap niet zelf reizen"
+          },
+          "kanFietsen": {
+            "type": "boolean",
+            "title": "Kan (met begeleiding) fietsen"
+          },
+          "reistijdOv": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reistijd openbaar vervoer (minuten)"
+          },
+          "reistijdTaxi": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Reistijd met de taxi (minuten)"
+          },
+          "kanBrengen": {
+            "type": "boolean",
+            "title": "Ouders kunnen en willen zelf brengen"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Gezinsinkomen per jaar",
+            "description": "In centen"
+          },
+          "pleegouder": {
+            "type": "boolean",
+            "title": "Pleegouder"
+          },
+          "dichterbij": {
+            "type": "boolean",
+            "title": "Er is een geschikte school dichterbij"
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.aanvraag.verdaagd": {
+      "title": "Termijn verlengen",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerlingenvervoer'",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.aanvraag.besloten": {
+      "title": "Besluiten over leerlingenvervoer",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerlingenvervoer'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wijze",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wijze": {
+            "enum": [
+              "geen",
+              "fiets",
+              "openbaar-vervoer",
+              "eigen-vervoer",
+              "taxi"
+            ],
+            "title": "Vervoer"
+          },
+          "begeleiding": {
+            "type": "boolean",
+            "title": "Vergoeding voor een begeleider"
+          },
+          "vervoerder": {
+            "type": "string",
+            "title": "Vervoerder"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "afwijken": {
+            "type": "string",
+            "title": "Waarom wijkt u af van het advies?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "leerlingenvervoer",
+      "rule": "ouder1 = actor() OR ouder2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.afgemeld": {
+      "title": "Rit afmelden",
+      "module": "leerlingenvervoer",
+      "rule": "ouder1 = actor() OR ouder2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "datum",
+          "deel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "deel": {
+            "enum": [
+              "heen",
+              "terug",
+              "beide"
+            ],
+            "title": "Welke rit?"
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.schema-gewijzigd": {
+      "title": "Schema aanpassen",
+      "module": "leerlingenvervoer",
+      "rule": "ouder1 = actor() OR ouder2 = actor() OR (actor('rol') = 'medewerker' AND actor('team') = 'leerlingenvervoer')",
+      "input": {
+        "type": "object",
+        "required": [
+          "schema",
+          "vanaf"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "dag",
+                "deel",
+                "wijze",
+                "ouder"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "dag": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Dag (1 = maandag)",
+                  "maximum": 5
+                },
+                "deel": {
+                  "enum": [
+                    "heen",
+                    "terug"
+                  ],
+                  "title": "Heen of terug"
+                },
+                "wijze": {
+                  "enum": [
+                    "taxi",
+                    "zelf"
+                  ],
+                  "title": "Hoe?"
+                },
+                "ouder": {
+                  "enum": [
+                    "ouder1",
+                    "ouder2"
+                  ],
+                  "title": "Bij welke ouder?"
+                }
+              }
+            },
+            "title": "Nieuw schema",
+            "minItems": 1
+          },
+          "vanaf": {
+            "type": "string",
+            "format": "date",
+            "title": "Vanaf"
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.gedeclareerd": {
+      "title": "Kilometers declareren",
+      "module": "leerlingenvervoer",
+      "rule": "ouder1 = actor() OR ouder2 = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "maand",
+          "dagen",
+          "rekening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "maand": {
+            "type": "string",
+            "title": "Maand",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "dagen": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Aantal gereden dagen",
+            "maximum": 23
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.gedrag-gemeld": {
+      "title": "Incident in de taxi melden",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'vervoerder' AND vervoerder = actor('vervoerder')",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat",
+          "op"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat gebeurde er?",
+            "x-vrijeTekst": true
+          },
+          "op": {
+            "type": "string",
+            "format": "date",
+            "title": "Wanneer?"
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.geschorst": {
+      "title": "Vervoer tijdelijk stoppen",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'leerlingenvervoer'",
+      "input": {
+        "type": "object",
+        "required": [
+          "tot",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Tot en met"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.hervat": {
+      "title": "Vervoer hervatten",
+      "module": "leerlingenvervoer",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.leerlingenvervoer.vervoer.gestopt": {
+      "title": "Vervoer beëindigen",
+      "module": "leerlingenvervoer",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = 'leerlingenvervoer') OR actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "reden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "enum": [
+              "verhuisd",
+              "andere-school",
+              "einde-schooljaar",
+              "wangedrag",
+              "op-verzoek"
+            ],
+            "title": "Reden"
+          }
+        }
+      }
+    }
+  }
+}

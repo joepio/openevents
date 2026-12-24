@@ -1,0 +1,14 @@
+{
+  "id": "jeugdhulp",
+  "version": "0.1.0",
+  "title": "Jeugdhulp",
+  "description": "Jeugdhulp (Jeugdwet en gemeentelijke verordening): melding door ouder of jeugdige vanaf twaalf, of een verwijzing van huisarts of rechter zonder nieuw onderzoek, familiegroepsplan, onderzoek binnen zes weken, tekenen door wie dat volgens leeftijd moet, besluit binnen tien weken, elke ouder een eigen verhaal, inzage door de jeugdige van zestien geregeld, evaluatie en een plan voor na de achttiende verjaardag.",
+  "profile": "nl.vng.jeugdhulp",
+  "reageert": [
+    "nl.vng.jeugdhulp."
+  ],
+  "actor": "urn:openevents:module:jeugdhulp",
+  "claims": {
+    "rol": "systeem"
+  }
+}

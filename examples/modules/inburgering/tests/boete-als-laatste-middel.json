@@ -1,0 +1,22 @@
+{
+  "naam": "Gezinsmigrant die niet komt: opnieuw uitnodigen, waarschuwen, hersteltijd, voorstel en besluit door twee mensen, betaling",
+  "personen": {"amal": {"rol": "inwoner"}, "buur": {"rol": "inwoner"}, "iris": {"rol": "medewerker", "team": "inburgering"}, "ivo": {"rol": "medewerker", "team": "inburgering"}, "wim": {"rol": "medewerker", "team": "wmo"}, "duo": {"rol": "duo"}, "taal": {"rol": "taalschool", "taalschool": "lingo"}, "ander": {"rol": "taalschool", "taalschool": "elders"}, "kcc": {"rol": "kcc"}},
+  "stappen": [
+    {"nu": "2027-01-11T09:00:00Z"},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.aangemeld", "subject": "urn:ib:1", "data": {"inburgeraar": "https://id.example.nl/amal", "doelgroep": "gezinsmigrant", "ingeschreven": "2027-01-04"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.uitgenodigd", "subject": "urn:ib:1", "data": {"op": "2027-01-20T09:00:00Z", "waar": "Stadhuis"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.niet-verschenen", "subject": "urn:ib:1", "data": {"verwijtbaar": true}, "verwacht": "geweigerd", "reden": "nog geen afspraak"},
+    {"nu": "2027-01-20T12:00:00Z", "door": "iris", "doe": "nl.vng.inburgering.traject.niet-verschenen", "subject": "urn:ib:1", "data": {"verwijtbaar": true}},
+    {"query": {"type": "openevents.taak", "filter": "zaak = 'urn:ib:1' AND naam = 'uitnodigen' AND status = 'open'"}, "door": "iris", "aantal": 1},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.boete-voorgesteld", "subject": "urn:ib:1", "data": {"bedrag": 10000, "motivering": "x", "omstandigheden": "x"}, "verwacht": "geweigerd", "reden": "Waarschuw eerst"},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.gewaarschuwd", "subject": "urn:ib:1", "data": {"wat": "Kom naar het gesprek.", "herstelVoor": "2027-02-03"}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.boete-voorgesteld", "subject": "urn:ib:1", "data": {"bedrag": 10000, "motivering": "x", "omstandigheden": "x"}, "verwacht": "geweigerd", "reden": "nog tot"},
+    {"nu": "2027-02-08T09:00:00Z", "door": "iris", "doe": "nl.vng.inburgering.traject.boete-voorgesteld", "subject": "urn:ib:1", "data": {"bedrag": 90000, "motivering": "x", "omstandigheden": "x"}, "verwacht": "geweigerd", "reden": "hoogstens"},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.boete-voorgesteld", "subject": "urn:ib:1", "data": {"bedrag": 10000, "motivering": "Twee keer niet gekomen.", "omstandigheden": "Geen zorgtaken bekend."}},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.boete-besloten", "subject": "urn:ib:1", "data": {"opleggen": true, "motivering": "x"}, "verwacht": "geweigerd", "reden": "Een ander"},
+    {"door": "ivo", "doe": "nl.vng.inburgering.traject.boete-besloten", "subject": "urn:ib:1", "data": {"opleggen": true, "motivering": "U kwam twee keer niet."}},
+    {"query": {"type": "nl.vng.betalingen.betaling", "filter": "zaak = 'urn:ib:1'"}, "door": "amal", "bevat": [{"bedrag": 10000, "omschrijving": "boete inburgering"}]},
+    {"door": "iris", "doe": "nl.vng.inburgering.traject.overgedragen", "subject": "urn:ib:1", "data": {"gemeente": "Utrecht"}},
+    {"stand": "urn:ib:1", "door": "amal", "bevat": {"status": "verhuisd"}}
+  ]
+}

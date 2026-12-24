@@ -1,0 +1,26 @@
+{
+  "id": "inburgering",
+  "version": "0.1.0",
+  "title": "Inburgering",
+  "description": "Inburgering (Wet inburgering 2021): aanmelding door DUO, leerbaarheidstoets en brede intake, plan (PIP) binnen tien weken, B1-, onderwijs- en zelfredzaamheidsroute, uren voor MAP en participatieverklaring, examens, drie jaar de tijd, ontzorgen in de eerste zes maanden, en een boete pas na een waarschuwing en door twee mensen.",
+  "profile": "nl.vng.inburgering",
+  "reageert": [
+    "nl.vng.inburgering."
+  ],
+  "actor": "urn:openevents:module:inburgering",
+  "claims": {
+    "rol": "systeem"
+  },
+  "vragen": {
+    "overzicht": {
+      "title": "Stand van de trajecten",
+      "description": "Aantallen per route en status, zonder namen.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}

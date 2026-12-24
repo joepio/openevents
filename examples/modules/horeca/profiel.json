@@ -1,0 +1,660 @@
+{
+  "id": "nl.vng.horeca",
+  "version": "0.1.0",
+  "title": "Horeca",
+  "description": "Alcohol- en exploitatievergunning, leidinggevenden, schorsen en intrekken, en de ontheffing voor een feest.",
+  "types": {
+    "nl.vng.horeca.vergunning": {
+      "title": "Horecavergunning",
+      "queryable": [
+        "ondernemer",
+        "status",
+        "soort",
+        "adres",
+        "team",
+        "zaaknaam"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "ondernemer",
+          "zaaknaam",
+          "soort",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "ondernemer": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "zaaknaam": {
+            "type": "string"
+          },
+          "kvk": {
+            "type": "string"
+          },
+          "adres": {
+            "type": "string"
+          },
+          "soort": {
+            "enum": [
+              "horeca",
+              "slijterij",
+              "paracommercieel"
+            ]
+          },
+          "oppervlakte": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "terras": {
+            "type": "boolean"
+          },
+          "leidinggevenden": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-persoonsgegeven": "identificerend"
+          },
+          "wijziging": {
+            "type": "object",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "geweigerdeWijzigingen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "aangevraagd": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "leges": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "toetsen": {
+            "type": "object"
+          },
+          "voorschriften": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "besluit": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "verleendOp": {
+            "type": "string"
+          },
+          "inGebruik": {
+            "type": "string"
+          },
+          "schorsing": {
+            "type": "object",
+            "x-vrijeTekst": true
+          },
+          "status": {
+            "enum": [
+              "wacht-op-betaling",
+              "toetsing",
+              "besluit",
+              "verleend",
+              "geschorst",
+              "geweigerd",
+              "ingetrokken",
+              "vervallen"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "ondernemer = actor() OR actor('team') IN ('vergunningen', 'burgemeester', 'politie', 'handhaving') OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "ondernemer = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "zaaknaam",
+              "adres",
+              "status",
+              "beslisTot"
+            ]
+          },
+          {
+            "when": "actor('team') = 'handhaving'",
+            "show": [
+              "nummer",
+              "zaaknaam",
+              "kvk",
+              "adres",
+              "soort",
+              "terras",
+              "leidinggevenden",
+              "voorschriften",
+              "status",
+              "schorsing",
+              "verleendOp"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P5Y"
+      }
+    },
+    "nl.vng.horeca.ontheffing": {
+      "title": "Ontheffing voor een feest of evenement",
+      "queryable": [
+        "aanvrager",
+        "status",
+        "van"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "aanvrager",
+          "evenement",
+          "van",
+          "tot",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "aanvrager": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "evenement": {
+            "type": "string"
+          },
+          "plek": {
+            "type": "string"
+          },
+          "van": {
+            "type": "string",
+            "format": "date"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date"
+          },
+          "leidinggevende": {
+            "type": "object",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "besluit": {
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "aangevraagd",
+              "verleend",
+              "geweigerd"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "aanvrager = actor() OR actor('team') IN ('vergunningen', 'handhaving', 'politie') OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "aanvrager = actor()",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "evenement",
+              "van",
+              "tot",
+              "status"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P2Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.horeca.vergunning.aangevraagd": {
+      "title": "Horecavergunning aanvragen",
+      "module": "horeca",
+      "rule": "actor('rol') IN ('inwoner','organisatie')",
+      "input": {
+        "type": "object",
+        "required": [
+          "zaaknaam",
+          "kvk",
+          "adres",
+          "soort",
+          "oppervlakte",
+          "leidinggevenden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "zaaknaam": {
+            "type": "string",
+            "title": "Naam van de zaak",
+            "minLength": 1
+          },
+          "kvk": {
+            "type": "string",
+            "title": "KVK-nummer",
+            "pattern": "^\\d{8}$"
+          },
+          "adres": {
+            "type": "string",
+            "title": "Adres",
+            "minLength": 1
+          },
+          "soort": {
+            "enum": [
+              "horeca",
+              "slijterij",
+              "paracommercieel"
+            ],
+            "title": "Soort"
+          },
+          "oppervlakte": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Vloeroppervlakte (m²)"
+          },
+          "terras": {
+            "type": "boolean",
+            "title": "Met terras"
+          },
+          "leidinggevenden": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "naam",
+                "geboortedatum"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "naam": {
+                  "type": "string",
+                  "title": "Naam",
+                  "minLength": 1
+                },
+                "geboortedatum": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Geboortedatum"
+                },
+                "sociaalHygienisch": {
+                  "type": "string",
+                  "title": "Nummer in het Register sociale hygiëne"
+                }
+              }
+            },
+            "title": "Leidinggevenden",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.betaald": {
+      "title": "Leges betaald",
+      "module": "horeca",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.horeca.vergunning.getoetst": {
+      "title": "Toetsen verwerken",
+      "module": "horeca",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "toetsen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toetsen": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.besloten": {
+      "title": "Beslissen over de vergunning",
+      "module": "horeca",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgemeester'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verlenen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verlenen": {
+            "type": "boolean",
+            "title": "Vergunning verlenen"
+          },
+          "weigeringsgrond": {
+            "enum": [
+              "inrichting",
+              "leidinggevende",
+              "openbare-orde",
+              "omgevingsplan",
+              "bibob"
+            ],
+            "title": "Grond om te weigeren"
+          },
+          "zienswijze": {
+            "type": "boolean",
+            "title": "Ondernemer kon reageren op het voornemen"
+          },
+          "voorschriften": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Voorschriften"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.in-gebruik-genomen": {
+      "title": "Opening melden",
+      "module": "horeca",
+      "rule": "ondernemer = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "format": "date",
+            "title": "Open sinds"
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.leidinggevenden-gemeld": {
+      "title": "Leidinggevende toevoegen of verwijderen",
+      "module": "horeca",
+      "rule": "ondernemer = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "toevoegen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "naam",
+                "geboortedatum"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "naam": {
+                  "type": "string",
+                  "title": "Naam",
+                  "minLength": 1
+                },
+                "geboortedatum": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Geboortedatum"
+                },
+                "sociaalHygienisch": {
+                  "type": "string",
+                  "title": "Nummer in het Register sociale hygiëne"
+                }
+              }
+            },
+            "title": "Toevoegen"
+          },
+          "verwijderen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Verwijderen (naam)"
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.wijziging-besloten": {
+      "title": "Beslissen over leidinggevenden",
+      "module": "horeca",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          },
+          "motivering": {
+            "type": "string",
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.geschorst": {
+      "title": "Vergunning schorsen",
+      "module": "horeca",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgemeester'",
+      "input": {
+        "type": "object",
+        "required": [
+          "weken",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "weken": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Weken",
+            "maximum": 12
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.schorsing-beeindigd": {
+      "title": "Schorsing beëindigen",
+      "module": "horeca",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    "nl.vng.horeca.vergunning.ingetrokken": {
+      "title": "Vergunning intrekken",
+      "module": "horeca",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'burgemeester' OR ondernemer = actor()",
+      "input": {
+        "type": "object",
+        "required": [
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.vergunning.vervallen": {
+      "title": "Vergunning vervallen",
+      "module": "horeca",
+      "rule": "actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "reden": {
+            "type": "string",
+            "title": "Reden"
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.ontheffing.aangevraagd": {
+      "title": "Ontheffing voor alcohol op een feest aanvragen",
+      "module": "horeca",
+      "rule": "actor('rol') IN ('inwoner','organisatie')",
+      "input": {
+        "type": "object",
+        "required": [
+          "evenement",
+          "plek",
+          "van",
+          "tot",
+          "leidinggevende"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "evenement": {
+            "type": "string",
+            "title": "Evenement",
+            "minLength": 1
+          },
+          "plek": {
+            "type": "string",
+            "title": "Waar?",
+            "minLength": 1
+          },
+          "van": {
+            "type": "string",
+            "format": "date",
+            "title": "Van"
+          },
+          "tot": {
+            "type": "string",
+            "format": "date",
+            "title": "Tot en met"
+          },
+          "leidinggevende": {
+            "type": "object",
+            "required": [
+              "naam",
+              "geboortedatum"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "naam": {
+                "type": "string",
+                "title": "Naam",
+                "minLength": 1
+              },
+              "geboortedatum": {
+                "type": "string",
+                "format": "date",
+                "title": "Geboortedatum"
+              },
+              "sociaalHygienisch": {
+                "type": "string",
+                "title": "Nummer in het Register sociale hygiëne"
+              }
+            }
+          }
+        }
+      }
+    },
+    "nl.vng.horeca.ontheffing.besloten": {
+      "title": "Beslissen over de ontheffing",
+      "module": "horeca",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'vergunningen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "verlenen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "verlenen": {
+            "type": "boolean",
+            "title": "Verlenen"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    }
+  }
+}

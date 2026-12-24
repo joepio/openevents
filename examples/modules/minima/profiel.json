@@ -1,0 +1,386 @@
+{
+  "id": "nl.vng.minima",
+  "version": "0.1.0",
+  "title": "Inkomenstoeslag en bijzondere bijstand",
+  "description": "Twee minimaregelingen met dezelfde stappen: berekenen, voorstellen, een ander laat het doorgaan, uitbetalen.",
+  "types": {
+    "nl.vng.minima.aanvraag": {
+      "title": "Aanvraag minimaregeling",
+      "queryable": [
+        "aanvrager",
+        "regeling",
+        "status",
+        "ingediend",
+        "peildatum",
+        "team"
+      ],
+      "schema": {
+        "type": "object",
+        "required": [
+          "aanvrager",
+          "regeling",
+          "ingediend",
+          "status"
+        ],
+        "properties": {
+          "nummer": {
+            "type": "string"
+          },
+          "aanvrager": {
+            "type": "string",
+            "x-persoonsgegeven": "identificerend"
+          },
+          "regeling": {
+            "enum": [
+              "inkomenstoeslag",
+              "bijzondere-bijstand"
+            ]
+          },
+          "leefvorm": {
+            "type": "string"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "maandenLaagInkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "x-persoonsgegeven": "financieel"
+          },
+          "uitzicht": {
+            "type": "boolean"
+          },
+          "kosten": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-persoonsgegeven": "financieel"
+          },
+          "rekening": {
+            "type": "string",
+            "x-persoonsgegeven": "financieel"
+          },
+          "ambtshalve": {
+            "type": "boolean"
+          },
+          "ingediend": {
+            "type": "string"
+          },
+          "beslisTot": {
+            "type": "string"
+          },
+          "gevraagd": {
+            "type": "string"
+          },
+          "berekening": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "voorstel": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "besluit": {
+            "type": "object",
+            "x-persoonsgegeven": "financieel"
+          },
+          "peildatum": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ingediend",
+              "onvolledig",
+              "voorgesteld",
+              "toegekend",
+              "afgewezen",
+              "buiten-behandeling",
+              "ingetrokken"
+            ]
+          },
+          "team": {
+            "type": "string"
+          },
+          "afgesloten": {
+            "type": "string"
+          }
+        }
+      },
+      "rules": {
+        "read": "aanvrager = actor() OR actor('team') = 'inkomen' OR actor('rol') = 'kcc' OR actor('rol') = 'systeem'",
+        "create": "false",
+        "write": "false",
+        "mine": "aanvrager = actor()",
+        "about": "actor('rol') IN ('kcc','systeem')",
+        "fields": [
+          {
+            "when": "actor('rol') = 'kcc'",
+            "show": [
+              "nummer",
+              "status",
+              "ingediend",
+              "beslisTot"
+            ]
+          }
+        ]
+      },
+      "retention": {
+        "from": "afgesloten",
+        "keep": "P7Y"
+      }
+    }
+  },
+  "actions": {
+    "nl.vng.minima.aanvraag.ingediend": {
+      "title": "Toeslag of bijzondere bijstand aanvragen",
+      "module": "minima",
+      "rule": "actor('rol') = 'inwoner'",
+      "input": {
+        "type": "object",
+        "required": [
+          "regeling",
+          "leefvorm",
+          "inkomen",
+          "vermogen",
+          "rekening"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "regeling": {
+            "enum": [
+              "inkomenstoeslag",
+              "bijzondere-bijstand"
+            ],
+            "title": "Regeling"
+          },
+          "leefvorm": {
+            "enum": [
+              "alleenstaand",
+              "alleenstaande-ouder",
+              "samenwonend"
+            ],
+            "title": "Woonsituatie"
+          },
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Netto inkomen per maand",
+            "description": "In centen"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Spaargeld en bezit",
+            "description": "In centen"
+          },
+          "maandenLaagInkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Hoeveel maanden heeft u al een laag inkomen?"
+          },
+          "uitzicht": {
+            "type": "boolean",
+            "title": "Verwacht u binnenkort meer inkomen? (bijvoorbeeld door een studie)"
+          },
+          "kosten": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "soort",
+                "bedrag"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "soort": {
+                  "enum": [
+                    "inrichting",
+                    "bewindvoering",
+                    "eigen-bijdrage-rechtsbijstand",
+                    "uitvaart",
+                    "medisch",
+                    "duurzame-goederen",
+                    "reiskosten"
+                  ],
+                  "title": "Soort kosten"
+                },
+                "bedrag": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "title": "Bedrag (centen)"
+                },
+                "gemaaktOp": {
+                  "type": "string",
+                  "format": "date",
+                  "title": "Datum van de kosten"
+                },
+                "elders": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "title": "Vergoeding van een ander",
+                  "description": "In centen"
+                }
+              }
+            },
+            "title": "Kosten"
+          },
+          "rekening": {
+            "type": "string",
+            "title": "Rekeningnummer",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.minima.aanvraag.ambtshalve-gestart": {
+      "title": "Toeslag geven zonder aanvraag",
+      "module": "minima",
+      "rule": "(actor('rol') = 'medewerker' AND actor('team') = 'inkomen') OR actor('rol') = 'systeem'",
+      "input": {
+        "type": "object",
+        "required": [
+          "uitkering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "uitkering": {
+            "type": "string",
+            "title": "Lopende bijstandsuitkering",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "nl.vng.minima.aanvraag.aanvulling-gevraagd": {
+      "title": "Bewijs opvragen",
+      "module": "minima",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "wat"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "wat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Wat ontbreekt er?"
+          }
+        }
+      }
+    },
+    "nl.vng.minima.aanvraag.aangevuld": {
+      "title": "Aanvullen",
+      "module": "minima",
+      "rule": "aanvrager = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "inkomen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Netto inkomen per maand",
+            "description": "In centen"
+          },
+          "vermogen": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Spaargeld en bezit",
+            "description": "In centen"
+          },
+          "bijlagen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Bestanden"
+          }
+        }
+      }
+    },
+    "nl.vng.minima.aanvraag.voorgesteld": {
+      "title": "Besluit voorstellen",
+      "module": "minima",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "toekennen",
+          "motivering"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "toekennen": {
+            "type": "boolean",
+            "title": "Toekennen"
+          },
+          "vorm": {
+            "enum": [
+              "gift",
+              "lening"
+            ],
+            "title": "Vorm"
+          },
+          "motivering": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "title": "Motivering",
+            "x-vrijeTekst": true
+          },
+          "afwijkendBedrag": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Ander bedrag dan berekend (centen)"
+          }
+        }
+      }
+    },
+    "nl.vng.minima.aanvraag.besloten": {
+      "title": "Besluit vaststellen",
+      "module": "minima",
+      "rule": "actor('rol') = 'medewerker' AND actor('team') = 'inkomen'",
+      "input": {
+        "type": "object",
+        "required": [
+          "akkoord"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "akkoord": {
+            "type": "boolean",
+            "title": "Akkoord"
+          },
+          "reden": {
+            "type": "string",
+            "title": "Waarom niet?",
+            "x-vrijeTekst": true
+          }
+        }
+      }
+    },
+    "nl.vng.minima.aanvraag.ingetrokken": {
+      "title": "Aanvraag intrekken",
+      "module": "minima",
+      "rule": "aanvrager = actor()",
+      "input": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  }
+}
