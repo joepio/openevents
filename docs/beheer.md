@@ -46,10 +46,14 @@ Daarom gaat alleen dit naar Sentry:
 | Feedback | wat iemand typt, een e-mailadres als die dat invult, naam van het scherm, versie, browser, systeem, eventueel een foutreferentie | wie is ingelogd, de zaak, een schermafbeelding |
 
 De browser stuurt naar OpenEvents (`POST /fouten`, `POST /feedback`), en alleen de server praat
-met Sentry: die ziet dus geen ip-adres van een gebruiker. De server neemt alleen waarden uit
+met Sentry: die ziet dus geen ip-adres van een gebruiker. Ook het adres van de server gaat
+niet mee (`infer_ip: never`). De server neemt alleen waarden uit
 vaste lijsten aan. In feedback kan iemand toch gegevens van een ander typen: het formulier
 vraagt dat niet te doen, en de server weigert tekst met een BSN (elfproef). Namen herkent hij
 niet, dus behandel feedback als vertrouwelijk en zet haar niet ongefilterd in een openbaar issue.
+
+Het spamfilter van Sentry archiveert soms feedback, zoals een testmelding: kijk dus ook onder
+Archived.
 
 Dezelfde fout gaat eens per tien minuten mee, met hooguit 30 fouten en 30 keer feedback in die
 tijd. Fouten in `werkplek/app.js` wijzen naar de verkleinde code; er zijn nog geen source maps.

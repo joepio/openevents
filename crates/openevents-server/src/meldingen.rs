@@ -204,6 +204,8 @@ impl Kanaal {
         extra["platform"] = json!(platform);
         extra["environment"] = json!(self.config.omgeving);
         extra["release"] = json!(self.config.release);
+        // Without this Sentry adds the address the event came from: that of this server.
+        extra["sdk"] = json!({ "name": "openevents", "version": env!("CARGO_PKG_VERSION"), "settings": { "infer_ip": "never" } });
         extra
     }
 
@@ -383,7 +385,7 @@ async fn feedback(
     }
     let event = k.event(
         "other",
-        json!({ "level": "info", "tags": tags, "contexts": { "feedback": inhoud } }),
+        json!({ "type": "feedback", "level": "info", "tags": tags, "contexts": { "feedback": inhoud } }),
     );
     let (klaar, antwoord) = oneshot::channel();
     let b = Bericht {

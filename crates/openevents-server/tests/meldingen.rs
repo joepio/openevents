@@ -139,6 +139,11 @@ async fn only_places_in_the_code_and_typed_feedback_leave() {
         .collect();
     assert_eq!(events[0]["contexts"]["feedback"]["message"], "Fijn");
     assert_eq!(events[0]["release"], "abc123");
+    assert_eq!(events[0]["type"], "feedback");
+    for e in &events {
+        assert_eq!(e["sdk"]["settings"]["infer_ip"], "never");
+        assert!(e.get("user").is_none());
+    }
     let frames = &events[1]["exception"]["values"][0]["stacktrace"]["frames"];
     assert_eq!(frames.as_array().unwrap().len(), 2);
     assert_eq!(frames[1]["function"], "?");

@@ -35,7 +35,7 @@ test('feedback vanuit een zaak: alleen wat iemand typt en ziet gaat mee',async({
   const f=dienst.sentry.find(x=>x.soort==='feedback').event;
   expect(f.contexts).toEqual({feedback:{message:'De knop Opslaan zit te ver weg',source:'openevents'}});
   expect(f.tags).toEqual({scherm:'werkplek/zaak','browser.name':'Chrome','os.name':expect.any(String)});
-  expect(Object.keys(f).sort()).toEqual(['contexts','environment','event_id','level','platform','release','tags','timestamp']);
+  expect(Object.keys(f).sort()).toEqual(['contexts','environment','event_id','level','platform','release','sdk','tags','timestamp','type']);
 });
 
 test('een fout in de pagina gaat mee als plek in de code, zonder de tekst',async({wie,api,omgeving})=>{
