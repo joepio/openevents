@@ -80,7 +80,7 @@ Een stroom semi-realistische zaakevents: meldingen openbare ruimte (binnen via S
 cargo run -p openevents-sim -- --base http://localhost:8080 --backfill 40 --rate 0.5
 ```
 
-Opties: `--backfill N` (zaken als historie, met tijden in het verleden; recente zaken blijven open), `--days`, `--rate` (live events per seconde, 0 is zo snel mogelijk), `--count` (0 is alleen historie), `--active` (zaken tegelijk) en `--seed`. Elke actor post met zijn eigen dev-token, dus de regels van de profielen gelden net als voor echte clients. Kies in de UI bijvoorbeeld Ahmed (team buitenruimte), Femke (vergunningen), Priya of Jan (inwoners), Karel (ziet meldingen van anderen zonder melder) of Kim (KCC, beperkte velden).
+Met modules aan zet `--demozaken` eerst een vaste set zaken klaar (Wmo, bezwaar, meldingen, omgevingsvergunning, Woo), zodat de werkplek niet leeg is. Opties: `--backfill N` (zaken als historie, met tijden in het verleden; recente zaken blijven open), `--days`, `--rate` (live events per seconde, 0 is zo snel mogelijk), `--count` (0 is alleen historie), `--active` (zaken tegelijk) en `--seed`. Elke actor post met zijn eigen dev-token, dus de regels van de profielen gelden net als voor echte clients. Kies in de UI bijvoorbeeld Ahmed (team buitenruimte), Femke (vergunningen), Priya of Jan (inwoners), Karel (ziet meldingen van anderen zonder melder) of Kim (KCC, beperkte velden).
 
 Of met Docker:
 

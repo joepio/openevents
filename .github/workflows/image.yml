@@ -20,7 +20,9 @@ jobs:
           commit=$(git rev-parse --short=7 HEAD)
           image=ghcr.io/joepio/openevents:$commit
           docker build --build-arg "RELEASE=$commit" --label org.opencontainers.image.source=https://github.com/joepio/openevents -t "$image" .
-          docker run --rm -d --name proef -p 8080:8080 -e OPENEVENTS_DEV_AUTH=read -e OPENEVENTS_PROFILES=/profiles "$image"
+          docker run --rm -d --name proef -p 8080:8080 -e OPENEVENTS_DEV_AUTH=read -e OPENEVENTS_JWT_SECRET=proef -e OPENEVENTS_PROFILES=/profiles -e OPENEVENTS_MODULES=/modules "$image"
           for _ in $(seq 30); do curl -fsS http://127.0.0.1:8080/health && break; sleep 1; done
           for pad in health ui werkplek werkplek/app.js feedback.js; do curl -fsS -o /dev/null "http://127.0.0.1:8080/$pad"; done
+          # The demo cases still fit the modules: one refused step stops the image.
+          docker exec -e OPENEVENTS_JWT_SECRET=proef proef openevents-sim --base http://127.0.0.1:8080 --demozaken --count 0
           docker push "$image"
