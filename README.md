@@ -72,7 +72,7 @@ OPENEVENTS_DEV_AUTH=true OPENEVENTS_ADMINS=urn:admin OPENEVENTS_PROFILES=example
 cargo test
 ```
 
-Open daarna http://localhost:8080/mijnoverheid voor een klein inwonersportaal op alleen events, of http://localhost:8080/ui voor de beheer-UI: stand (materialized state), events (live), queries en schrijven. Met `OPENEVENTS_DEV_AUTH=true` kies je rechtsboven een persona uit de profielen ("Bekijk als", bijvoorbeeld inwoner of KCC-medewerker) en zie je wat die persoon mag zien; het paneel "Wat ziet wie?" vergelijkt alle persona's voor één subject. Zonder dev-modus plak je een token. Demodata laden: `examples/seed.sh` (tegen `http://localhost:8080`, of geef een andere basis-URL mee).
+Open daarna http://localhost:8080: de startpagina wijst naar elk scherm, en in dev-modus staat boven elk scherm een balk naar de andere. `/mijnoverheid` is een klein inwonersportaal op alleen events, `/ui` is de beheer-UI: stand (materialized state), events (live), queries en schrijven. Met `OPENEVENTS_DEV_AUTH=true` kies je rechtsboven een persona uit de profielen ("Bekijk als", bijvoorbeeld inwoner of KCC-medewerker) en zie je wat die persoon mag zien; het paneel "Wat ziet wie?" vergelijkt alle persona's voor één subject. Zonder dev-modus plak je een token. `/formulieren` en `/werkplek` werken op de domeinmodules en staan er alleen bij als die aan zijn (`OPENEVENTS_MODULES=examples/modules`, zie [docs/modules.md](docs/modules.md)). Demodata laden: `examples/seed.sh` (tegen `http://localhost:8080`, of geef een andere basis-URL mee).
 
 Een stroom semi-realistische zaakevents: meldingen openbare ruimte (binnen via Signalen of het KCC), aanvragen omgevingsvergunning (via het Omgevingsloket) en de gesprekken daarbij, gekoppeld met `aanleiding.zaak`. Eerst 30 dagen historie, daarna live:
 
@@ -80,7 +80,7 @@ Een stroom semi-realistische zaakevents: meldingen openbare ruimte (binnen via S
 cargo run -p openevents-sim -- --base http://localhost:8080 --backfill 40 --rate 0.5
 ```
 
-Opties: `--backfill N` (zaken als historie, met tijden in het verleden; recente zaken blijven open), `--days`, `--rate` (live events per seconde, 0 is zo snel mogelijk), `--count` (0 is alleen historie), `--active` (zaken tegelijk) en `--seed`. Elke actor post met zijn eigen dev-token, dus de regels van de profielen gelden net als voor echte clients. Kies in de UI bijvoorbeeld Ahmed (team buitenruimte), Femke (vergunningen), Priya of Jan (inwoners), Karel (ziet meldingen van anderen zonder melder) of Kim (KCC, beperkte velden).
+Met modules aan zet `--demozaken` eerst een vaste set zaken klaar (Wmo, bezwaar, meldingen, omgevingsvergunning, Woo), zodat de werkplek niet leeg is. Opties: `--backfill N` (zaken als historie, met tijden in het verleden; recente zaken blijven open), `--days`, `--rate` (live events per seconde, 0 is zo snel mogelijk), `--count` (0 is alleen historie), `--active` (zaken tegelijk) en `--seed`. Elke actor post met zijn eigen dev-token, dus de regels van de profielen gelden net als voor echte clients. Kies in de UI bijvoorbeeld Ahmed (team buitenruimte), Femke (vergunningen), Priya of Jan (inwoners), Karel (ziet meldingen van anderen zonder melder) of Kim (KCC, beperkte velden).
 
 Of met Docker:
 

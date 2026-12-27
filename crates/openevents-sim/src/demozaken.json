@@ -1,0 +1,35 @@
+{
+  "personen": {
+    "jan": {"rol": "inwoner"}, "suzanne": {"rol": "inwoner"}, "priya": {"rol": "inwoner"}, "karel": {"rol": "inwoner"}, "els": {"rol": "inwoner"}, "sanne": {"rol": "inwoner"},
+    "journalist": {"rol": "journalist"}, "kim": {"rol": "kcc"}, "bea": {"rol": "beheerder"},
+    "bram": {"rol": "medewerker", "team": "bezwaar"}, "sara": {"rol": "medewerker", "team": "wmo"}, "merve": {"rol": "medewerker", "team": "wmo"},
+    "femke": {"rol": "medewerker", "team": "vergunningen"}, "wim": {"rol": "medewerker", "team": "welstand"}, "lisa": {"rol": "medewerker", "team": "woo"},
+    "ahmed": {"rol": "medewerker", "team": "buitenruimte-noord"}
+  },
+  "stappen": [
+    {"door": "bea", "doe": "openbareruimte.gebied.vastgesteld", "zaak": "gebied-noord", "data": {"naam": "Noord", "team": "buitenruimte-noord", "minLon": 5.0, "maxLon": 5.3, "minLat": 52.0, "maxLat": 52.2}},
+
+    {"door": "kim", "doe": "wmo.melding.gedaan", "zaak": "wmo-heupoperatie", "data": {"leefgebieden": ["huishouden"], "woonsituatie": "alleen", "hulpvraag": "Ik kan het huishouden niet meer aan na mijn heupoperatie.", "namens": "https://id.example.nl/jan", "voorWie": "mezelf", "contact": {"emailadres": "jan@example.nl"}}},
+    {"door": "jan", "doe": "wmo.melding.persoonlijk-plan", "zaak": "wmo-heupoperatie", "data": {"plan": "Mijn dochter helpt met boodschappen; schoonmaken lukt niet."}},
+    {"door": "sara", "doe": "wmo.melding.gesprek-gepland", "zaak": "wmo-heupoperatie", "data": {"op": "@+6T10:00:00Z"}},
+    {"door": "suzanne", "doe": "wmo.melding.gedaan", "zaak": "wmo-trap", "data": {"leefgebieden": ["woning"], "woonsituatie": "alleen", "hulpvraag": "De trap in mijn huis gaat steeds moeilijker.", "voorWie": "mezelf", "contact": {"emailadres": "suzanne@example.nl"}}},
+
+    {"door": "jan", "doe": "bezwaar.bezwaar.ingediend", "zaak": "bezwaar-dakkapel", "data": {"besluit": "VG-2026-0412", "datumBesluit": "@-20", "gronden": "De dakkapel van de buren is hoger dan het bestemmingsplan toestaat."}},
+    {"door": "suzanne", "doe": "bezwaar.bezwaar.ingediend", "zaak": "bezwaar-parkeren", "data": {"besluit": "PV-2026-0088", "datumBesluit": "@-9"}},
+    {"door": "karel", "doe": "bezwaar.bezwaar.ingediend", "zaak": "bezwaar-kap", "data": {"besluit": "KV-2026-0131", "datumBesluit": "@-31", "gronden": "De boom is gezond, dat staat ook in het rapport."}},
+
+    {"door": "priya", "doe": "openbareruimte.melding.gedaan", "zaak": "melding-tegel", "data": {"categorie": "losse-tegel", "lon": 5.12, "lat": 52.1, "adres": "Lindelaan 4", "omschrijving": "Tegel steekt 3 cm uit"}},
+    {"door": "suzanne", "doe": "openbareruimte.melding.gedaan", "zaak": "melding-lantaarn", "data": {"categorie": "straatverlichting", "lon": 5.131, "lat": 52.094, "adres": "Kerkstraat 12", "omschrijving": "De lantaarn voor de deur knippert al een week"}},
+    {"door": "kim", "doe": "openbareruimte.melding.gedaan", "zaak": "melding-boom", "data": {"categorie": "gevaarlijke-situatie", "lon": 5.115, "lat": 52.085, "adres": "Singelpad", "omschrijving": "Boom half omgewaaid over het fietspad", "namens": "https://id.example.nl/karel"}},
+    {"door": "ahmed", "doe": "openevents.taak.opgepakt", "zaak": "melding-boom", "na": "/taak/afhandelen", "data": {}},
+
+    {"door": "jan", "doe": "omgevingsvergunning.aanvraag.ingediend", "zaak": "vergunning-dakkapel", "data": {"activiteiten": ["bouwen"], "omschrijving": "Dakkapel aan de achterkant", "adres": "Lindelaan 4", "bouwkosten": 12000}},
+    {"door": "femke", "doe": "omgevingsvergunning.aanvraag.aanvulling-gevraagd", "zaak": "vergunning-dakkapel", "data": {"wat": "Een doorsnedetekening van de dakkapel.", "dagen": 21}},
+    {"door": "els", "doe": "omgevingsvergunning.aanvraag.ingediend", "zaak": "vergunning-schuur", "data": {"activiteiten": ["bouwen"], "omschrijving": "Schuur met groen dak in de achtertuin", "adres": "Kerkstraat 9", "bouwkosten": 8500}},
+    {"door": "femke", "doe": "omgevingsvergunning.aanvraag.advies-gevraagd", "zaak": "vergunning-schuur", "data": {"adviseur": "welstand", "vraag": "Past de schuur bij de beeldkwaliteit van de straat?"}},
+
+    {"door": "journalist", "doe": "woo.verzoek.ingediend", "zaak": "woo-zwembad", "data": {"onderwerp": "Alle stukken over de aanbesteding van het nieuwe zwembad"}},
+    {"door": "lisa", "doe": "woo.verzoek.documenten-beoordeeld", "zaak": "woo-zwembad", "data": {"documenten": [{"id": "d1", "titel": "Raadsvoorstel", "oordeel": "openbaar"}, {"id": "d2", "titel": "Offerte bouwbedrijf", "oordeel": "deels-openbaar", "grond": "5.1 lid 1 onder c (bedrijfsgegevens)"}]}},
+    {"door": "karel", "doe": "woo.verzoek.ingediend", "zaak": "woo-bomenkap", "data": {"onderwerp": "Rapporten over de gekapte bomen aan de Singel"}}
+  ]
+}

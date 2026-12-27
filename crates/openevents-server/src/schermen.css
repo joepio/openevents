@@ -1,0 +1,7 @@
+.oe-schermen { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 0; padding: 0 12px; background: #1b1b1b; font: 14px/1.4 system-ui, sans-serif; }
+.oe-schermen a { color: #fff; text-decoration: none; padding: 7px 8px 5px; border-bottom: 3px solid transparent; }
+.oe-schermen a:hover { text-decoration: underline; }
+.oe-schermen a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.oe-schermen a[aria-current] { border-bottom-color: #fff; font-weight: 600; }
+.oe-schermen .oe-start { margin-right: 12px; }
+@media print { .oe-schermen { display: none; } }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenEvents</title>
+<title>Techniek · OpenEvents</title>
 <style>
 :root {
   --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
@@ -72,7 +72,7 @@ ol.story .t { color: var(--muted); font-size: 12px; }
 .empty { color: var(--muted); padding: 8px 0; }
 </style>
 </head>
-<body>
+<body><!--schermen-->
 <header>
   <h1>OpenEvents</h1>
   <nav id="tabs">
@@ -705,7 +705,7 @@ async function init() {
   await loadProfiles();
   newSubject(); fillWrite();
   const tab = store("tab");
-  openTab(tab && tab !== "overzicht" ? tab : "mijn");
+  openTab(tab && tab !== "overzicht" ? tab : "stand");
   zoek();
 }
 init();

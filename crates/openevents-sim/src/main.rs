@@ -57,43 +57,47 @@ impl Actor {
             source,
         }
     }
-    /// With OPENEVENTS_JWT_SECRET: an HS256 token signed with the secret the server
-    /// shares (works when dev tokens are read-only). `sub` is the full id and
-    /// `preferred_username` the short name, so both actor-claim settings give the
-    /// same actor. Without it: a dev token.
     fn token(&self) -> String {
-        if let Some(secret) = std::env::var("OPENEVENTS_JWT_SECRET")
-            .ok()
-            .filter(|s| !s.is_empty())
-        {
-            let mut claims = serde_json::Map::new();
-            claims.insert("sub".into(), json!(self.id));
-            claims.insert("preferred_username".into(), json!(self.slug));
-            claims.insert("exp".into(), json!(Utc::now().timestamp() + 3600));
-            for (k, v) in &self.claims {
-                let vals: Vec<&str> = v.split(',').collect();
-                claims.insert(
-                    (*k).into(),
-                    if vals.len() == 1 {
-                        json!(v)
-                    } else {
-                        json!(vals)
-                    },
-                );
-            }
-            return jsonwebtoken::encode(
-                &jsonwebtoken::Header::default(),
-                &claims,
-                &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
-            )
-            .expect("sign token");
-        }
-        let mut t = format!("dev:{}", self.id);
-        for (k, v) in &self.claims {
-            t.push_str(&format!("|{k}={v}"));
-        }
-        t
+        token(&self.id, &self.slug, &self.claims)
     }
+}
+
+/// With OPENEVENTS_JWT_SECRET: an HS256 token signed with the secret the server
+/// shares (works when dev tokens are read-only). `sub` is the full id and
+/// `preferred_username` the short name, so both actor-claim settings give the
+/// same actor. Without it: a dev token.
+fn token(id: &str, slug: &str, claims_in: &[(&str, &str)]) -> String {
+    if let Some(secret) = std::env::var("OPENEVENTS_JWT_SECRET")
+        .ok()
+        .filter(|s| !s.is_empty())
+    {
+        let mut claims = serde_json::Map::new();
+        claims.insert("sub".into(), json!(id));
+        claims.insert("preferred_username".into(), json!(slug));
+        claims.insert("exp".into(), json!(Utc::now().timestamp() + 3600));
+        for (k, v) in claims_in {
+            let vals: Vec<&str> = v.split(',').collect();
+            claims.insert(
+                (*k).into(),
+                if vals.len() == 1 {
+                    json!(v)
+                } else {
+                    json!(vals)
+                },
+            );
+        }
+        return jsonwebtoken::encode(
+            &jsonwebtoken::Header::default(),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
+        )
+        .expect("sign token");
+    }
+    let mut t = format!("dev:{id}");
+    for (k, v) in claims_in {
+        t.push_str(&format!("|{k}={v}"));
+    }
+    t
 }
 
 // ---------- scenarios ----------
@@ -1133,6 +1137,85 @@ fn backfill(w: &mut World, n: usize, days: i64) -> Vec<(DateTime<Utc>, Ev)> {
     out
 }
 
+// ---------- demozaken ----------
+
+/// Cases for the domain modules (docs/modules.md), so that the werkplek and the portal have
+/// something to show. The same ids every time: a restart does not add them twice.
+const DEMOZAKEN: &str = include_str!("demozaken.json");
+
+/// `@+6T10:00:00Z` becomes that time six days from now, `@-9` the date nine days ago.
+fn datums(v: &mut Value, nu: DateTime<Utc>) {
+    match v {
+        Value::String(s) => {
+            if let Some(rest) = s.strip_prefix('@') {
+                let (dagen, tijd) = rest.split_at(rest.find('T').unwrap_or(rest.len()));
+                let dagen: i64 = dagen.parse().expect("demozaken: aantal dagen");
+                *s = format!("{}{tijd}", (nu + Mins::days(dagen)).format("%Y-%m-%d"));
+            }
+        }
+        Value::Array(a) => a.iter_mut().for_each(|x| datums(x, nu)),
+        Value::Object(o) => o.values_mut().for_each(|x| datums(x, nu)),
+        _ => {}
+    }
+}
+
+/// Writes the demo cases; returns how many steps failed.
+fn demozaken(agent: &ureq::Agent, base: &str) -> usize {
+    let mut demo: Value = serde_json::from_str(DEMOZAKEN).expect("demozaken.json");
+    let nu = Utc::now();
+    datums(&mut demo, nu);
+    let mut fouten = 0;
+    let stappen = demo["stappen"].as_array().expect("stappen");
+    for (i, s) in stappen.iter().enumerate() {
+        let tekst = |k: &str| s[k].as_str().unwrap_or("").to_string();
+        let claims = &demo["personen"][tekst("door")];
+        let claim = |k: &'static str| claims[k].as_str().map(|v| (k, v));
+        let kind = match tekst("doe") {
+            k if k.starts_with("openevents.") => k,
+            k => format!("nl.vng.{k}"),
+        };
+        let body = json!({
+            "specversion": "1.0", "id": format!("demozaak-{i}"), "source": "urn:demozaken",
+            "type": kind, "subject": format!("urn:demo:{}{}", tekst("zaak"), tekst("na")),
+            "time": nu.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "data": s["data"],
+        });
+        let token = token(
+            &format!("{ID}{}", tekst("door")),
+            &tekst("door"),
+            &[claim("rol"), claim("team")]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>(),
+        );
+        // A step can build on the reaction of a module to the one before, which comes a
+        // moment later.
+        let mut uitkomst = Ok(());
+        for poging in 0..5 {
+            if poging > 0 {
+                std::thread::sleep(Duration::from_millis(800));
+            }
+            uitkomst = send(agent, base, &token, &body);
+            if uitkomst.is_ok() {
+                break;
+            }
+        }
+        if let Err(msg) = uitkomst {
+            if i == 0 && msg.starts_with("409") {
+                eprintln!("demozaken: staan er al");
+                return 0;
+            }
+            fouten += 1;
+            eprintln!("FOUT {kind} ({}): {msg}", tekst("zaak"));
+        }
+    }
+    eprintln!(
+        "demozaken: {}/{} stappen",
+        stappen.len() - fouten,
+        stappen.len()
+    );
+    fouten
+}
+
 // ---------- HTTP ----------
 
 fn post(agent: &ureq::Agent, base: &str, e: &Ev, time: DateTime<Utc>) -> Result<(), String> {
@@ -1146,9 +1229,13 @@ fn post(agent: &ureq::Agent, base: &str, e: &Ev, time: DateTime<Utc>) -> Result<
         "datacontenttype": "application/json",
         "data": e.data,
     });
+    send(agent, base, &e.actor.token(), &body)
+}
+
+fn send(agent: &ureq::Agent, base: &str, token: &str, body: &Value) -> Result<(), String> {
     match agent
         .post(&format!("{base}/events"))
-        .set("authorization", &format!("Bearer {}", e.actor.token()))
+        .set("authorization", &format!("Bearer {token}"))
         .send_json(body)
     {
         Ok(_) => Ok(()),
@@ -1187,7 +1274,7 @@ fn arg<T: std::str::FromStr>(args: &[String], name: &str, default: T) -> T {
 }
 
 const HELP: &str = "openevents-sim [--base URL] [--backfill N] [--days N] [--rate EVENTS_PER_SEC]
-               [--count N] [--active N] [--seed N]
+               [--count N] [--active N] [--seed N] [--demozaken]
 
 Sends semi-realistic events (meldingen openbare ruimte, aanvragen omgevingsvergunning
 and the gesprekken that go with them) to an OpenEvents in dev mode with the example
@@ -1199,7 +1286,9 @@ profiles installed.
   --rate      live events per second (default 0.5; 0 = as fast as possible)
   --count     stop after N live events (default: never; 0 = only the history)
   --active    zaken running live at the same time (default 6)
-  --seed      random seed (default: time based)";
+  --seed      random seed (default: time based)
+  --demozaken first write a fixed set of cases for the domain modules (needs a server
+              with OPENEVENTS_MODULES)";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -1241,6 +1330,9 @@ fn main() {
         }
     }
 
+    if args.iter().any(|a| a == "--demozaken") && demozaken(&agent, &base) > 0 && count == 0 {
+        std::process::exit(1);
+    }
     let mut w = World::new(seed);
     let mut failed = 0u64;
     if backfill_n > 0 {
