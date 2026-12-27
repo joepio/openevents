@@ -630,3 +630,19 @@ async fn weergaven_dekken_het_gegevensschema() {
     }
     assert!(fouten.is_empty(), "{}", fouten.join("\n"));
 }
+
+#[tokio::test]
+async fn every_screen_links_to_the_others() {
+    const SCHERMEN: [&str; 4] = ["/mijnoverheid", "/formulieren", "/werkplek", "/ui"];
+    let app = app().await;
+    for pad in SCHERMEN {
+        let req = Request::get(pad).body(Body::empty()).unwrap();
+        let res = app.clone().oneshot(req).await.unwrap();
+        let bytes = res.into_body().collect().await.unwrap().to_bytes();
+        let html = String::from_utf8(bytes.to_vec()).unwrap();
+        for ander in SCHERMEN {
+            assert!(html.contains(&format!(r#"<a href="{ander}""#)), "{pad}");
+        }
+        assert!(html.contains(&format!(r#"<a href="{pad}" aria-current="page">"#)));
+    }
+}

@@ -25,6 +25,7 @@ pub mod opslag;
 pub mod pseudonym;
 pub mod schemas;
 pub mod signalen;
+mod start;
 
 use std::collections::HashMap;
 use std::convert::Infallible;
@@ -222,18 +223,31 @@ pub(crate) async fn actor(state: &AppState, headers: &HeaderMap) -> Result<Actor
 
 // ---------- handlers ----------
 
-async fn index() -> Json<Value> {
-    Json(json!({
-        "name": "OpenEvents",
-        "version": env!("CARGO_PKG_VERSION"),
-        "links": {
-            "events": "/events",
-            "query": "/query",
-            "zoeken": "/zoeken",
-            "profiles": "/profiles",
-            "docs": "https://github.com/joepio/openevents/tree/main/docs"
-        }
-    }))
+/// A visitor gets the start page with all screens; an API client gets JSON, as before.
+async fn index(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let html = headers
+        .get(header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|a| a.contains("text/html"));
+    let mut res = if html {
+        start::pagina(&state)
+    } else {
+        Json(json!({
+            "name": "OpenEvents",
+            "version": env!("CARGO_PKG_VERSION"),
+            "links": {
+                "events": "/events",
+                "query": "/query",
+                "zoeken": "/zoeken",
+                "profiles": "/profiles",
+                "docs": "https://github.com/joepio/openevents/tree/main/docs"
+            }
+        }))
+        .into_response()
+    };
+    res.headers_mut()
+        .insert(header::VARY, HeaderValue::from_static("Accept"));
+    res
 }
 
 async fn post_events(
@@ -857,32 +871,17 @@ async fn put_profile(
 
 /// One werkplek for medewerkers over all modules: werkvoorraad, zaak, handelingen with
 /// forms from the profiles. No code per domain.
-async fn werkplek() -> Response {
-    let mut res = include_str!("werkplek.html").into_response();
-    res.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/html; charset=utf-8"),
-    );
-    res
+async fn werkplek(State(state): State<AppState>) -> Response {
+    start::scherm(&state, "/werkplek", include_str!("werkplek.html"))
 }
 
 /// Invulpagina for the Formulieren API: stappen, tonenAls, concept, indienen.
-async fn formulieren_ui() -> Response {
-    let mut res = include_str!("formulieren.html").into_response();
-    res.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/html; charset=utf-8"),
-    );
-    res
+async fn formulieren_ui(State(state): State<AppState>) -> Response {
+    start::scherm(&state, "/formulieren", include_str!("formulieren.html"))
 }
 
-async fn mijnoverheid() -> Response {
-    let mut res = include_str!("mijnoverheid.html").into_response();
-    res.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/html; charset=utf-8"),
-    );
-    res
+async fn mijnoverheid(State(state): State<AppState>) -> Response {
+    start::scherm(&state, "/mijnoverheid", include_str!("mijnoverheid.html"))
 }
 
 /// The feedback button and the error report of all screens (docs/beheer.md).
@@ -896,13 +895,8 @@ async fn feedback_js() -> impl IntoResponse {
     )
 }
 
-async fn ui() -> Response {
-    let mut res = include_str!("ui.html").into_response();
-    res.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("text/html; charset=utf-8"),
-    );
-    res
+async fn ui(State(state): State<AppState>) -> Response {
+    start::scherm(&state, "/ui", include_str!("ui.html"))
 }
 
 /// What the UI needs to know. Personas (from the profiles) only in dev mode, because

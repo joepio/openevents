@@ -991,6 +991,34 @@ async fn ui_and_personas() {
     assert!(labels[0].contains("Beheerder"));
 }
 
+/// A visitor of `/` finds the screens, an API client still gets JSON, and in dev mode the
+/// screens link to each other. Without modules the werkplek and the forms only show an
+/// error, so nothing links to them (with modules: tests/formulieren.rs).
+#[tokio::test]
+async fn start_page_and_screens() {
+    let app = app();
+    let (_, b, h) = call(&app, "GET", "/", None, None).await;
+    assert_eq!(b["links"]["events"], "/events");
+    assert_eq!(h["vary"], "Accept");
+
+    let req = Request::get("/")
+        .header("accept", "text/html,application/xhtml+xml,*/*;q=0.8")
+        .body(Body::empty())
+        .unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    let start = String::from_utf8(bytes.to_vec()).unwrap();
+    let (_, ui, _) = call(&app, "GET", "/ui", None, None).await;
+    let ui = ui.as_str().unwrap();
+    for html in [start.as_str(), ui] {
+        assert!(html.contains(r#"<a href="/mijnoverheid""#));
+        assert!(html.contains(r#"<a href="/ui""#));
+        assert!(!html.contains(r#"<a href="/werkplek""#));
+        assert!(!html.contains(r#"<a href="/formulieren""#));
+    }
+    assert!(ui.contains(r#"<a href="/ui" aria-current="page">"#));
+}
+
 /// A field rule that depends on the subject: other inwoners see a melding without the
 /// melder, and cannot find out who made it by filtering on the hidden field.
 #[tokio::test]
