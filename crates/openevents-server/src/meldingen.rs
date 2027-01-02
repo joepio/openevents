@@ -204,7 +204,7 @@ impl Kanaal {
         extra["environment"] = json!(self.config.omgeving);
         extra["release"] = json!(self.config.release);
         // Without this Sentry adds the address the event came from: that of this server. GlitchTip
-        // does not read it: there "anonymize IP" is a setting of the project, on by default.
+        // does not read it: there the proxy in front has to leave the address out (docs/beheer.md).
         extra["sdk"] = json!({ "name": "openevents", "version": env!("CARGO_PKG_VERSION"), "settings": { "infer_ip": "never" } });
         extra
     }

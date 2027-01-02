@@ -49,8 +49,9 @@ Daarom gaat alleen dit mee:
 De browser stuurt naar OpenEvents (`POST /fouten`, `POST /feedback`), en alleen de server praat
 met Sentry of GlitchTip: die ziet dus geen ip-adres van een gebruiker. Sentry bewaart ook het
 adres van de server niet (`infer_ip: never`). GlitchTip kent die instelling niet en bewaart het
-adres van de server ingekort, zolang in het project het anonimiseren van ip-adressen aan staat
-(dat is de standaard). De server neemt alleen waarden uit
+adres van de server standaard ingekort. Wie GlitchTip zelf beheert, voorkomt dat door de proxy
+ervoor een privéadres te laten doorgeven in `X-Forwarded-For`: dan slaat GlitchTip geen ip-adres
+op. De server neemt alleen waarden uit
 vaste lijsten aan. In feedback kan iemand toch gegevens van een ander typen: het formulier
 vraagt dat niet te doen, en de server weigert tekst met een BSN (elfproef). Namen herkent hij
 niet, dus behandel feedback als vertrouwelijk en zet haar niet ongefilterd in een openbaar issue.
