@@ -23,10 +23,11 @@
 | `openevents_stream_clients` | open SSE-verbindingen |
 | `openevents_purged_total` | verwijderd door bewaartermijn of `DELETE` |
 
-## Fouten en feedback (Sentry)
+## Fouten en feedback (Sentry of GlitchTip)
 
 Standaard uit: zonder `OPENEVENTS_SENTRY_DSN` gaat er niets naar buiten en is er geen
-feedbackknop. Wie OpenEvents beheert, kiest zelf een Sentry (sentry.io of eigen beheer).
+feedbackknop. Wie OpenEvents beheert, kiest zelf een Sentry (sentry.io of
+eigen beheer) of een [GlitchTip](https://glitchtip.com/), die hetzelfde protocol spreekt.
 
 | Variabele | |
 |---|---|
@@ -36,7 +37,7 @@ feedbackknop. Wie OpenEvents beheert, kiest zelf een Sentry (sentry.io of eigen 
 
 Met een DSN staat in elk scherm (`/werkplek`, `/mijnoverheid`, `/formulieren`, `/ui`) een knop
 Feedback, voor wie is ingelogd. Een zaaksysteem mag via een foutmelding geen zaak lekken.
-Daarom gaat alleen dit naar Sentry:
+Daarom gaat alleen dit mee:
 
 | Wat | Wat meegaat | Wat niet |
 |---|---|---|
@@ -46,14 +47,19 @@ Daarom gaat alleen dit naar Sentry:
 | Feedback | wat iemand typt, een e-mailadres als die dat invult, naam van het scherm, versie, browser, systeem, eventueel een foutreferentie | wie is ingelogd, de zaak, een schermafbeelding |
 
 De browser stuurt naar OpenEvents (`POST /fouten`, `POST /feedback`), en alleen de server praat
-met Sentry: die ziet dus geen ip-adres van een gebruiker. Ook het adres van de server gaat
-niet mee (`infer_ip: never`). De server neemt alleen waarden uit
+met Sentry of GlitchTip: die ziet dus geen ip-adres van een gebruiker. Sentry bewaart ook het
+adres van de server niet (`infer_ip: never`). GlitchTip kent die instelling niet en bewaart het
+adres van de server standaard ingekort. Wie GlitchTip zelf beheert, voorkomt dat door de proxy
+ervoor een privéadres te laten doorgeven in `X-Forwarded-For`: dan slaat GlitchTip geen ip-adres
+op. De server neemt alleen waarden uit
 vaste lijsten aan. In feedback kan iemand toch gegevens van een ander typen: het formulier
 vraagt dat niet te doen, en de server weigert tekst met een BSN (elfproef). Namen herkent hij
 niet, dus behandel feedback als vertrouwelijk en zet haar niet ongefilterd in een openbaar issue.
 
-Het spamfilter van Sentry archiveert soms feedback, zoals een testmelding: kijk dus ook onder
-Archived.
+Feedback komt binnen als een gewone melding met logger `feedback` en tag `soort: feedback`, elk
+bericht apart. De titel is `Feedback (<scherm>)`, zonder wat iemand typte, want de titel staat ook
+in een mailmelding; de tekst en het e-mailadres staan in de context `feedback`. Niet als "User Feedback": GlitchTip laat dat alleen zien als het aan een fout
+hangt.
 
 Dezelfde fout gaat eens per tien minuten mee, met hooguit 30 fouten en 30 keer feedback in die
 tijd. Fouten in `werkplek/app.js` wijzen naar de verkleinde code; er zijn nog geen source maps.

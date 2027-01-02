@@ -96,7 +96,6 @@ impl Config {
 }
 
 struct Bericht {
-    soort: &'static str,
     event: Value,
     klaar: Option<oneshot::Sender<bool>>,
 }
@@ -155,7 +154,7 @@ async fn stuur(http: &reqwest::Client, c: &Config, b: &Bericht) -> bool {
     let body = format!(
         "{}\n{}\n{}\n",
         json!({ "event_id": b.event["event_id"], "sent_at": chrono::Utc::now().to_rfc3339() }),
-        json!({ "type": b.soort }),
+        json!({ "type": "event" }),
         b.event
     );
     let r = http
@@ -204,7 +203,8 @@ impl Kanaal {
         extra["platform"] = json!(platform);
         extra["environment"] = json!(self.config.omgeving);
         extra["release"] = json!(self.config.release);
-        // Without this Sentry adds the address the event came from: that of this server.
+        // Without this Sentry adds the address the event came from: that of this server. GlitchTip
+        // does not read it: there the proxy in front has to leave the address out (docs/beheer.md).
         extra["sdk"] = json!({ "name": "openevents", "version": env!("CARGO_PKG_VERSION"), "settings": { "infer_ip": "never" } });
         extra
     }
@@ -219,11 +219,7 @@ impl Kanaal {
         }
         let event = self.event(platform, extra);
         let id = event["event_id"].as_str().map(String::from);
-        let b = Bericht {
-            soort: "event",
-            event,
-            klaar: None,
-        };
+        let b = Bericht { event, klaar: None };
         self.tx.try_send(b).ok().and(id)
     }
 }
@@ -347,9 +343,10 @@ async fn feedback(
         return ongeldig("Onbekende velden of geen geldige JSON.");
     };
     let (tekst, email) = (f.tekst.trim(), f.email.trim());
-    let Some(tags) = f.context.tags() else {
+    let Some(mut tags) = f.context.tags() else {
         return ongeldig("Onbekend scherm, browser of systeem.");
     };
+    tags["soort"] = json!("feedback");
     if tekst.is_empty() || tekst.chars().count() > MAX_TEKST {
         return ongeldig("Schrijf een bericht van hooguit 2000 tekens.");
     }
@@ -383,13 +380,18 @@ async fn feedback(
     if let Some(id) = fout {
         inhoud["associated_event_id"] = json!(id);
     }
-    let event = k.event(
+    // An ordinary event, not Sentry's feedback item: GlitchTip only shows feedback that hangs
+    // on an error, and drops the tags. Its own fingerprint: every message is its own issue.
+    // The title holds no text of the user: it ends up in notification mails.
+    let titel = format!("Feedback ({})", f.context.scherm);
+    let mut event = k.event(
         "other",
-        json!({ "type": "feedback", "level": "info", "tags": tags, "contexts": { "feedback": inhoud } }),
+        json!({ "level": "info", "logger": "feedback", "message": { "formatted": titel },
+            "tags": tags, "contexts": { "feedback": inhoud } }),
     );
+    event["fingerprint"] = json!(["feedback", event["event_id"]]);
     let (klaar, antwoord) = oneshot::channel();
     let b = Bericht {
-        soort: "feedback",
         event,
         klaar: Some(klaar),
     };
