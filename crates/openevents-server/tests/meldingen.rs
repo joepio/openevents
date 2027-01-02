@@ -137,7 +137,11 @@ async fn only_places_in_the_code_and_typed_feedback_leave() {
         .iter()
         .map(|t| serde_json::from_str(t.lines().nth(2).unwrap()).unwrap())
         .collect();
-    assert_eq!(events[0]["message"]["formatted"], "Fijn");
+    assert_eq!(
+        events[0]["message"]["formatted"],
+        "Feedback (werkplek/zaak)"
+    );
+    assert_eq!(events[0]["contexts"]["feedback"]["message"], "Fijn");
     assert_eq!(events[0]["tags"]["soort"], "feedback");
     assert_eq!(events[0]["release"], "abc123");
     assert_eq!(events[0]["fingerprint"][1], events[0]["event_id"]);

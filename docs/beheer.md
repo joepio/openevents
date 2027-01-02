@@ -56,7 +56,8 @@ vraagt dat niet te doen, en de server weigert tekst met een BSN (elfproef). Name
 niet, dus behandel feedback als vertrouwelijk en zet haar niet ongefilterd in een openbaar issue.
 
 Feedback komt binnen als een gewone melding met logger `feedback` en tag `soort: feedback`, elk
-bericht apart. Niet als "User Feedback": GlitchTip laat dat alleen zien als het aan een fout
+bericht apart. De titel is `Feedback (<scherm>)`, zonder wat iemand typte, want de titel staat ook
+in een mailmelding; de tekst en het e-mailadres staan in de context `feedback`. Niet als "User Feedback": GlitchTip laat dat alleen zien als het aan een fout
 hangt.
 
 Dezelfde fout gaat eens per tien minuten mee, met hooguit 30 fouten en 30 keer feedback in die

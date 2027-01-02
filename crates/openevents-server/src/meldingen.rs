@@ -373,7 +373,7 @@ async fn feedback(
         }
         t.feedback += 1;
     }
-    let mut inhoud = json!({ "source": "openevents" });
+    let mut inhoud = json!({ "message": tekst, "source": "openevents" });
     if !email.is_empty() {
         inhoud["contact_email"] = json!(email);
     }
@@ -382,9 +382,11 @@ async fn feedback(
     }
     // An ordinary event, not Sentry's feedback item: GlitchTip only shows feedback that hangs
     // on an error, and drops the tags. Its own fingerprint: every message is its own issue.
+    // The title holds no text of the user: it ends up in notification mails.
+    let titel = format!("Feedback ({})", f.context.scherm);
     let mut event = k.event(
         "other",
-        json!({ "level": "info", "logger": "feedback", "message": { "formatted": tekst },
+        json!({ "level": "info", "logger": "feedback", "message": { "formatted": titel },
             "tags": tags, "contexts": { "feedback": inhoud } }),
     );
     event["fingerprint"] = json!(["feedback", event["event_id"]]);

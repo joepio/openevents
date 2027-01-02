@@ -33,8 +33,8 @@ test('feedback vanuit een zaak: alleen wat iemand typt en ziet gaat mee',async({
     await expect(p.locator('dialog')).toHaveCount(0);
   });
   const f=dienst.sentry.find(x=>x.event.logger==='feedback').event;
-  expect(f.message).toEqual({formatted:'De knop Opslaan zit te ver weg'});
-  expect(f.contexts).toEqual({feedback:{source:'openevents'}});
+  expect(f.message).toEqual({formatted:'Feedback (werkplek/zaak)'});
+  expect(f.contexts).toEqual({feedback:{message:'De knop Opslaan zit te ver weg',source:'openevents'}});
   expect(f.tags).toEqual({soort:'feedback',scherm:'werkplek/zaak','browser.name':'Chrome','os.name':expect.any(String)});
   expect(Object.keys(f).sort()).toEqual(['contexts','environment','event_id','fingerprint','level','logger','message','platform','release','sdk','tags','timestamp']);
 });
